@@ -34,6 +34,8 @@
   reference
 - [Word add-in development and deployment](word-addin-development.md) — manual
   setup, sideloading, builds, storage behavior, testing, and troubleshooting
+- [Guided questionnaires](questionnaires.md) — step-by-step questions that
+  fill a bundled template and save a Word document to the library
 - [Tamper-evident exports](tamper-evident-exports.md) — document hashes and
   optional signed manifests
 

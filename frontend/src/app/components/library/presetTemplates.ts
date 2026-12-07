@@ -9,16 +9,11 @@ export function presetTemplateUrl(preset: PresetTemplate): string {
   return `/preset-templates/${preset.id.split("/").map(encodeURIComponent).join("/")}`;
 }
 
-export async function addPresetTemplate(
+/** Downloads a bundled preset and checks it is the cataloged file. */
+export async function fetchPresetBytes(
   preset: PresetTemplate,
-  folderId: string | null,
   signal: AbortSignal,
-  /** The workspace whose template library it is added to. */
-  workspace?: string,
-) {
-  if (!isPresetDocument(preset)) {
-    throw new Error("This reference file is available for download only.");
-  }
+): Promise<ArrayBuffer> {
   const response = await fetch(presetTemplateUrl(preset), { signal });
   if (!response.ok) throw new Error("Preset download failed");
   const bytes = await response.arrayBuffer();
@@ -30,6 +25,20 @@ export async function addPresetTemplate(
     throw new Error("Preset integrity check failed");
   }
   signal.throwIfAborted();
+  return bytes;
+}
+
+export async function addPresetTemplate(
+  preset: PresetTemplate,
+  folderId: string | null,
+  signal: AbortSignal,
+  /** The workspace whose template library it is added to. */
+  workspace?: string,
+) {
+  if (!isPresetDocument(preset)) {
+    throw new Error("This reference file is available for download only.");
+  }
+  const bytes = await fetchPresetBytes(preset, signal);
   const file = new File([bytes], preset.filename, {
     type:
       preset.format === "pdf"

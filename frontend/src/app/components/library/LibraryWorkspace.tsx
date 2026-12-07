@@ -14,7 +14,7 @@ import {
 } from "react";
 import { useWorkspaceIdentity } from "@/app/hooks/useWorkspaceIdentity";
 import { useRouter } from "next/navigation";
-import { BookOpen, ChevronLeft, Plus } from "lucide-react";
+import { BookOpen, ChevronLeft, ClipboardList, Plus } from "lucide-react";
 import { DocTable } from "@/app/components/documents/DocTable";
 import { NO_ROLE_MODEL } from "@/app/lib/permissions";
 import type {
@@ -1038,6 +1038,14 @@ export function LibraryCollectionPage({
                                                 label: "Add preset templates",
                                                 icon: BookOpen,
                                                 onSelect: openPresets,
+                                            },
+                                            {
+                                                label: "Fill a questionnaire",
+                                                icon: ClipboardList,
+                                                onSelect: () =>
+                                                    router.push(
+                                                        "/library/templates/questionnaires",
+                                                    ),
                                             },
                                         ]}
                                     />
