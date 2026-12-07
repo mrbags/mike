@@ -17,6 +17,12 @@ async function bodyXml(bytes: Uint8Array): Promise<string> {
   return zip.file("word/document.xml")!.async("string");
 }
 
+/** The document's visible text, read from its w:t nodes. */
+function visibleText(xml: string): string {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  return Array.from(doc.getElementsByTagName("w:t"), (node) => node.textContent).join("");
+}
+
 const run = (text: string, highlighted = false) =>
   `<w:r>${highlighted ? HL : ""}<w:t xml:space="preserve">${text}</w:t></w:r>`;
 
@@ -26,7 +32,7 @@ describe("fillDocx", () => {
     const { bytes, unmatched } = await fillDocx(input, [{ find: "[First Name]", value: "Ada" }]);
     expect(unmatched).toEqual([]);
     const xml = await bodyXml(bytes);
-    expect(xml.replace(/<[^>]+>/g, "")).toBe("Hello Ada:");
+    expect(visibleText(xml)).toBe("Hello Ada:");
     expect(xml).not.toContain("w:highlight");
     // Other run formatting is kept.
     expect(xml).toContain("<w:b/>");
@@ -42,7 +48,7 @@ describe("fillDocx", () => {
       { find: "[A]", occurrence: 1, value: "line 1" },
       { find: "[A]", occurrence: 2, value: "line 2" },
     ]);
-    expect((await bodyXml(bytes)).replace(/<[^>]+>/g, "")).toBe(
+    expect(visibleText(await bodyXml(bytes))).toBe(
       "a first one, a second twoline 1line 2",
     );
   });
