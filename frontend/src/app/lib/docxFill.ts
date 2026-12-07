@@ -40,11 +40,17 @@ interface TextSlot {
   end: number;
 }
 
+/** A text node's characters; an empty `<w:t/>` reads as "". */
+function textOf(node: Element): string {
+  return node.textContent || "";
+}
+
 function paragraphsOf(doc: Document): Element[] {
   const body = doc.getElementsByTagNameNS(W_NS, "body")[0];
   if (!body) throw new Error("The document has no body");
   return Array.from(body.getElementsByTagNameNS(W_NS, "p")).filter(
-    // Text boxes nest paragraphs inside runs; they belong to their own anchor.
+    // Text boxes nest paragraphs inside runs; their text is read once, as
+    // part of the paragraph they are anchored in.
     (p) => !hasAncestor(p.parentElement, "p"),
   );
 }
@@ -71,7 +77,7 @@ function textSlots(paragraph: Element): { text: string; slots: TextSlot[] } {
   for (const node of Array.from(paragraph.getElementsByTagNameNS(W_NS, "t"))) {
     const run = enclosingRun(node);
     if (!run) continue;
-    const value = node.textContent ?? "";
+    const value = textOf(node);
     slots.push({ node, run, start: text.length, end: text.length + value.length });
     text += value;
   }
@@ -87,7 +93,7 @@ function clearHighlight(run: Element) {
   const props = run.getElementsByTagNameNS(W_NS, "rPr")[0];
   if (!props) return;
   for (const mark of Array.from(props.getElementsByTagNameNS(W_NS, "highlight"))) {
-    mark.parentNode?.removeChild(mark);
+    mark.remove();
   }
 }
 
@@ -106,7 +112,7 @@ function replaceRange(slots: TextSlot[], start: number, end: number, value: stri
   let placed = false;
   for (const slot of slots) {
     if (slot.end <= start || slot.start >= end) continue;
-    const text = slot.node.textContent ?? "";
+    const text = textOf(slot.node);
     const from = Math.max(start, slot.start) - slot.start;
     const to = Math.min(end, slot.end) - slot.start;
     const insert = placed ? "" : value;
@@ -138,7 +144,7 @@ export async function listDocxHighlights(
     let lastRun: Element | null = null;
     for (const slot of textSlots(paragraph).slots) {
       if (slot.run === lastRun) {
-        if (current) current.text += slot.node.textContent ?? "";
+        if (current) current.text += textOf(slot.node);
         continue;
       }
       lastRun = slot.run;
@@ -147,8 +153,8 @@ export async function listDocxHighlights(
           current = { paragraph: index, text: "" };
           highlights.push(current);
         }
-        current.text += slot.node.textContent ?? "";
-      } else if ((slot.node.textContent ?? "") !== "") {
+        current.text += textOf(slot.node);
+      } else if (textOf(slot.node) !== "") {
         current = null;
       }
     }
