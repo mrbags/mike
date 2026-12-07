@@ -60,7 +60,7 @@ export function tableDb(
       }
       if (op === "insert" || op === "upsert") {
         const inserted = ((Array.isArray(payload) ? payload : [payload]) as Row[])
-          .map((row) => (conflictColumns.includes("id") ? { id: randomUUID(), ...row } : { ...row }));
+          .map((row): Row => (conflictColumns.includes("id") ? { id: randomUUID(), ...row } : { ...row }));
         for (const row of inserted) {
           const existing =
             op === "upsert"
