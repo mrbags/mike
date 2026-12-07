@@ -52,6 +52,7 @@ describe("deadline dates", () => {
         expect(relativeDueLabel("2026-03-01", "2026-03-02")).toBe("Yesterday");
         expect(relativeDueLabel("2026-03-12", "2026-03-02")).toBe("In 10 days");
         expect(relativeDueLabel("2026-02-20", "2026-03-02")).toBe("10 days ago");
+        expect(relativeDueLabel("soon", "2026-03-02")).toBe("");
     });
 
     it("reads today from the local clock", () => {
@@ -64,6 +65,7 @@ describe("deadline list", () => {
         const sorted = sortDeadlines([
             deadline({ id: "late", dueDate: "2026-05-01" }),
             deadline({ id: "gone", dueDate: "2026-01-01", status: "dismissed" }),
+            deadline({ id: "gone-2", dueDate: "2025-01-01", status: "dismissed" }),
             deadline({ id: "early", dueDate: "2026-02-01" }),
             deadline({ id: "early-2", dueDate: "2026-02-01" }),
         ]);
@@ -71,8 +73,20 @@ describe("deadline list", () => {
             "early",
             "early-2",
             "late",
+            "gone-2",
             "gone",
         ]);
+    });
+
+    it("orders two dates either way round", () => {
+        const early = deadline({ id: "early", dueDate: "2026-02-01" });
+        const late = deadline({ id: "late", dueDate: "2026-05-01" });
+        expect(sortDeadlines([early, late]).map((d) => d.id)).toEqual(["early", "late"]);
+        expect(sortDeadlines([late, early]).map((d) => d.id)).toEqual(["early", "late"]);
+    });
+
+    it("searches a deadline with no note", () => {
+        expect(deadlineMatchesSearch(deadline({}), "answer")).toBe(true);
     });
 
     it("searches the title, citation, note and event", () => {
@@ -106,6 +120,14 @@ describe("deadline list", () => {
 describe("summarizeSync", () => {
     it("explains an empty sync", () => {
         expect(summarizeSync([]).title).toBe("Nothing to sync");
+    });
+
+    it("titles a clean sync as an update", () => {
+        expect(summarizeSync([{ outcome: "created" }])).toEqual({
+            title: "Google Calendar updated",
+            message: "1 added.",
+            failed: 0,
+        });
     });
 
     it("counts each outcome", () => {
