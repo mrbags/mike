@@ -905,3 +905,120 @@ export interface AuditActorPage {
   users: AuditActor[];
   nextOffset: number | null;
 }
+
+// ---------------------------------------------------------------------------
+// Court-rule deadline calendaring (GET /projects/:projectId/deadlines and
+// GET /deadline-rules). Dates are calendar dates, "YYYY-MM-DD".
+
+export type DeadlineConfidence = "high" | "medium" | "low";
+export type DeadlineStatus = "proposed" | "verified" | "dismissed";
+export type DeadlineServiceMethod =
+    | "personal"
+    | "electronic"
+    | "mail"
+    | "clerk"
+    | "statutory_agent"
+    | "consented_other";
+
+/** Facts that select between alternative rules for a trigger. */
+export interface DeadlineTriggerFacts {
+    governmentParty?: boolean;
+    tortOrInsurer?: boolean;
+}
+
+export interface DeadlineRuleSummary {
+    id: string;
+    title: string;
+    citation: string;
+    confidence: DeadlineConfidence;
+}
+
+export interface DeadlineTriggerDefinition {
+    id: string;
+    label: string;
+    help: string;
+    asksServiceMethod: boolean;
+    /** Which facts change the result for this trigger. */
+    facts: (keyof DeadlineTriggerFacts)[];
+    rules: DeadlineRuleSummary[];
+}
+
+export interface DeadlineRuleSetSummary {
+    id: string;
+    name: string;
+    jurisdiction: string;
+    verifiedAsOf: string;
+    caveat: string;
+    serviceMethods: DeadlineServiceMethod[];
+    triggers: DeadlineTriggerDefinition[];
+}
+
+export interface ComputedDeadlinePreview {
+    ruleId: string;
+    title: string;
+    citation: string;
+    dueDate: string;
+    confidence: DeadlineConfidence;
+    needsVerification: boolean;
+    explanation: string[];
+    note: string | null;
+}
+
+export interface MatterDeadlineTrigger {
+    id: string;
+    ruleSetId: string;
+    triggerId: string;
+    triggerDate: string;
+    serviceMethod: string | null;
+    facts: DeadlineTriggerFacts;
+    label: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface MatterDeadline {
+    id: string;
+    triggerRowId: string;
+    ruleId: string;
+    title: string;
+    citation: string;
+    computedDate: string;
+    overrideDate: string | null;
+    overrideReason: string | null;
+    /** The override if there is one, else the computed date. */
+    dueDate: string;
+    confidence: DeadlineConfidence;
+    needsVerification: boolean;
+    explanation: string[];
+    note: string | null;
+    status: DeadlineStatus;
+    verifiedBy: string | null;
+    verifiedAt: string | null;
+    /** The caller's own Google Calendar copy of this deadline. */
+    calendar: {
+        synced: boolean;
+        syncedDate: string | null;
+        /** The event shows a different date from the deadline's. */
+        stale: boolean;
+    };
+}
+
+export interface MatterDeadlinesCalendarStatus {
+    /** Google Calendar is configured and available on this deployment. */
+    available: boolean;
+    connected: boolean;
+    writeEnabled: boolean;
+}
+
+export interface MatterDeadlinesResponse {
+    triggers: MatterDeadlineTrigger[];
+    deadlines: MatterDeadline[];
+    canEdit: boolean;
+    calendar: MatterDeadlinesCalendarStatus;
+}
+
+export interface DeadlineSyncResult {
+    deadlineId: string;
+    outcome: "created" | "updated" | "unchanged" | "removed" | "skipped" | "failed";
+    detail?: string;
+}

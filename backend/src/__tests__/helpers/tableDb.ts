@@ -48,6 +48,7 @@ export function tableDb(
     let offset = 0;
     let op: TableDbCall["op"] = "select";
     let payload: unknown;
+    let conflictColumns = ["id"];
     let tooLong = false;
     const inSizes: number[] = [];
     const settle = (one: boolean) => {
@@ -59,13 +60,16 @@ export function tableDb(
       }
       if (op === "insert" || op === "upsert") {
         const inserted = ((Array.isArray(payload) ? payload : [payload]) as Row[])
-          .map((row) => ({ id: randomUUID(), ...row }));
+          .map((row) => (conflictColumns.includes("id") ? { id: randomUUID(), ...row } : { ...row }));
         for (const row of inserted) {
-          const existing = op === "upsert" ? rows.find((r) => r.id === row.id) : undefined;
+          const existing =
+            op === "upsert"
+              ? rows.find((r) => conflictColumns.every((c) => r[c] === row[c]))
+              : undefined;
           if (existing) Object.assign(existing, row);
           else rows.push({ ...row });
         }
-        return Promise.resolve({ data: inserted, error: null });
+        return Promise.resolve({ data: one ? (inserted[0] ?? null) : inserted, error: null });
       }
       let matched = rows.filter((row) => preds.every((pred) => pred(row)));
       if (op === "delete") {
@@ -120,7 +124,14 @@ export function tableDb(
         settle(false).then(resolve, reject),
     };
     for (const name of ["update", "delete", "insert", "upsert"] as const) {
-      builder[name] = (value?: unknown) => ((op = name), (payload = value), builder);
+      builder[name] = (value?: unknown, options?: { onConflict?: string }) => {
+        op = name;
+        payload = value;
+        // upsert(..., { onConflict: "a,b" }) matches existing rows on those columns.
+        if (name === "upsert" && options?.onConflict)
+          conflictColumns = options.onConflict.split(",").map((c) => c.trim());
+        return builder;
+      };
     }
     return builder;
   };
