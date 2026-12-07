@@ -25,7 +25,8 @@ import { tableTreeCellStyle } from "@/app/components/shared/TablePrimitive";
 export type ProjectWorkspaceSection =
     | "documents"
     | "assistant"
-    | "reviews";
+    | "reviews"
+    | "deadlines";
 
 export type ProjectContextMenu = {
     x: number;
@@ -500,7 +501,9 @@ export function ProjectPageHeader({
                     ? [{ label: "Chats" }]
                     : activeSection === "reviews"
                       ? [{ label: "Tabular Reviews" }]
-                      : (documentFolderBreadcrumbs ?? [])),
+                      : activeSection === "deadlines"
+                        ? [{ label: "Deadlines" }]
+                        : (documentFolderBreadcrumbs ?? [])),
             ]}
             actionGroups={[
                 [
