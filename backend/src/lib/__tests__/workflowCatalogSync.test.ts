@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
 import JSZip from "jszip";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { syncWorkflowCatalog } from "../workflowCatalogSync";
 
 const storage = vi.hoisted(() => ({
@@ -98,6 +98,15 @@ Run the workflow.
 }
 
 describe("workflow catalog synchronization", () => {
+  // Keep the bundled backend/workflows overlay out of these archive counts;
+  // workflowCatalogSource.test.ts covers the overlay.
+  beforeEach(() => {
+    vi.stubEnv("MIKE_LOCAL_WORKFLOWS_DIR", "");
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("uploads assets, sends no temporary paths to Postgres, and cleans up", async () => {
     storage.enabled = true;
     storage.uploadFile.mockClear();
