@@ -65,7 +65,7 @@ create table if not exists public.matter_deadlines (
   verified_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint matter_deadlines_override_reason_check
+  constraint matter_deadlines_override_has_reason
     check (override_date is null or override_reason is not null),
   constraint matter_deadlines_verified_check
     check (status <> 'verified' or verified_at is not null),
