@@ -57,6 +57,10 @@ describe("support email", () => {
         expect(supportEmail()).toBe("support@mikeoss.com");
         configureSupportEmail("a@b.com?cc=x@y.com");
         expect(supportEmail()).toBe("support@mikeoss.com");
+        for (const bad of ["a@b", "a@b..com", "@b.com", "a@b@c.com", "!@!." + "!.".repeat(5000)]) {
+            configureSupportEmail(bad);
+            expect(supportEmail()).toBe("support@mikeoss.com");
+        }
     });
 
     it("sends support drafts to the configured address", () => {

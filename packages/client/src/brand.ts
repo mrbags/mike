@@ -33,9 +33,14 @@ export function resolveSupportEmail(
     raw: string | null | undefined,
 ): string | null {
     const value = (raw ?? "").trim();
-    return /^[^\s@<>"',;:?&]+@[^\s@<>"',;:?&]+\.[^\s@<>"',;:?&]+$/.test(value)
-        ? value
-        : null;
+    // Checked by hand rather than with one regular expression, whose
+    // backtracking can be slow on long hostile input.
+    if (value.length > 254 || /[\s<>"',;:?&]/.test(value)) return null;
+    const parts = value.split("@");
+    if (parts.length !== 2) return null;
+    const [local, domain] = parts;
+    const labels = domain.split(".");
+    return local && labels.length > 1 && labels.every(Boolean) ? value : null;
 }
 
 /**
