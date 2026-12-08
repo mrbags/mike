@@ -413,11 +413,15 @@ services:
         # Opt-out and install kind reach the browser bundle at build time.
         NEXT_PUBLIC_SENTRY_DISABLED: ${SENTRY_DISABLED:-}
         NEXT_PUBLIC_SENTRY_INSTALL: ${SENTRY_INSTALL:-}
-        # The deployment's own name and logo, inlined by `next build`. The
+        # The deployment's own name, logo, support address and policy links,
+        # inlined by `next build`. The
         # backend reads BRAND_NAME from the same .env for the assistant.
         NEXT_PUBLIC_BRAND_NAME: ${BRAND_NAME:-}
         NEXT_PUBLIC_BRAND_LOGO_URL: ${BRAND_LOGO_URL:-}
         NEXT_PUBLIC_BRAND_HOME_URL: ${BRAND_HOME_URL:-}
+        NEXT_PUBLIC_BRAND_SUPPORT_EMAIL: ${BRAND_SUPPORT_EMAIL:-}
+        NEXT_PUBLIC_BRAND_TERMS_URL: ${BRAND_TERMS_URL:-}
+        NEXT_PUBLIC_BRAND_PRIVACY_URL: ${BRAND_PRIVACY_URL:-}
         GIT_SHA: ${GIT_SHA:-}
         # Sentry source-map upload (docs/observability.md); the token is the
         # build secret below.

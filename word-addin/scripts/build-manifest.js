@@ -36,6 +36,13 @@ const brandName = (process.env.REACT_APP_BRAND_NAME || "")
   .trim()
   .slice(0, 40)
   .trim();
+// The publisher Word shows for the add-in: REACT_APP_BRAND_PUBLISHER, else
+// the brand name, else MikeOSS as in the source manifest.
+const publisher = (process.env.REACT_APP_BRAND_PUBLISHER || brandName)
+  .replace(/[<>&"'`\\]/g, "")
+  .replace(/\s+/g, " ")
+  .trim()
+  .slice(0, 250);
 const manifest = fs
   .readFileSync(sourcePath, "utf8")
   .replaceAll("https://localhost:3200", publicUrl)
@@ -43,6 +50,9 @@ const manifest = fs
     brandName
       ? `DefaultValue="${value.replace(/\bMike\b/g, brandName)}"`
       : attribute
+  )
+  .replace(/<ProviderName>[^<]*<\/ProviderName>/, (element) =>
+    publisher ? `<ProviderName>${publisher}</ProviderName>` : element
   );
 
 if (manifest.includes("https://localhost:3200")) {

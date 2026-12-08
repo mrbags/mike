@@ -12,9 +12,10 @@
  * framework-free and must not import from an application (`frontend/src/app/` or `word-addin/src/`).
  */
 
-import { brandName } from "./brand";
+import { DEFAULT_SUPPORT_EMAIL, brandName, supportEmail } from "./brand";
 
-export const SUPPORT_EMAIL = "support@mikeoss.com";
+/** The default support address; use supportEmail() for this deployment's. */
+export const SUPPORT_EMAIL = DEFAULT_SUPPORT_EMAIL;
 
 export type UserErrorKind =
     | "offline"
@@ -479,5 +480,5 @@ export function buildSupportMailto(
     });
     // URLSearchParams encodes spaces as "+", which mail clients render
     // literally. Percent-encode them so the draft reads as typed.
-    return `mailto:${SUPPORT_EMAIL}?${params.toString().replace(/\+/g, "%20")}`;
+    return `mailto:${supportEmail()}?${params.toString().replace(/\+/g, "%20")}`;
 }

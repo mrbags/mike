@@ -22,3 +22,30 @@ export function configureBrandName(raw: string | null | undefined): void {
 export function brandName(): string {
     return configuredBrandName;
 }
+
+/** Where "Contact support" drafts go unless a deployment names its own. */
+export const DEFAULT_SUPPORT_EMAIL = "support@mikeoss.com";
+
+let configuredSupportEmail = DEFAULT_SUPPORT_EMAIL;
+
+/** A plain address such as help@example.com, or null when it is not one. */
+export function resolveSupportEmail(
+    raw: string | null | undefined,
+): string | null {
+    const value = (raw ?? "").trim();
+    return /^[^\s@<>"',;:?&]+@[^\s@<>"',;:?&]+\.[^\s@<>"',;:?&]+$/.test(value)
+        ? value
+        : null;
+}
+
+/**
+ * Sets where support emails go (BRAND_SUPPORT_EMAIL). An empty or malformed
+ * value keeps the default rather than producing a broken mailto link.
+ */
+export function configureSupportEmail(raw: string | null | undefined): void {
+    configuredSupportEmail = resolveSupportEmail(raw) ?? DEFAULT_SUPPORT_EMAIL;
+}
+
+export function supportEmail(): string {
+    return configuredSupportEmail;
+}

@@ -30,12 +30,17 @@ ARG REACT_APP_SENTRY_RELEASE=
 # Release identity (docs/observability.md): mike@<version>+<sha12>. Without
 # MIKE_VERSION, webpack.config.js reads /VERSION; without GIT_SHA there is no
 # commit (the context has no .git) and the release is mike@<version>.
-# The deployment's own name for the app; empty means "Mike".
+# The deployment's own name, support address and add-in publisher (see
+# docs/deployment.md "Branding"); empty keeps Mike's.
 ARG REACT_APP_BRAND_NAME=
+ARG REACT_APP_BRAND_SUPPORT_EMAIL=
+ARG REACT_APP_BRAND_PUBLISHER=
 ARG MIKE_VERSION=
 ARG GIT_SHA=
 ENV REACT_APP_API_BASE_URL=/api \
     REACT_APP_BRAND_NAME=$REACT_APP_BRAND_NAME \
+    REACT_APP_BRAND_SUPPORT_EMAIL=$REACT_APP_BRAND_SUPPORT_EMAIL \
+    REACT_APP_BRAND_PUBLISHER=$REACT_APP_BRAND_PUBLISHER \
     REACT_APP_MIKE_VERSION=$MIKE_VERSION \
     REACT_APP_GIT_SHA=$GIT_SHA \
     REACT_APP_WEB_APP_URL=$REACT_APP_WEB_APP_URL \

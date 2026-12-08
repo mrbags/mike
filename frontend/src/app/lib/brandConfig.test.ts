@@ -7,6 +7,8 @@ describe("resolveBrand", () => {
             name: "Mike",
             logoUrl: null,
             homeUrl: null,
+            termsUrl: "https://mikeoss.com/terms",
+            privacyUrl: "https://mikeoss.com/privacy",
         });
         expect(resolveBrand({ name: "   " }).name).toBe("Mike");
     });
@@ -32,5 +34,22 @@ describe("resolveBrand", () => {
             null,
         );
         expect(resolveBrand({ homeUrl: "not a url" }).homeUrl).toBe(null);
+    });
+
+    it("links a renamed deployment's own policies, or none", () => {
+        expect(resolveBrand({ name: "Cochrane" })).toMatchObject({
+            termsUrl: null,
+            privacyUrl: null,
+        });
+        expect(
+            resolveBrand({
+                name: "Cochrane",
+                termsUrl: "https://cochrane.example/terms",
+                privacyUrl: "/privacy",
+            }),
+        ).toMatchObject({
+            termsUrl: "https://cochrane.example/terms",
+            privacyUrl: "/privacy",
+        });
     });
 });

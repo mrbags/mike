@@ -81,7 +81,7 @@ import { TOO_MANY_ATTEMPTS_MESSAGE, authMessages } from "@/app/lib/authMessages"
 import { GoogleAuthButton } from "@/app/components/auth/GoogleAuthButton";
 import { useSignInOptions } from "@/app/hooks/useSignInOptions";
 import { FieldLabel } from "@/app/components/ui/form-field";
-import { BRAND_NAME } from "@/app/lib/brand";
+import { BRAND_NAME, BRAND_PRIVACY_URL, BRAND_TERMS_URL } from "@/app/lib/brand";
 
 function SignupContent() {
     const router = useRouter();
@@ -300,26 +300,29 @@ function SignupContent() {
                         </div>
 
                         <div className="space-y-3 pt-2">
-                            <div className="text-center text-xs text-gray-500">
-                                By signing up, you agree to our{" "}
-                                <Link
-                                    href="https://mikeoss.com/terms"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 hover:underline"
-                                >
-                                    Terms of Use
-                                </Link>{" "}
-                                and{" "}
-                                <Link
-                                    href="https://mikeoss.com/privacy"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-blue-600 hover:underline"
-                                >
-                                    Privacy Policy
-                                </Link>
-                            </div>
+                            {/* A renamed deployment without its own policies links none. */}
+                            {BRAND_TERMS_URL && BRAND_PRIVACY_URL && (
+                                <div className="text-center text-xs text-gray-500">
+                                    By signing up, you agree to our{" "}
+                                    <Link
+                                        href={BRAND_TERMS_URL}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 hover:underline"
+                                    >
+                                        Terms of Use
+                                    </Link>{" "}
+                                    and{" "}
+                                    <Link
+                                        href={BRAND_PRIVACY_URL}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-blue-600 hover:underline"
+                                    >
+                                        Privacy Policy
+                                    </Link>
+                                </div>
+                            )}
                             <PillButtonUI
                                 type="submit"
                                 tone="black"

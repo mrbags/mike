@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { brandName, configureBrandName, resolveBrandName } from "./brand";
+import {
+    brandName,
+    configureBrandName,
+    configureSupportEmail,
+    resolveBrandName,
+    supportEmail,
+} from "./brand";
 import { buildSupportMailto, describeError, networkMessage } from "./userError";
 
-afterEach(() => configureBrandName(undefined));
+afterEach(() => {
+    configureBrandName(undefined);
+    configureSupportEmail(undefined);
+});
 
 describe("brand name", () => {
     it("is Mike until configured", () => {
@@ -29,5 +38,32 @@ describe("brand name", () => {
         );
         expect(mailto).toContain("Cochrane support: Failed");
         expect(mailto).not.toContain("Mike");
+    });
+});
+
+describe("support email", () => {
+    const error = {
+        title: "Failed",
+        message: "m",
+        kind: "server" as const,
+        status: 500,
+        code: null,
+        requestId: null,
+    };
+
+    it("is the default until a valid address is configured", () => {
+        expect(supportEmail()).toBe("support@mikeoss.com");
+        configureSupportEmail("not an address");
+        expect(supportEmail()).toBe("support@mikeoss.com");
+        configureSupportEmail("a@b.com?cc=x@y.com");
+        expect(supportEmail()).toBe("support@mikeoss.com");
+    });
+
+    it("sends support drafts to the configured address", () => {
+        configureSupportEmail(" help@cochrane.example ");
+        expect(supportEmail()).toBe("help@cochrane.example");
+        expect(buildSupportMailto(error)).toMatch(
+            /^mailto:help@cochrane\.example\?/,
+        );
     });
 });

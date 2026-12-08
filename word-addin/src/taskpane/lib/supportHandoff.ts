@@ -13,7 +13,12 @@
  * user is told what actually happened; when both fail the block is put on
  * screen to copy by hand.
  */
-import { SUPPORT_EMAIL, supportDetailLines, type UserFacingError } from "@mike/client";
+import {
+  SUPPORT_EMAIL,
+  supportDetailLines,
+  supportEmail,
+  type UserFacingError,
+} from "@mike/client";
 import { BRAND_NAME } from "../../shared/lib/brand";
 
 export type SupportErrorFields = Pick<
@@ -98,12 +103,12 @@ export function supportHandoffResult(args: {
     return {
       tone: "info",
       title: "Details copied",
-      message: `Paste them into an email to ${SUPPORT_EMAIL}.`,
+      message: `Paste them into an email to ${supportEmail()}.`,
     };
   }
   return {
     tone: "info",
-    title: `Email ${SUPPORT_EMAIL}`,
+    title: `Email ${supportEmail()}`,
     details: args.details,
   };
 }
