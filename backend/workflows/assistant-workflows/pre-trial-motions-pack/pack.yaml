@@ -1,0 +1,18 @@
+id: "pre-trial-motions"
+title: "Pre-Trial Motions Pack"
+description: "Four drafting workflows for the pre-trial motions a litigator files most often in US federal court: a Rule 12(b) motion to dismiss, a Rule 37 motion to compel discovery, a Rule 56 motion for summary judgment with its statement of undisputed material facts, and motions in limine under the Federal Rules of Evidence. Each workflow checks the posture and deadlines first, drafts every section against the record and the case theory, marks every unverified fact and citation, says plainly when an argument is weak, and ends with drafting notes for the reviewing attorney. Every workflow drafts; none files. State-court practice differs and each workflow flags where it does."
+publisher:
+  name: "Native Thought Legal"
+  url: null
+license: "Apache-2.0"
+version: "1.0.0"
+practice: "Litigation"
+jurisdiction: "United States (Federal)"
+source:
+  repo: "https://github.com/mrbags/claude-for-legal"
+  path: "litigation-legal/skills/brief-section-drafter"
+workflows:
+  - "motion-to-dismiss-draft"
+  - "motion-to-compel-draft"
+  - "summary-judgment-motion-draft"
+  - "motion-in-limine-draft"

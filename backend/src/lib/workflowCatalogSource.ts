@@ -1,5 +1,5 @@
 import { createHash } from "crypto";
-import { mkdir, mkdtemp, open, readFile, rm, writeFile } from "fs/promises";
+import { mkdir, mkdtemp, open, readdir, readFile, rm, stat, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
 import JSZip, { type JSZipObject } from "jszip";
@@ -16,6 +16,13 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_WORKFLOWS = 1_000;
 const MAX_ASSETS_PER_WORKFLOW = 50;
 const DOWNLOAD_TIMEOUT_MS = 30_000;
+const WORKFLOW_COLLECTIONS = ["assistant-workflows", "tabular-review-workflows"];
+// Workflows maintained in this repository (backend/workflows/) are layered
+// over the upstream archive. Resolved from both src/lib and dist/lib.
+const DEFAULT_LOCAL_WORKFLOWS_DIRECTORY = path.resolve(
+  __dirname,
+  "../../workflows",
+);
 
 const DEFAULT_QUICK_ACTION_PROMPT =
   "Execute this workflow on the selected documents.";
@@ -109,6 +116,10 @@ export type WorkflowCatalogSourceOptions = {
   githubToken?: string;
   fetchImpl?: typeof fetch;
   temporaryRoot?: string;
+  /** Directory laid out like the mike-workflows repository whose workflows
+   * are added to the upstream archive. Defaults to MIKE_LOCAL_WORKFLOWS_DIR,
+   * then to backend/workflows; null or an empty value disables the overlay. */
+  localWorkflowsDirectory?: string | null;
 };
 
 type ParsedPack = {
@@ -347,15 +358,94 @@ function declaredEntrySize(entry: JSZipObject): number | null {
     : null;
 }
 
+function localWorkflowsConfiguration(
+  options: WorkflowCatalogSourceOptions,
+): { directory: string; required: boolean } | null {
+  if (options.localWorkflowsDirectory !== undefined) {
+    return options.localWorkflowsDirectory
+      ? { directory: path.resolve(options.localWorkflowsDirectory), required: true }
+      : null;
+  }
+  const configured = process.env.MIKE_LOCAL_WORKFLOWS_DIR;
+  if (configured !== undefined) {
+    return configured.trim()
+      ? { directory: path.resolve(configured.trim()), required: true }
+      : null;
+  }
+  return { directory: DEFAULT_LOCAL_WORKFLOWS_DIRECTORY, required: false };
+}
+
+async function listLocalWorkflowFiles(directory: string): Promise<string[]> {
+  const found: string[] = [];
+  async function walk(relative: string): Promise<void> {
+    const entries = await readdir(path.join(directory, relative), {
+      withFileTypes: true,
+    });
+    for (const entry of entries) {
+      // Dotfiles and symlinks are never part of a workflow.
+      if (entry.name.startsWith(".") || entry.isSymbolicLink()) continue;
+      const child = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) await walk(child);
+      else if (entry.isFile()) found.push(child);
+    }
+  }
+  for (const collection of WORKFLOW_COLLECTIONS) {
+    const collectionPath = path.join(directory, collection);
+    const info = await stat(collectionPath).catch(() => null);
+    if (info?.isDirectory()) await walk(collection);
+  }
+  return found.sort((a, b) => a.localeCompare(b, "en"));
+}
+
+// Adds the local workflow files to the archive under its root directory so
+// they pass through exactly the same parsing, limits and validation as the
+// upstream workflows. A local file may never replace an upstream one.
+async function overlayLocalWorkflows(
+  zip: JSZip,
+  files: Map<string, JSZipObject>,
+  local: { directory: string; required: boolean } | null,
+): Promise<number> {
+  if (!local) return 0;
+  const info = await stat(local.directory).catch(() => null);
+  if (!info?.isDirectory()) {
+    if (local.required) {
+      throw new Error("The local workflows directory does not exist");
+    }
+    return 0;
+  }
+  const root = files.values().next().value?.name.split("/")[0];
+  if (!root) throw new Error("Workflow archive has no root directory");
+  const localFiles = await listLocalWorkflowFiles(local.directory);
+  for (const relative of localFiles) {
+    if (files.has(relative)) {
+      throw new Error(
+        `Local workflow file ${relative} collides with the upstream archive`,
+      );
+    }
+    const contents = await readFile(path.join(local.directory, relative));
+    if (contents.byteLength > MAX_FILE_BYTES) {
+      throw new Error(`${relative} exceeds the 5 MB per-file limit`);
+    }
+    const entryName = `${root}/${relative}`;
+    zip.file(entryName, contents);
+    const entry = zip.file(entryName);
+    if (!entry) throw new Error(`Could not add local workflow file ${relative}`);
+    files.set(relative, entry);
+  }
+  return localFiles.length;
+}
+
 async function parseArchive(
   archivePath: string,
   assetDirectory: string,
   repository: string,
   ref: string,
   commit: string,
+  localWorkflows: { directory: string; required: boolean } | null = null,
 ): Promise<WorkflowCatalogSourceDocument> {
   const zip = await JSZip.loadAsync(await readFile(archivePath));
   const files = archiveFiles(zip);
+  await overlayLocalWorkflows(zip, files, localWorkflows);
   let extractedBytes = 0;
   const textCache = new Map<string, string>();
 
@@ -769,6 +859,7 @@ export async function prepareWorkflowCatalog(
       repository,
       ref,
       commit,
+      localWorkflowsConfiguration(options),
     );
     const catalogPath = path.join(directory, "workflow-catalog.json");
     await writeFile(catalogPath, `${JSON.stringify(document, null, 2)}\n`, {

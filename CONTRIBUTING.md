@@ -68,6 +68,17 @@ How workflows reach users:
   workflow files. Existing files may keep the key; the ingestion parser
   accepts it but does not use it for classification.
 
+Local workflows:
+
+- `backend/workflows/` uses the same `assistant-workflows/` and
+  `tabular-review-workflows/` layout and holds packs maintained in this
+  repository, such as the Pre-Trial Motions pack. The sync job adds these
+  files to the upstream archive before parsing, so they go through the same
+  validation and appear as add-ons. A local file or workflow key that matches
+  one upstream fails the sync rather than silently replacing it.
+  `MIKE_LOCAL_WORKFLOWS_DIR` points the overlay at another directory; an empty
+  value turns it off.
+
 Deployments run the dedicated workflow ingestion job after applying database
 migrations and before starting the backend:
 

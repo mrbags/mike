@@ -358,7 +358,10 @@ npm run sync:workflows
 The job resolves `MIKE_WORKFLOWS_REF`, downloads and validates the raw
 `Open-Legal-Products/mike-workflows` archive, uploads reference assets to the
 configured S3-compatible storage, and transactionally replaces the active
-`mike_workflows` catalog. Temporary archive and JSON files are deleted when the
+`mike_workflows` catalog. Workflows in `backend/workflows/` (shipped in the
+backend image) are added to the archive before validation; set
+`MIKE_LOCAL_WORKFLOWS_DIR` to use a different directory, or to an empty value
+to skip them. Temporary archive and JSON files are deleted when the
 job exits. Run this as a release job before directing traffic to the new
 backend; backend startup itself only reads the database. Docker Compose runs
 this sequence automatically for local/self-hosted deployments.
