@@ -36,9 +36,8 @@ export function resolveSupportEmail(
     // Checked by hand rather than with one regular expression, whose
     // backtracking can be slow on long hostile input.
     if (value.length > 254 || /[\s<>"',;:?&]/.test(value)) return null;
-    const parts = value.split("@");
-    if (parts.length !== 2) return null;
-    const [local, domain] = parts;
+    const [local, domain, ...rest] = value.split("@");
+    if (!local || !domain || rest.length > 0) return null;
     const labels = domain.split(".");
     return local && labels.length > 1 && labels.every(Boolean) ? value : null;
 }
