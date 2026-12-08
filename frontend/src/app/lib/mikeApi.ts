@@ -4757,3 +4757,165 @@ export async function deletePlaybook(playbookId: string): Promise<void> {
         method: "DELETE",
     });
 }
+
+// ---------------------------------------------------------------------------
+// Court-rule deadlines
+
+export type DeadlineRuleSetSummary =
+    import("@mike/contracts").DeadlineRuleSetSummary;
+export type ComputedDeadlinePreview =
+    import("@mike/contracts").ComputedDeadlinePreview;
+export type MatterDeadline = import("@mike/contracts").MatterDeadline;
+export type MatterDeadlineTrigger =
+    import("@mike/contracts").MatterDeadlineTrigger;
+export type MatterDeadlinesResponse =
+    import("@mike/contracts").MatterDeadlinesResponse;
+export type DeadlineSyncResult = import("@mike/contracts").DeadlineSyncResult;
+export type DeadlineServiceMethod =
+    import("@mike/contracts").DeadlineServiceMethod;
+export type DeadlineTriggerFacts =
+    import("@mike/contracts").DeadlineTriggerFacts;
+export type DeadlineStatus = import("@mike/contracts").DeadlineStatus;
+
+/** What the add-event form sends for a preview, a new event or an edit. */
+export interface DeadlineTriggerPayload {
+    ruleSetId: string;
+    triggerId: string;
+    triggerDate: string;
+    serviceMethod?: DeadlineServiceMethod | null;
+    facts?: DeadlineTriggerFacts;
+    label?: string | null;
+}
+
+function deadlinesPath(projectId: string, rest = ""): string {
+    return `/projects/${encodeURIComponent(projectId)}/deadlines${rest}`;
+}
+
+export async function listDeadlineRuleSets(
+    signal?: AbortSignal,
+): Promise<DeadlineRuleSetSummary[]> {
+    const response = await apiRequest<{ ruleSets: DeadlineRuleSetSummary[] }>(
+        "deadlines.rules",
+        "/deadline-rules",
+        { signal },
+    );
+    return response.ruleSets;
+}
+
+export async function getMatterDeadlines(
+    projectId: string,
+    signal?: AbortSignal,
+): Promise<MatterDeadlinesResponse> {
+    return apiRequest<MatterDeadlinesResponse>(
+        "deadlines.list",
+        deadlinesPath(projectId),
+        { signal },
+    );
+}
+
+export async function previewMatterDeadlines(
+    projectId: string,
+    payload: DeadlineTriggerPayload,
+    signal?: AbortSignal,
+): Promise<ComputedDeadlinePreview[]> {
+    const response = await apiRequest<{ deadlines: ComputedDeadlinePreview[] }>(
+        "deadlines.preview",
+        deadlinesPath(projectId, "/preview"),
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal,
+        },
+    );
+    return response.deadlines;
+}
+
+export async function createDeadlineTrigger(
+    projectId: string,
+    payload: DeadlineTriggerPayload,
+): Promise<{ triggerId: string }> {
+    return apiRequest<{ triggerId: string }>(
+        "deadlines.trigger_create",
+        deadlinesPath(projectId, "/triggers"),
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        },
+    );
+}
+
+export async function updateDeadlineTrigger(
+    projectId: string,
+    triggerRowId: string,
+    payload: Partial<Omit<DeadlineTriggerPayload, "ruleSetId" | "triggerId">>,
+): Promise<{ triggerId: string }> {
+    return apiRequest<{ triggerId: string }>(
+        "deadlines.trigger_update",
+        deadlinesPath(projectId, `/triggers/${encodeURIComponent(triggerRowId)}`),
+        {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        },
+    );
+}
+
+export async function deleteDeadlineTrigger(
+    projectId: string,
+    triggerRowId: string,
+): Promise<void> {
+    return apiRequest<void>(
+        "deadlines.trigger_delete",
+        deadlinesPath(projectId, `/triggers/${encodeURIComponent(triggerRowId)}`),
+        { method: "DELETE" },
+    );
+}
+
+export async function updateMatterDeadline(
+    projectId: string,
+    deadlineId: string,
+    payload: {
+        status?: DeadlineStatus;
+        overrideDate?: string | null;
+        overrideReason?: string;
+    },
+): Promise<void> {
+    return apiRequest<void>(
+        "deadlines.deadline_update",
+        deadlinesPath(projectId, `/${encodeURIComponent(deadlineId)}`),
+        {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        },
+    );
+}
+
+export async function syncMatterDeadlines(
+    projectId: string,
+    deadlineIds?: string[],
+): Promise<DeadlineSyncResult[]> {
+    const response = await apiRequest<{ results: DeadlineSyncResult[] }>(
+        "deadlines.calendar_sync",
+        deadlinesPath(projectId, "/sync"),
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(deadlineIds ? { deadlineIds } : {}),
+        },
+    );
+    return response.results;
+}
+
+export async function removeMatterDeadlineFromCalendar(
+    projectId: string,
+    deadlineId: string,
+): Promise<void> {
+    return apiRequest<void>(
+        "deadlines.calendar_unsync",
+        deadlinesPath(projectId, `/${encodeURIComponent(deadlineId)}/calendar`),
+        { method: "DELETE" },
+    );
+}
