@@ -22,8 +22,15 @@ describe("QuestionnairesPage", () => {
       "One-Way Non-Disclosure Agreement",
       "Employee Offer Letter (California exempt)",
       "Advisor Agreement",
+      "Bill of Sale",
+      "Promissory Note",
+      "Residential Lease (North Carolina)",
+      "Eviction Notice (North Carolina)",
     ]) {
       expect(screen.getByText(title)).toBeInTheDocument();
+    }
+    for (const category of ["Business", "Employment", "Finance", "Personal property", "Real estate"]) {
+      expect(screen.getByRole("heading", { name: category })).toBeInTheDocument();
     }
     await userEvent.click(screen.getByRole("button", { name: /Advisor Agreement/ }));
     expect(push).toHaveBeenCalledWith("/library/templates/questionnaires/advisor-agreement");

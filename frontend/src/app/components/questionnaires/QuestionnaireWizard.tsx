@@ -17,6 +17,7 @@ import { cn } from "@/app/lib/utils";
 import { questionnaireById } from "./definitions";
 import {
   answerSummary,
+  effectiveAnswers,
   isQuestionVisible,
   validateStep,
   type Answers,
@@ -112,6 +113,12 @@ function Wizard({ questionnaire }: { questionnaire: Questionnaire }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const steps = questionnaire.steps;
+  // Hidden questions keep what was typed (in case they come back) but are
+  // treated as unanswered everywhere else.
+  const visibleAnswers = useMemo(
+    () => effectiveAnswers(questionnaire, answers),
+    [answers, questionnaire],
+  );
   const reviewIndex = steps.length;
   const onReview = stepIndex === reviewIndex;
   const step = onReview ? null : steps[stepIndex];
@@ -141,7 +148,7 @@ function Wizard({ questionnaire }: { questionnaire: Questionnaire }) {
 
   const goNext = () => {
     if (!step) return;
-    const stepErrors = validateStep(step, answers);
+    const stepErrors = validateStep(step, visibleAnswers);
     setErrors(stepErrors);
     if (Object.keys(stepErrors).length > 0) {
       const first = step.questions.find((q) => stepErrors[q.id]);
@@ -157,15 +164,15 @@ function Wizard({ questionnaire }: { questionnaire: Questionnaire }) {
   };
 
   const firstInvalidStep = useMemo(
-    () => steps.findIndex((s) => Object.keys(validateStep(s, answers)).length > 0),
-    [answers, steps],
+    () => steps.findIndex((s) => Object.keys(validateStep(s, visibleAnswers)).length > 0),
+    [visibleAnswers, steps],
   );
 
   const handleSave = async () => {
     if (saveRef.current) return;
     if (firstInvalidStep >= 0) {
       setStepIndex(firstInvalidStep);
-      setErrors(validateStep(steps[firstInvalidStep], answers));
+      setErrors(validateStep(steps[firstInvalidStep], visibleAnswers));
       return;
     }
     const controller = new AbortController();
@@ -272,7 +279,7 @@ function Wizard({ questionnaire }: { questionnaire: Questionnaire }) {
                     }}
                   >
                     {step.questions
-                      .filter((question) => isQuestionVisible(question, answers))
+                      .filter((question) => isQuestionVisible(question, visibleAnswers))
                       .map((question) => (
                         <QuestionField
                           key={question.id}
@@ -453,7 +460,13 @@ export function QuestionField({
         <FormTextInput
           {...common}
           type={question.type === "date" ? "date" : question.type === "email" ? "email" : "text"}
-          inputMode={question.type === "number" || question.type === "money" ? "decimal" : undefined}
+          inputMode={
+            question.type === "number" || question.type === "year"
+              ? "numeric"
+              : question.type === "money" || question.type === "decimal"
+                ? "decimal"
+                : undefined
+          }
           autoComplete="off"
           onChange={(event) => onChange(event.target.value)}
         />

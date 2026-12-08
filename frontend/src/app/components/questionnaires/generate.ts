@@ -1,11 +1,18 @@
 import { fillDocx } from "@/app/lib/docxFill";
+import { markdownToDocx } from "@/app/lib/markdownDocx";
 import { uploadLibraryDocument } from "@/app/lib/mikeApi";
 import {
   fetchPresetBytes,
   PRESET_TEMPLATES,
 } from "@/app/components/library/presetTemplates";
 import type { Document } from "@/app/components/shared/types";
-import { replacementsFor, type Answers, type Questionnaire } from "./questionnaire";
+import {
+  authoredMarkdown,
+  replacementsFor,
+  type Answers,
+  type PresetQuestionnaire,
+  type Questionnaire,
+} from "./questionnaire";
 
 const DOCX_TYPE =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -23,16 +30,28 @@ export function questionnaireFilename(
   return `${questionnaire.outputName}${label ? ` - ${label}` : ""}.docx`;
 }
 
-/** Fills the questionnaire's template with the answers. */
+async function fillPreset(
+  questionnaire: PresetQuestionnaire,
+  answers: Answers,
+  signal: AbortSignal,
+): Promise<Uint8Array> {
+  const preset = PRESET_TEMPLATES.find((p) => p.id === questionnaire.presetId);
+  if (!preset) throw new Error("The template for this questionnaire is missing");
+  const template = await fetchPresetBytes(preset, signal);
+  const { bytes } = await fillDocx(template, replacementsFor(questionnaire, answers));
+  return bytes;
+}
+
+/** Builds the Word document for a questionnaire's answers. */
 export async function buildQuestionnaireFile(
   questionnaire: Questionnaire,
   answers: Answers,
   signal: AbortSignal,
 ): Promise<File> {
-  const preset = PRESET_TEMPLATES.find((p) => p.id === questionnaire.presetId);
-  if (!preset) throw new Error("The template for this questionnaire is missing");
-  const template = await fetchPresetBytes(preset, signal);
-  const { bytes } = await fillDocx(template, replacementsFor(questionnaire, answers));
+  const bytes =
+    questionnaire.kind === "preset"
+      ? await fillPreset(questionnaire, answers, signal)
+      : await markdownToDocx(authoredMarkdown(questionnaire, answers), questionnaire.title);
   signal.throwIfAborted();
   return new File([bytes as BlobPart], questionnaireFilename(questionnaire, answers), {
     type: DOCX_TYPE,

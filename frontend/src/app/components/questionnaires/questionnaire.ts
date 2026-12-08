@@ -1,4 +1,6 @@
 import type { DocxReplacement } from "@/app/lib/docxFill";
+import { escapeMarkdown } from "@/app/lib/markdownDocx";
+import { renderTemplate as renderAuthoredTemplate } from "@/app/lib/templateRender";
 
 export type QuestionType =
   | "text"
@@ -6,6 +8,8 @@ export type QuestionType =
   | "date"
   | "email"
   | "number"
+  | "decimal"
+  | "year"
   | "money"
   | "choice";
 
@@ -28,8 +32,11 @@ export interface Question {
   required?: boolean;
   placeholder?: string;
   options?: QuestionOption[];
-  /** Ask this question only when an earlier choice has one of these values. */
-  showIf?: { question: string; equals: string[] };
+  /**
+   * Ask this question only when an earlier answer has one of the `equals`
+   * values, or, with `answered`, when it is not blank.
+   */
+  showIf?: { question: string; equals?: string[]; answered?: true };
 }
 
 export interface QuestionnaireStep {
@@ -48,20 +55,41 @@ export interface FieldMapping extends Omit<DocxReplacement, "value"> {
   value: string;
 }
 
-export interface Questionnaire {
+interface QuestionnaireBase {
   /** URL-safe id. */
   id: string;
-  /** The bundled preset this questionnaire fills, by its catalog id. */
-  presetId: string;
   title: string;
+  /** Groups questionnaires on the list page. */
+  category: string;
+  /** The state whose law the document is written for, when it matters. */
+  jurisdiction?: string;
   summary: string;
   /** Filename stem for the generated document. */
   outputName: string;
   /** The answer that tells copies apart, appended to the filename. */
   filenameAnswer: string;
   steps: QuestionnaireStep[];
+}
+
+/** Fills the highlighted placeholders of a bundled DOCX preset. */
+export interface PresetQuestionnaire extends QuestionnaireBase {
+  kind: "preset";
+  /** The bundled preset this questionnaire fills, by its catalog id. */
+  presetId: string;
   fields: FieldMapping[];
 }
+
+/**
+ * Builds the document from original text written in Mike's template
+ * language (see `lib/templateRender.ts`) and Markdown subset (see
+ * `lib/markdownDocx.ts`).
+ */
+export interface AuthoredQuestionnaire extends QuestionnaireBase {
+  kind: "authored";
+  template: string;
+}
+
+export type Questionnaire = PresetQuestionnaire | AuthoredQuestionnaire;
 
 export type Answers = Record<string, string>;
 
@@ -79,7 +107,25 @@ export function allQuestions(questionnaire: Questionnaire): Question[] {
 
 export function isQuestionVisible(question: Question, answers: Answers): boolean {
   if (!question.showIf) return true;
-  return question.showIf.equals.includes(answers[question.showIf.question] ?? "");
+  const value = (answers[question.showIf.question] ?? "").trim();
+  if (question.showIf.answered) return value !== "";
+  return (question.showIf.equals ?? []).includes(value);
+}
+
+/**
+ * The answers with every hidden question blanked, so a follow-up to a
+ * question that is itself hidden is hidden too. Questions are visited in
+ * order; a condition must refer to an earlier question.
+ */
+export function effectiveAnswers(questionnaire: Questionnaire, answers: Answers): Answers {
+  const effective: Answers = {};
+  for (const question of allQuestions(questionnaire)) {
+    const value = answers[question.id];
+    if (value !== undefined && isQuestionVisible(question, effective)) {
+      effective[question.id] = value;
+    }
+  }
+  return effective;
 }
 
 /** The error to show for one answer, or null when it is acceptable. */
@@ -95,6 +141,10 @@ export function validateAnswer(question: Question, raw: string | undefined): str
         : "Choose a date.";
     case "number":
       return /^\d+$/.test(value.replace(/,/g, "")) ? null : "Enter a whole number.";
+    case "decimal":
+      return /^\d+(\.\d{1,3})?$/.test(value) ? null : "Enter a number, like 6.5.";
+    case "year":
+      return /^\d{4}$/.test(value) ? null : "Enter a four-digit year.";
     case "money":
       return /^\d+(\.\d{1,2})?$/.test(value.replace(/[$,\s]/g, ""))
         ? null
@@ -177,9 +227,10 @@ export function renderTemplate(
 
 /** The document replacements for a set of answers. */
 export function replacementsFor(
-  questionnaire: Questionnaire,
-  answers: Answers,
+  questionnaire: PresetQuestionnaire,
+  rawAnswers: Answers,
 ): DocxReplacement[] {
+  const answers = effectiveAnswers(questionnaire, rawAnswers);
   const questions = new Map(allQuestions(questionnaire).map((q) => [q.id, q]));
   const replacements: DocxReplacement[] = [];
   for (const field of questionnaire.fields) {
@@ -189,11 +240,42 @@ export function replacementsFor(
   return replacements;
 }
 
+/**
+ * The Markdown for an authored questionnaire. Answers are escaped so they
+ * read literally; a blank one becomes a highlighted prompt naming the
+ * question, for the lawyer to complete.
+ */
+export function authoredMarkdown(
+  questionnaire: AuthoredQuestionnaire,
+  rawAnswers: Answers,
+): string {
+  const answers = effectiveAnswers(questionnaire, rawAnswers);
+  const questions = new Map(allQuestions(questionnaire).map((q) => [q.id, q]));
+  const lookup = (id: string) => {
+    const question = questions.get(id);
+    if (!question) throw new Error(`Unknown question "${id}"`);
+    return question;
+  };
+  return renderAuthoredTemplate(questionnaire.template, {
+    // Conditions compare numbers by value, so "0.0" counts as 0.
+    raw: (id) => {
+      const value = (answers[id] ?? "").trim();
+      return lookup(id).type === "decimal" && value !== "" ? String(Number(value)) : value;
+    },
+    display: (id) => {
+      const question = lookup(id);
+      const value = formatAnswer(question, answers, questions);
+      return value === null ? `==[${escapeMarkdown(question.label)}]==` : escapeMarkdown(value);
+    },
+  });
+}
+
 /** Visible questions with their answers, for the review screen. */
 export function answerSummary(
   questionnaire: Questionnaire,
-  answers: Answers,
+  rawAnswers: Answers,
 ): Array<{ step: QuestionnaireStep; items: Array<{ question: Question; answer: string | null }> }> {
+  const answers = effectiveAnswers(questionnaire, rawAnswers);
   const questions = new Map(allQuestions(questionnaire).map((q) => [q.id, q]));
   return questionnaire.steps.map((step) => ({
     step,

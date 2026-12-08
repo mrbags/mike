@@ -4,15 +4,27 @@ import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { fillDocx, listDocxHighlights } from "@/app/lib/docxFill";
 import { PRESET_TEMPLATES } from "@/app/components/library/presetTemplates";
-import { QUESTIONNAIRES, questionnaireForPreset } from "./definitions";
+import { markdownToDocx } from "@/app/lib/markdownDocx";
+import { templateReferences } from "@/app/lib/templateRender";
+import { QUESTIONNAIRES, questionnaireById, questionnaireForPreset } from "./definitions";
 import {
   allQuestions,
+  authoredMarkdown,
+  effectiveAnswers,
   isQuestionVisible,
   replacementsFor,
   validateStep,
   type Answers,
+  type AuthoredQuestionnaire,
+  type PresetQuestionnaire,
   type Question,
+  type Questionnaire,
 } from "./questionnaire";
+
+const PRESET_QUESTIONNAIRES = QUESTIONNAIRES.filter(
+  (q): q is PresetQuestionnaire => q.kind === "preset",
+);
+const AUTHORED = QUESTIONNAIRES.filter((q): q is AuthoredQuestionnaire => q.kind === "authored");
 
 const root = join(process.cwd(), "public/preset-templates");
 
@@ -24,6 +36,10 @@ function sampleAnswer(question: Question): string {
       return "person@example.com";
     case "number":
       return "24";
+    case "decimal":
+      return "6.5";
+    case "year":
+      return "2018";
     case "money":
       return "185000";
     case "choice":
@@ -37,6 +53,33 @@ function sampleAnswers(questions: Question[]): Answers {
   return Object.fromEntries(questions.map((q) => [q.id, sampleAnswer(q)]));
 }
 
+/** Every combination of choice answers, so each conditional branch renders. */
+function choiceCombinations(questionnaire: Questionnaire): Answers[] {
+  const base = sampleAnswers(allQuestions(questionnaire));
+  let combos: Answers[] = [base];
+  for (const question of allQuestions(questionnaire)) {
+    if (question.type !== "choice") continue;
+    combos = combos.flatMap((combo) =>
+      question.options!.map((option) => ({ ...combo, [question.id]: option.value })),
+    );
+  }
+  return combos;
+}
+
+describe.each(QUESTIONNAIRES.map((q) => [q.id, q] as const))("%s definition", (_, questionnaire) => {
+  it("has unique question ids and conditions on earlier questions", () => {
+    const questions = allQuestions(questionnaire);
+    const ids = questions.map((q) => q.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    questions.forEach((question, index) => {
+      if (question.type === "choice") expect(question.options?.length).toBeGreaterThan(1);
+      if (question.showIf) expect(ids.slice(0, index)).toContain(question.showIf.question);
+    });
+    expect(ids).toContain(questionnaire.filenameAnswer);
+    expect(questionnaireById(questionnaire.id)).toBe(questionnaire);
+  });
+});
+
 async function documentText(bytes: Uint8Array): Promise<string> {
   const zip = await JSZip.loadAsync(bytes);
   const xml = await zip.file("word/document.xml")!.async("string");
@@ -45,23 +88,13 @@ async function documentText(bytes: Uint8Array): Promise<string> {
   return Array.from(doc.getElementsByTagName("w:t"), (node) => node.textContent).join("");
 }
 
-describe.each(QUESTIONNAIRES.map((q) => [q.id, q] as const))("%s questionnaire", (_, questionnaire) => {
+describe.each(PRESET_QUESTIONNAIRES.map((q) => [q.id, q] as const))("%s preset questionnaire", (_, questionnaire) => {
   const preset = PRESET_TEMPLATES.find((candidate) => candidate.id === questionnaire.presetId);
   const template = () => readFileSync(join(root, questionnaire.presetId));
 
   it("fills a bundled DOCX preset", () => {
     expect(preset?.format).toBe("docx");
     expect(questionnaireForPreset(questionnaire.presetId)).toBe(questionnaire);
-  });
-
-  it("has unique question ids and valid conditions", () => {
-    const questions = allQuestions(questionnaire);
-    const ids = questions.map((q) => q.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const question of questions) {
-      if (question.type === "choice") expect(question.options?.length).toBeGreaterThan(1);
-      if (question.showIf) expect(ids).toContain(question.showIf.question);
-    }
   });
 
   it("answers every highlighted placeholder when all questions are answered", async () => {
@@ -84,8 +117,88 @@ describe.each(QUESTIONNAIRES.map((q) => [q.id, q] as const))("%s questionnaire",
   });
 });
 
+describe.each(AUTHORED.map((q) => [q.id, q] as const))("%s authored questionnaire", (_, questionnaire) => {
+  it("only refers to its own questions", () => {
+    const ids = new Set(allQuestions(questionnaire).map((q) => q.id));
+    for (const id of templateReferences(questionnaire.template)) expect(ids).toContain(id);
+  });
+
+  it("renders every branch with no blanks, stray tags or doubled section numbers", () => {
+    for (const answers of choiceCombinations(questionnaire)) {
+      const markdown = authoredMarkdown(questionnaire, answers);
+      expect(markdown).not.toMatch(/==\[/);
+      expect(markdown).not.toContain("{{");
+      const numbers = [...markdown.matchAll(/^## (\d+)\./gm)].map((m) => Number(m[1]));
+      expect(numbers).toEqual(numbers.map((_, index) => index + 1));
+    }
+  });
+
+  it("highlights unanswered questions instead of leaving gaps", () => {
+    expect(authoredMarkdown(questionnaire, {})).toMatch(/==\[/);
+  });
+
+  it("builds a Word document", async () => {
+    const bytes = await markdownToDocx(
+      authoredMarkdown(questionnaire, sampleAnswers(allQuestions(questionnaire))),
+      questionnaire.title,
+    );
+    const text = await documentText(bytes);
+    expect(text.length).toBeGreaterThan(500);
+  });
+});
+
+describe("conditional questions", () => {
+  it("hide a follow-up whose own condition question is hidden", () => {
+    const notice = questionnaireById("eviction-notice-nc")!;
+    const answers = { reason: "rent", cureAllowed: "yes", cureDeadline: "2027-01-01" };
+    expect(effectiveAnswers(notice, answers)).toEqual({ reason: "rent" });
+  });
+
+  it("show a follow-up when an earlier answer is filled in", () => {
+    const lease = questionnaireById("residential-lease-nc")!;
+    expect(effectiveAnswers(lease, { deposit: "", depositBank: "First Bank" })).toEqual({ deposit: "" });
+    expect(effectiveAnswers(lease, { deposit: "1500", depositBank: "First Bank" })).toEqual({
+      deposit: "1500",
+      depositBank: "First Bank",
+    });
+  });
+});
+
+describe("answer validation", () => {
+  it("checks years and decimals", async () => {
+    const { validateAnswer } = await import("./questionnaire");
+    const year: Question = { id: "y", label: "Year", type: "year", required: true };
+    const rate: Question = { id: "r", label: "Rate", type: "decimal", required: true };
+    expect(validateAnswer(year, "2018")).toBeNull();
+    expect(validateAnswer(year, "18")).toMatch(/four-digit/);
+    expect(validateAnswer(rate, "6.25")).toBeNull();
+    expect(validateAnswer(rate, "6.2.5")).toMatch(/number/);
+  });
+});
+
+describe("authored document text", () => {
+  it("writes answers literally and picks the right branch", () => {
+    const note = questionnaireById("promissory-note") as AuthoredQuestionnaire;
+    const markdown = authoredMarkdown(note, {
+      ...sampleAnswers(allQuestions(note)),
+      borrowerName: "Pat *Star* Lee",
+      principal: "12500",
+      interestRate: "0.00",
+      repayment: "lump_sum",
+      lateFee: "no",
+    });
+    expect(markdown).toContain("**Pat \\*Star\\* Lee**");
+    expect(markdown).toContain("principal sum of **$12,500**");
+    expect(markdown).toContain("This loan does not bear interest");
+    expect(markdown).not.toContain("Late Charge");
+    expect(markdown).toContain("## 4. Default");
+  });
+});
+
 describe("employee offer letter answers", () => {
-  const questionnaire = QUESTIONNAIRES.find((q) => q.id === "employee-offer-letter-ca")!;
+  const questionnaire = questionnaireForPreset(
+    "General Legal/Employee Offer Letter (California Exempt Employees Only).docx",
+  )!;
   const template = () => readFileSync(join(root, questionnaire.presetId));
 
   it("writes the chosen work location, formatted salary and dates", async () => {

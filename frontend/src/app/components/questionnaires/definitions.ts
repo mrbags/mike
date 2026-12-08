@@ -1,4 +1,5 @@
-import type { Question, Questionnaire } from "./questionnaire";
+import type { PresetQuestionnaire, Question, Questionnaire } from "./questionnaire";
+import { AUTHORED_QUESTIONNAIRES } from "./authored";
 
 // Each `find` is placeholder text exactly as it reads in the bundled General
 // Legal DOCX (curly apostrophes included). questionnaires.test.ts fills every
@@ -11,7 +12,9 @@ const ENTITY_TYPES: Question["options"] = [
   { value: "sole", label: "Sole proprietorship", text: "sole proprietorship" },
 ];
 
-const mutualNda: Questionnaire = {
+const mutualNda: PresetQuestionnaire = {
+  kind: "preset",
+  category: "Business",
   id: "mutual-nda",
   presetId: "General Legal/Mutual Non-Disclosure Agreement (NDA).docx",
   title: "Mutual Non-Disclosure Agreement",
@@ -75,7 +78,9 @@ const mutualNda: Questionnaire = {
   ],
 };
 
-const oneWayNda: Questionnaire = {
+const oneWayNda: PresetQuestionnaire = {
+  kind: "preset",
+  category: "Business",
   id: "one-way-nda",
   presetId: "General Legal/One-Way Non-Disclosure Agreement (NDA).docx",
   title: "One-Way Non-Disclosure Agreement",
@@ -157,7 +162,9 @@ const oneWayNda: Questionnaire = {
   ],
 };
 
-const offerLetter: Questionnaire = {
+const offerLetter: PresetQuestionnaire = {
+  kind: "preset",
+  category: "Employment",
   id: "employee-offer-letter-ca",
   presetId:
     "General Legal/Employee Offer Letter (California Exempt Employees Only).docx",
@@ -303,7 +310,9 @@ const offerLetter: Questionnaire = {
   ],
 };
 
-const advisorAgreement: Questionnaire = {
+const advisorAgreement: PresetQuestionnaire = {
+  kind: "preset",
+  category: "Business",
   id: "advisor-agreement",
   presetId: "General Legal/Advisor Agreement.docx",
   title: "Advisor Agreement",
@@ -396,12 +405,16 @@ export const QUESTIONNAIRES: readonly Questionnaire[] = [
   oneWayNda,
   offerLetter,
   advisorAgreement,
+  ...AUTHORED_QUESTIONNAIRES,
 ];
 
 export function questionnaireById(id: string): Questionnaire | undefined {
   return QUESTIONNAIRES.find((questionnaire) => questionnaire.id === id);
 }
 
-export function questionnaireForPreset(presetId: string): Questionnaire | undefined {
-  return QUESTIONNAIRES.find((questionnaire) => questionnaire.presetId === presetId);
+export function questionnaireForPreset(presetId: string): PresetQuestionnaire | undefined {
+  return QUESTIONNAIRES.find(
+    (questionnaire): questionnaire is PresetQuestionnaire =>
+      questionnaire.kind === "preset" && questionnaire.presetId === presetId,
+  );
 }
