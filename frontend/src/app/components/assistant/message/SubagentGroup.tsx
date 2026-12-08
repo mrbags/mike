@@ -5,6 +5,7 @@ import { EventBlock, ReasoningContent } from "./EventBlocks";
 import { EventChevron, EventDisclosureButton, EventLabel } from "./EventDisclosure";
 import { isRenderableEvent, toolCallLabel } from "./eventUtils";
 import { subagentDetailsText } from "./responseDetails";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 export type DelegationEvent = Extract<AssistantEvent, { type: "delegation" }>;
 
@@ -61,7 +62,7 @@ function subagentStatus(event: DelegationEvent): {
         case "needs_input":
             return line(
                 resumed,
-                event.approval_ids?.length ? "Waiting for your approval" : "Asked Mike a question",
+                event.approval_ids?.length ? "Waiting for your approval" : `Asked ${BRAND_NAME} a question`,
                 steps,
             );
         case "failed":
@@ -207,7 +208,7 @@ function SubagentDetails({
                 {status.text}
             </p>
             <DetailDisclosureRow
-                label="Task from Mike"
+                label={`Task from ${BRAND_NAME}`}
                 showConnector={streaming || hasSteps || hasBrief || hasQuestion}
             >
                 <p className="mt-2 whitespace-pre-wrap text-gray-600 [overflow-wrap:anywhere]">
@@ -228,8 +229,8 @@ function SubagentDetails({
                 <DetailDisclosureRow
                     label={
                         event.status === "incomplete"
-                            ? "Returned a partial brief to Mike"
-                            : "Returned a brief to Mike"
+                            ? `Returned a partial brief to ${BRAND_NAME}`
+                            : `Returned a brief to ${BRAND_NAME}`
                     }
                     showConnector={hasQuestion}
                 >
@@ -238,7 +239,7 @@ function SubagentDetails({
             )}
             {hasQuestion && (
                 <EventBlock dotColor="gray">
-                    <EventLabel>Asked Mike</EventLabel>
+                    <EventLabel>Asked {BRAND_NAME}</EventLabel>
                     <p className="mt-0.5 whitespace-pre-wrap text-gray-800 [overflow-wrap:anywhere]">
                         {event.question}
                     </p>

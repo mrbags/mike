@@ -69,6 +69,7 @@ import {
   LIQUID_GLASS_SUBTLE_CLASS,
   ToggleSwitchUI,
 } from "@mike/ui";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 /** What the user was doing, for "Couldn't ..." and honest retry text. */
 const CONNECTOR_ACTION_LABELS = {
@@ -95,7 +96,7 @@ const CONNECTOR_ACTION_LABELS = {
 function connectorMessage(error: unknown, action: string): string {
   return reportFault(error, {
     action,
-    fallback: `Mike couldn't ${action}. Try again.`,
+    fallback: `${BRAND_NAME} couldn't ${action}. Try again.`,
     operation: "settings.connectors",
   }).message;
 }

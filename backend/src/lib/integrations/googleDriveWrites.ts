@@ -5,6 +5,7 @@ import {
   googleDriveRequest,
   GoogleDriveUserError,
 } from "./googleDriveHttp";
+import { brandName } from "../brand";
 
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD_API = "https://www.googleapis.com/upload/drive/v3";
@@ -328,7 +329,7 @@ async function sendDriveWrite(
     // A timeout, server error or unreadable success response may follow a
     // completed write. Never repeat the mutation automatically.
     throw new GoogleDriveUserError(
-      "The outcome is uncertain. Check Google Drive before trying again; Mike will not retry this action.",
+      `The outcome is uncertain. Check Google Drive before trying again; ${brandName()} will not retry this action.`,
       { kind: "google.api_failed", cause: error },
     );
   }

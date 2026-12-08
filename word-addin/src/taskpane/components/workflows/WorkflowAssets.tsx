@@ -9,6 +9,7 @@ import {
 } from "../../api/mikeApi";
 import { reportFault } from "../../lib/notify";
 import { openExternalUrl } from "../../lib/openExternalUrl";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 export function WorkflowAssets({
   workflowId,
@@ -44,7 +45,7 @@ export function WorkflowAssets({
           setFiles([]);
           setError(
             reportFault(reason, {
-              fallback: "Mike couldn't load this workflow's files. Try again.",
+              fallback: `${BRAND_NAME} couldn't load this workflow's files. Try again.`,
               operation: "workflows.run",
             }).message,
           );
@@ -68,7 +69,7 @@ export function WorkflowAssets({
     } catch (reason) {
       setError(
         reportFault(reason, {
-          fallback: "Mike couldn't upload that file. Try again.",
+          fallback: `${BRAND_NAME} couldn't upload that file. Try again.`,
           operation: "workflows.run",
         }).message,
       );
@@ -87,7 +88,7 @@ export function WorkflowAssets({
     } catch (reason) {
       setError(
         reportFault(reason, {
-          fallback: "Mike couldn't upload the new version. Try again.",
+          fallback: `${BRAND_NAME} couldn't upload the new version. Try again.`,
           operation: "workflows.run",
         }).message,
       );
@@ -158,7 +159,7 @@ export function WorkflowAssets({
                     .catch((reason: unknown) =>
                       setError(
                         reportFault(reason, {
-                          fallback: "Mike couldn't open that file. Try again.",
+                          fallback: `${BRAND_NAME} couldn't open that file. Try again.`,
                           operation: "workflows.run",
                         }).message,
                       ),
@@ -189,7 +190,7 @@ export function WorkflowAssets({
                           setError(
                             reportFault(reason, {
                               fallback:
-                                "Mike couldn't delete that file. Try again.",
+                                `${BRAND_NAME} couldn't delete that file. Try again.`,
                               operation: "workflows.run",
                             }).message,
                           ),

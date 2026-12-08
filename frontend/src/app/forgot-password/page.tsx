@@ -18,6 +18,7 @@ import {
     type UserErrorKind,
     type UserFacingError,
 } from "@/app/lib/userFacingError";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 /**
  * Failures that mean the request never reached Mike. Telling the user to
@@ -53,7 +54,7 @@ export default function ForgotPasswordPage() {
             const described = describeError(caught, {
                 action: "send the reset link",
                 fallback:
-                    "Mike couldn't send the reset link. Try again in a moment.",
+                    `${BRAND_NAME} couldn't send the reset link. Try again in a moment.`,
             });
             if (DELIVERY_FAILURE_KINDS.has(described.kind)) {
                 setError(described);

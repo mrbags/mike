@@ -17,6 +17,7 @@ import {
     LIQUID_GLASS_FLOAT_CLASS,
     LIQUID_GLASS_SUBTLE_CLASS,
 } from "@mike/ui";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 interface ColumnDraft {
     name: string;
@@ -493,7 +494,7 @@ export function AddColumnModal({
                                             prompt: e.target.value,
                                         })
                                     }
-                                    placeholder="Write the analysis prompt — describe what Mike should extract from each document for this column…"
+                                    placeholder={`Write the analysis prompt — describe what ${BRAND_NAME} should extract from each document for this column…`}
                                     className="mt-2 min-h-36"
                                 />
                                                 </>

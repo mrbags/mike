@@ -7,6 +7,9 @@
 // no DOM at module scope, no application imports. Playwright loads this
 // package directly in Node for the add-in's end-to-end tests.
 
+// The app name shared sentences use
+export * from "./brand";
+
 // Failure classification and presentation
 export * from "./userError";
 export * from "./toastStore";

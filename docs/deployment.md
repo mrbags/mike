@@ -629,6 +629,29 @@ and the web app then counts as a development build and turns its reporting
 off. The web image sets `NODE_ENV=production`, so this only affects a
 non-Docker frontend started from that env.
 
+## Branding
+
+A deployment can present the app under its own name without changing the
+source. Set these in the root `.env` (or the backend's environment and the
+frontend's build arguments when not using Compose):
+
+| Variable | Read by | Effect |
+| --- | --- | --- |
+| `BRAND_NAME` | backend at runtime; frontend at build time as `NEXT_PUBLIC_BRAND_NAME`; Compose's auth service | Everywhere a user reads the app's name: the browser tab, logo, sidebar, settings and help text, error and confirmation messages, the name the assistant uses for itself, the author of generated documents and tracked edits, the name connectors show on their sign-in screens, and the sender name of sign-up and password emails. Empty means "Mike". |
+| `BRAND_LOGO_URL` | frontend at build time as `NEXT_PUBLIC_BRAND_LOGO_URL` | An `https://` URL, or a path such as `/brand/logo.png` for a file added under `frontend/public/`, shown instead of the Mike icon in the logo and sidebar and used as the favicon. |
+| `BRAND_HOME_URL` | frontend at build time as `NEXT_PUBLIC_BRAND_HOME_URL` | Where the logo on the sign-in pages links. |
+| `BRAND_SUPPORT_EMAIL` | frontend at build time as `NEXT_PUBLIC_BRAND_SUPPORT_EMAIL` | Where "Contact support" email drafts go. Empty or invalid means `support@mikeoss.com`. |
+| `BRAND_TERMS_URL`, `BRAND_PRIVACY_URL` | frontend at build time as `NEXT_PUBLIC_BRAND_TERMS_URL` / `NEXT_PUBLIC_BRAND_PRIVACY_URL` | The Terms of Use and Privacy Policy the sign-up and setup pages link. Without both, a deployment with its own `BRAND_NAME` shows no policy links; an unbranded one links mikeoss.com's. |
+| `REACT_APP_BRAND_NAME` | Word add-in at build time | The add-in's own sentences and logo, and the name and ribbon labels in its production `manifest.xml`. Set it to the same value as `BRAND_NAME`. |
+| `REACT_APP_BRAND_SUPPORT_EMAIL` | Word add-in at build time | As `BRAND_SUPPORT_EMAIL`, for the add-in. |
+| `REACT_APP_BRAND_PUBLISHER` | Word add-in manifest build | The publisher Word shows for the add-in. Empty means the brand name, or MikeOSS when no brand is set. |
+
+The frontend values are inlined by `next build`, so rebuild the frontend
+image after changing them (`docker compose up --build -d frontend`); the
+published `mike-frontend` image always shows "Mike". Restart the backend for a
+new `BRAND_NAME`. Internal names (logs, image names, the database, the
+storage bucket, Sentry labels) stay "mike" so upstream changes merge cleanly.
+
 ## Authentication email
 
 Supabase Auth sends signup, email-change, and password-recovery messages.

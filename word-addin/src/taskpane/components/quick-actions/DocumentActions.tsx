@@ -26,6 +26,7 @@ import {
 import { PageTitle } from "../primitives/PageTitle";
 import { reportFault, notifyError } from "../../lib/notify";
 import { useAddinWorkspace } from "../../lib/addinWorkspace";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 interface DocumentActionsProps {
   createOpen: boolean;
@@ -67,7 +68,7 @@ export function DocumentActions({
         if (cancelled) return;
         setWorkflowsError(
           reportFault(reason, {
-            fallback: "Mike couldn't load your quick actions. Try again.",
+            fallback: `${BRAND_NAME} couldn't load your quick actions. Try again.`,
             operation: "quick_actions.run",
           }).message,
         );

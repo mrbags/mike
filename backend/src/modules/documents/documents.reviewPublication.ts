@@ -12,6 +12,7 @@ import { profileAttributionName } from "../../lib/userLookup";
 import { processDocumentTextInline } from "./documents.indexing";
 import { logError } from "../../lib/log";
 import { safeError } from "../../lib/safeError";
+import { brandName } from "../../lib/brand";
 
 /**
  * The publication RPC was called and its commit outcome is unknown. Nothing
@@ -99,7 +100,7 @@ export async function prepareDocumentReviewEdits(db: Db, args: {
     .select("display_name, email").eq("user_id", args.userId).maybeSingle();
   if (profileError) throw profileError;
   const edited = await applyDocxEdits(Buffer.from(raw), args.edits.map(({ edit }) => edit), {
-    author: profileAttributionName(profile, "Mike"),
+    author: profileAttributionName(profile, `${brandName()}`),
   });
   if (!edited.changes.length) return null;
   const failed = new Set(edited.errors.map(({ index }) => index));

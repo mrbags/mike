@@ -5,6 +5,7 @@ const { jsonrepair } = require("jsonrepair") as {
 };
 
 import type { NormalizedToolCall } from "./types";
+import { brandName } from "../brand";
 
 // Tolerance for models that describe tool calls in prose instead of emitting
 // them as structured tool-call fields. Self-hosted builds of Qwen, DeepSeek,
@@ -254,7 +255,7 @@ export function parseTextToolCalls(
         });
       }
       throw new Error(
-        "The local model returned a tool call that Mike could not recover. Retry the request or use the deterministic Trademark Monitor mode.",
+        `The local model returned a tool call that ${brandName()} could not recover. Retry the request or use the deterministic Trademark Monitor mode.`,
       );
     }
   });

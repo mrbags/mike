@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "../../shared/lib/brand";
 /**
  * Decisions that keep a user-driven "Retry" from quietly changing the
  * document twice, and that keep the pane from claiming an outcome it cannot
@@ -29,7 +30,7 @@ export const ALREADY_APPLIED_MESSAGE =
 
 /** Shown when Word faulted and the verification read proved nothing. */
 export const UNVERIFIED_APPLY_MESSAGE =
-  "Mike couldn't confirm whether this change was applied — check the document before retrying.";
+  `${BRAND_NAME} couldn't confirm whether this change was applied — check the document before retrying.`;
 
 /**
  * How many applied stable edit IDs a document remembers. Office document

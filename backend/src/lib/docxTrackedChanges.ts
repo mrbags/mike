@@ -16,6 +16,7 @@
 
 import JSZip from "jszip";
 import { XMLParser, XMLBuilder } from "fast-xml-parser";
+import { brandName } from "./brand";
 
 // ---------------------------------------------------------------------------
 // JSZip path helpers
@@ -906,7 +907,7 @@ export async function applyTrackedEdits(
     edits: EditInput[],
     opts?: { author?: string },
 ): Promise<ApplyTrackedEditsResult> {
-    const author = opts?.author ?? "Mike";
+    const author = opts?.author ?? brandName();
     const now = new Date().toISOString();
 
     const zip = await JSZip.loadAsync(bytes);

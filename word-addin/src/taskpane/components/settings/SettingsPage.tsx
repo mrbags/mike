@@ -8,6 +8,7 @@ import { useAddinWorkspace } from "../../lib/addinWorkspace";
 import type { WordChatStorageMode } from "../../lib/wordChatSettings";
 import { Modal } from "../primitives/Modal";
 import { reportFault } from "../../lib/notify";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 interface SettingsPageProps {
   storageMode: WordChatStorageMode;
@@ -37,7 +38,7 @@ export function SettingsPage({
     } catch (reason) {
       setError(
         reportFault(reason, {
-          fallback: "Mike couldn't save that setting. Try again.",
+          fallback: `${BRAND_NAME} couldn't save that setting. Try again.`,
           operation: "settings.keys",
         }).message,
       );
@@ -144,7 +145,7 @@ export function SettingsPage({
                 setError(
                   reportFault(reason, {
                     fallback:
-                      "Mike couldn't delete the device-only chats. Try again.",
+                      `${BRAND_NAME} couldn't delete the device-only chats. Try again.`,
                     operation: "settings.keys",
                   }).message,
                 ),

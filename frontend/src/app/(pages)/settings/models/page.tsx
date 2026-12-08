@@ -46,6 +46,7 @@ import { useWorkspaceSettingsScope } from "@/app/hooks/useWorkspaceSettingsScope
 import { WorkspaceScopePending } from "@/app/components/settings/WorkspaceScopePending";
 import { ManagedByOrganization } from "@/app/components/settings/ManagedByOrganization";
 import { notifyError } from "@/app/lib/userFacingError";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 /** A preference's saved value, by field; `null` until they have loaded. */
 type PreferenceValues = Record<PreferenceField, string | null>;
@@ -319,7 +320,7 @@ function ModelPreferencesView({
       <section className="space-y-3" aria-labelledby="subagents-heading">
         <SettingsHeading id="subagents-heading">Subagents</SettingsHeading>
         <SettingsDescription>
-          Mike can hand parts of a task to subagents that work on them
+          {BRAND_NAME} can hand parts of a task to subagents that work on them
           separately and report back. These are the defaults it follows unless
           you ask for something else in the chat.
         </SettingsDescription>
@@ -328,7 +329,7 @@ function ModelPreferencesView({
             <div className="space-y-1">
               <SettingsLabel>Model</SettingsLabel>
               <SettingsDescription>
-                The model each subagent runs on. Chosen per task lets Mike
+                The model each subagent runs on. Chosen per task lets {BRAND_NAME}
                 match the model to the work.
               </SettingsDescription>
             </div>

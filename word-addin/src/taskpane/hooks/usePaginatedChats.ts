@@ -8,6 +8,7 @@ import { WORD_CHAT_HISTORY_CHANGED } from "../lib/wordChatHistoryEvents";
 import { reportFault } from "../lib/notify";
 import { onSessionRecovered } from "../lib/sessionRefresh";
 import { isWorkspaceGoneError } from "../lib/workspaceState";
+import { BRAND_NAME } from "../../shared/lib/brand";
 
 export interface PaginatedChatsState {
   chats: Chat[];
@@ -130,7 +131,7 @@ export function usePaginatedChats(
               isWorkspaceGoneError(reason)
               ? "You're no longer a member of this workspace."
               : reportFault(reason, {
-                fallback: "Mike couldn't load your chat history. Try again.",
+                fallback: `${BRAND_NAME} couldn't load your chat history. Try again.`,
                 operation: "word_chat.turn",
               }).message,
         );

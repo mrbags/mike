@@ -35,6 +35,7 @@ import {
   type UserExportType,
 } from "@/app/lib/mikeApi";
 import { UserVisibleError, notifyError } from "@/app/lib/userFacingError";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 type DeleteDataAction = "chats" | "tabular-reviews" | "projects" | "memory";
 type ExportDataAction =
@@ -185,7 +186,7 @@ function PrivacyData({
       const status = await getUserExportStatus(export_id);
       if (status.status === "failed") {
         throw new UserVisibleError(
-          "Mike couldn't build the export. Try again, and contact support if it keeps happening.",
+          `${BRAND_NAME} couldn't build the export. Try again, and contact support if it keeps happening.`,
           { retryable: true },
         );
       }

@@ -267,6 +267,11 @@ module.exports = async (_env, options) => {
         // model — this config file cannot import that TypeScript constant, so
         // repeating its value here would be a second copy that silently drifts.
         REACT_APP_DEFAULT_MODEL: process.env.REACT_APP_DEFAULT_MODEL || "",
+        // The deployment's own name for the app (src/shared/lib/brand.ts);
+        // empty means "Mike".
+        REACT_APP_BRAND_NAME: process.env.REACT_APP_BRAND_NAME || "",
+        REACT_APP_BRAND_SUPPORT_EMAIL:
+          process.env.REACT_APP_BRAND_SUPPORT_EMAIL || "",
         // The Mike web app origin — the task pane links here (e.g. the
         // account/api-keys page); it never fetches from it.
         REACT_APP_WEB_APP_URL: isDev

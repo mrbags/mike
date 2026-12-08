@@ -32,6 +32,7 @@ import {
   type WebSearchSettingsResponse,
 } from "@/app/lib/mikeApi";
 import { notifyError } from "@/app/lib/userFacingError";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 const SEARCH_SERVICES: Record<
   WebSearchBackend,
@@ -39,7 +40,7 @@ const SEARCH_SERVICES: Record<
 > = {
   brave: {
     label: "Brave Search",
-    description: "Mike searches with Brave Search. Works with any model.",
+    description: `${BRAND_NAME} searches with Brave Search. Works with any model.`,
     keyLabel: "Brave Search API Key",
   },
   tavily: {
@@ -65,7 +66,7 @@ const DUCKDUCKGO_OPTION: SettingsSelectOption = {
   value: "duckduckgo",
   label: "DuckDuckGo",
   description:
-    "Mike searches DuckDuckGo from this computer. No API key needed. Works with any model.",
+    `${BRAND_NAME} searches DuckDuckGo from this computer. No API key needed. Works with any model.`,
 };
 
 type Field = keyof WebSearchSettings;
@@ -322,7 +323,7 @@ function WebSearchCard({ store }: { store: WebSearchStore }) {
               <div className="min-w-0 space-y-1">
                 <SettingsLabel>Enable web search</SettingsLabel>
                 <SettingsDescription>
-                  Let Mike search the web and read pages when an answer needs
+                  Let {BRAND_NAME} search the web and read pages when an answer needs
                   current or public information.
                 </SettingsDescription>
               </div>

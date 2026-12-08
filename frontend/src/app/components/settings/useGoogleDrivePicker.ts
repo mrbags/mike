@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { createGoogleDrivePickerSession } from "@/app/lib/mikeApi";
 import { openGoogleDrivePicker } from "@/app/lib/googlePicker";
 import { userFacingApiError } from "@/app/lib/userFacingError";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 /**
  * "Add files from Google Drive": fetch a short-lived token, open Google's
@@ -26,7 +27,7 @@ export function useGoogleDrivePicker(workspace?: string) {
       );
       setMessage(
         picked.length
-          ? `Added ${picked.length} ${picked.length === 1 ? "file" : "files"}. Mike can now search and read them.`
+          ? `Added ${picked.length} ${picked.length === 1 ? "file" : "files"}. ${BRAND_NAME} can now search and read them.`
           : "No files added.",
       );
     } catch (error) {

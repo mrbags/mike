@@ -1,4 +1,6 @@
 /// <reference types="office-js" />
+// First, so every message below uses this deployment's app name.
+import "../shared/lib/brand";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { notifyError } from "./lib/notify";

@@ -16,6 +16,7 @@ import {
 import { apiKeyStateFromStatus } from "@/app/lib/apiKeyState";
 import { getOrgApiKeys, listOrgs, type ApiKeyState } from "@/app/lib/mikeApi";
 import { PillButtonUI } from "@mike/ui";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 export default function OnboardingModelsPage() {
     const router = useRouter();
@@ -105,7 +106,7 @@ function stepDescription(
     if (hasUsableProvider(keys, "env")) {
         return "This deployment already provides models, so you can finish now. A key you add here replaces the deployment's for your Personal workspace.";
     }
-    return "Add an API key for at least one provider to start using Mike in your Personal workspace. You can add or change keys later in Settings.";
+    return `Add an API key for at least one provider to start using ${BRAND_NAME} in your Personal workspace. You can add or change keys later in Settings.`;
 }
 
 function ModelStep({ userId }: { userId: string }) {

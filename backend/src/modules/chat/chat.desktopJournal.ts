@@ -5,6 +5,7 @@ import path from "node:path";
 import { abortable } from "../../lib/abortable";
 import { reportError } from "../../lib/observability/sentry";
 import type { Db } from "../../lib/supabase";
+import { brandName } from "../../lib/brand";
 
 type Reservation = {
     id: string;
@@ -19,7 +20,7 @@ type Save = (content: unknown, citations: unknown) => Promise<unknown | null>;
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i;
 const interrupted = {
     type: "error",
-    message: "Mike closed before this response finished. You can continue the conversation.",
+    message: `${brandName()} closed before this response finished. You can continue the conversation.`,
     safe_to_display: true,
 };
 

@@ -1,4 +1,6 @@
 /// <reference types="office-js" />
+// First, so every message below uses this deployment's app name.
+import { BRAND_NAME } from "../shared/lib/brand";
 import {
   GOOGLE_OAUTH_MESSAGE_TYPE,
   type GoogleOAuthDialogMessage,
@@ -170,7 +172,7 @@ Office.onReady(() => {
     // Whatever threw here — fetch, Office.js, a bad redirect — its text is
     // for the console. The pane shows this sentence.
     const message = describeError(error, {
-      fallback: "Mike couldn't complete Google sign-in. Try again.",
+      fallback: `${BRAND_NAME} couldn't complete Google sign-in. Try again.`,
     }).message;
     if (requestId) {
       sendError(requestId, message);

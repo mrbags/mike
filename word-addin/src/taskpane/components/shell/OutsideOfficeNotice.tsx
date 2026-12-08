@@ -1,4 +1,5 @@
 import React from "react";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 /**
  * What taskpane.html shows when Office.js reports no host: the page was
@@ -12,9 +13,9 @@ import React from "react";
 export function OutsideOfficeNotice(): React.ReactElement {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-      <p className="text-sm font-medium text-foreground">Open Mike in Word</p>
+      <p className="text-sm font-medium text-foreground">Open {BRAND_NAME} in Word</p>
       <p className="text-xs text-muted-foreground">
-        This page is Mike's Word add-in. It works inside Microsoft Word.
+        This page is {BRAND_NAME}'s Word add-in. It works inside Microsoft Word.
       </p>
     </div>
   );
