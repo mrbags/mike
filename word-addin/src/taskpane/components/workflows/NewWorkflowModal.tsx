@@ -20,6 +20,7 @@ import {
 import { reportFault } from "../../lib/notify";
 import { useAddinWorkspace } from "../../lib/addinWorkspace";
 import { workspaceOrgId } from "@mike/client";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 const US_STATE_OPTIONS = [
   "Alabama",
@@ -182,7 +183,7 @@ export function NewWorkflowModal({
     } catch (reason) {
       setError(
         reportFault(reason, {
-          fallback: "Mike couldn't create that workflow. Try again.",
+          fallback: `${BRAND_NAME} couldn't create that workflow. Try again.`,
           operation: "workflows.run",
         }).message
       );

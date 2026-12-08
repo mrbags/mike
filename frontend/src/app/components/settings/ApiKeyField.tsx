@@ -16,6 +16,7 @@ import {
 } from "@/app/lib/userFacingError";
 import { useLatestRef } from "@/app/hooks/useLatestRef";
 import { settingsGlassIconButtonClassName } from "@/app/(pages)/settings/settingsStyles";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 // The backend never returns saved keys, so the mask is a fixed-length stand-in.
 const SAVED_KEY_MASK = "x".repeat(24);
@@ -166,7 +167,7 @@ export function ApiKeyField({
         // The caller reports failure as `false`, with no error to classify.
         notifyError(
           new UserVisibleError(
-            `Mike couldn't save ${owner} ${label}. The key was not changed.`,
+            `${BRAND_NAME} couldn't save ${owner} ${label}. The key was not changed.`,
             { retryable: true },
           ),
           {
@@ -201,7 +202,7 @@ export function ApiKeyField({
       } else {
         notifyError(
           new UserVisibleError(
-            `Mike couldn't remove ${owner} ${label}. The key is still saved.`,
+            `${BRAND_NAME} couldn't remove ${owner} ${label}. The key is still saved.`,
             { retryable: true },
           ),
           {

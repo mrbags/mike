@@ -32,6 +32,7 @@ import {
     type OAuthStateConfig,
     type OAuthTokenRow,
 } from "./types";
+import { brandName } from "../brand";
 
 export class McpOAuthRequiredError extends AppError {
     code = "oauth_required";
@@ -469,7 +470,7 @@ export class DbMcpOAuthProvider implements OAuthClientProvider {
     get clientMetadata(): OAuthClientMetadata {
         const env = oauthClientEnvFor(this.connector.server_url);
         return {
-            client_name: "Mike",
+            client_name: `${brandName()}`,
             redirect_uris: [this.redirectUri],
             grant_types: ["authorization_code", "refresh_token"],
             response_types: ["code"],

@@ -16,6 +16,7 @@ import {
 import { ProviderConfigurationError, type ProviderKeySource } from "./providerErrors";
 import { getConfiguredModel } from "./registry";
 import type { ApiKeyName, ConfiguredModel, Provider, UserApiKeys } from "./types";
+import { brandName } from "../brand";
 
 // Env aliases a provider also answers to. CLAUDE_API_KEY is accepted by
 // envApiKey("claude") in lib/providerCredentials/store.ts, which decides
@@ -242,7 +243,7 @@ export function routerKey(provider: RouterProvider, apiKeys?: UserApiKeys): stri
 
 export function unsupportedOpenCodeGoModel(model: string): Error {
   return new Error(
-    `OpenCode Go model ${openCodeGoModelId(model)} requires a protocol Mike does not support yet. Select a model listed under Model Selections for OpenCode Go in Settings → API Keys.`,
+    `OpenCode Go model ${openCodeGoModelId(model)} requires a protocol ${brandName()} does not support yet. Select a model listed under Model Selections for OpenCode Go in Settings → API Keys.`,
   );
 }
 

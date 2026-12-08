@@ -23,6 +23,7 @@ import { normalizeEmail } from "./access";
 import { isProjectRole, type ProjectRole } from "./permissions";
 import { listOrgAccessPeople } from "./orgAccessOverrides";
 import { findProfileUserByEmail } from "./userLookup";
+import { brandName } from "./brand";
 
 export type ProjectGrant = {
     id: string;
@@ -232,7 +233,7 @@ export async function upsertProjectGrant(
             return {
                 ok: false,
                 kind: "validation",
-                detail: `${email} does not belong to a Mike user.`,
+                detail: `${email} does not belong to a ${brandName()} user.`,
             };
     } catch (error) {
         return {

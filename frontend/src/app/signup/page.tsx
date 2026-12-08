@@ -41,7 +41,7 @@ function localSignupError(message: string): UserFacingError {
  * API's `signup_email_not_configured` refusal.
  */
 const SIGNUP_CLOSED_MESSAGE =
-    "Sign-up isn't open on this Mike deployment yet, because it can't send " +
+    `Sign-up isn't open on this ${BRAND_NAME} deployment yet, because it can't send ` +
     "confirmation emails. Ask the person who set it up to configure email, or " +
     "log in if you already have an account.";
 
@@ -81,6 +81,7 @@ import { TOO_MANY_ATTEMPTS_MESSAGE, authMessages } from "@/app/lib/authMessages"
 import { GoogleAuthButton } from "@/app/components/auth/GoogleAuthButton";
 import { useSignInOptions } from "@/app/hooks/useSignInOptions";
 import { FieldLabel } from "@/app/components/ui/form-field";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 function SignupContent() {
     const router = useRouter();
@@ -219,7 +220,7 @@ function SignupContent() {
                             Sign-up isn&apos;t open yet
                         </h1>
                         <p className="mt-3 text-sm leading-relaxed text-gray-600">
-                            This Mike deployment can&apos;t send confirmation
+                            This {BRAND_NAME} deployment can&apos;t send confirmation
                             emails yet. Ask the person who set it up to
                             configure email, or log in if you already have an
                             account.

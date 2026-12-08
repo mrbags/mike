@@ -25,6 +25,7 @@ import {
   updateUserMemory,
 } from "@/app/lib/mikeApi";
 import { userFacingApiError } from "@/app/lib/userFacingError";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 type ConfirmAction = "disable";
 
@@ -193,8 +194,8 @@ function WorkspaceMemory({
                 <SettingsLabel>{memoryName}</SettingsLabel>
                 <SettingsDescription>
                   {organizationName
-                    ? "Let Mike curate useful details after your own conversations and use them in future answers. Only you can see it."
-                    : "Let Mike curate useful details after your saved conversations and use them in future answers."}
+                    ? `Let ${BRAND_NAME} curate useful details after your own conversations and use them in future answers. Only you can see it.`
+                    : `Let ${BRAND_NAME} curate useful details after your saved conversations and use them in future answers.`}
                 </SettingsDescription>
               </div>
               <div className="flex items-center gap-3">

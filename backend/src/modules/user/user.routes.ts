@@ -976,7 +976,7 @@ userRouter.get(
                     mcpOAuthPopupHtml(
                         {
                             success: false,
-                            detail: "Google Drive authorization could not be completed. Return to Mike and try again.",
+                            detail: `Google Drive authorization could not be completed. Return to ${brandName()} and try again.`,
                         },
                         nonce,
                     ),
@@ -1265,7 +1265,7 @@ for (const provider of ["gmail", "google-calendar"] as const) {
                     mcpOAuthPopupHtml(
                         {
                             success: false,
-                            detail: "Google authorization could not be completed. Return to Mike and try again.",
+                            detail: `Google authorization could not be completed. Return to ${brandName()} and try again.`,
                         },
                         nonce,
                     ),

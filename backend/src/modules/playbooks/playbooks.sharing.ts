@@ -15,6 +15,7 @@ import { findMissingUserEmails, loadProfileUsersByEmail } from "../../lib/userLo
 import { editablePlaybook, getPlaybook, PlaybookRequestError } from "./playbooks.operations";
 import { type Playbook } from "./playbooks.types";
 import type { PlaybookRole } from "./playbooks.access";
+import { brandName } from "../../lib/brand";
 
 /** Playbook-specific roster rules; see playbooks.access.ts. */
 function orgRoster(db: Db, playbook: Playbook) {
@@ -201,7 +202,7 @@ export async function sharePlaybook(
     throw new PlaybookRequestError("Choose owner, editor or viewer.");
   const missing = await findMissingUserEmails(db, emails);
   if (missing.length)
-    throw new PlaybookRequestError(`${missing[0]} does not belong to a Mike user.`);
+    throw new PlaybookRequestError(`${missing[0]} does not belong to a ${brandName()} user.`);
   const { error } = await db.from("playbook_shares").upsert(
     emails.map((email) => ({
       playbook_id: playbook.id,

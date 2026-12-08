@@ -17,6 +17,7 @@ import {
   WORKFLOW_PRACTICE_OPTIONS,
 } from "../../lib/workflowMetadata";
 import { reportFault } from "../../lib/notify";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 function valueOrOther(
   value: string,
@@ -148,7 +149,7 @@ export function WorkflowDetailsModal({
     } catch (reason) {
       setError(
         reportFault(reason, {
-          fallback: "Mike couldn't save this workflow. Try again.",
+          fallback: `${BRAND_NAME} couldn't save this workflow. Try again.`,
           operation: "workflows.run",
         }).message,
       );
@@ -169,7 +170,7 @@ export function WorkflowDetailsModal({
     } catch (reason) {
       setDeleteError(
         reportFault(reason, {
-          fallback: "Mike couldn't delete this workflow. Try again.",
+          fallback: `${BRAND_NAME} couldn't delete this workflow. Try again.`,
           operation: "workflows.run",
         }).message,
       );

@@ -10,6 +10,7 @@ import { PageTitle } from "../primitives/PageTitle";
 import { WorkflowAssets } from "./WorkflowAssets";
 import { reportFault, notifyError } from "../../lib/notify";
 import { useAddinWorkspace } from "../../lib/addinWorkspace";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 const WorkflowPromptEditor = lazy(() =>
   import("./WorkflowPromptEditor").then((module) => ({
@@ -206,7 +207,7 @@ export function WorkflowPicker({
           setSaveError(
             reportFault(reason, {
               fallback:
-                "Mike couldn't save these instructions. Try again.",
+                `${BRAND_NAME} couldn't save these instructions. Try again.`,
               operation: "workflows.run",
             }).message
           );

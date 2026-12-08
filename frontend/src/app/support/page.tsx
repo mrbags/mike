@@ -12,6 +12,7 @@ import {
     supportMailtoFor,
     type UserFacingError,
 } from "@/app/lib/userFacingError";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 type FeedbackType = "bug" | "feature" | "question" | "other";
 
@@ -50,7 +51,7 @@ export default function SupportPage() {
         {
             value: "question",
             label: "Question",
-            description: "Ask a question about using Mike",
+            description: `Ask a question about using ${BRAND_NAME}`,
         },
         {
             value: "other",
@@ -106,7 +107,7 @@ export default function SupportPage() {
                 describeError(err, {
                     action: "send your message",
                     fallback:
-                        "Mike couldn't send your message. Try again, or email us directly.",
+                        `${BRAND_NAME} couldn't send your message. Try again, or email us directly.`,
                 }),
             );
         } finally {

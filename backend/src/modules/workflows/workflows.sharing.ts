@@ -4,6 +4,7 @@ import { findMissingUserEmails, loadProfileUsersByEmail } from "../../lib/userLo
 import { type ProjectRole } from "../../lib/permissions";
 import { deleteOrgAccessOverride, findAssignableOrgMembers, isOrgAssignableRole, listOrgAccessPeople, setOrgAccessOverrides } from "../../lib/orgAccessOverrides";
 import { resolveWorkflowAccess, resolveCreatorScopedWorkflow } from "./workflows.access";
+import { brandName } from "../../lib/brand";
 
 export type ListSharesResult =
   | { ok: true; shares: unknown[] }
@@ -319,7 +320,7 @@ export async function shareWorkflow(
     return {
       ok: false,
       kind: "missing_user",
-      detail: `${missingEmails[0]} does not belong to a Mike user.`,
+      detail: `${missingEmails[0]} does not belong to a ${brandName()} user.`,
     };
 
   const rows = normalizedEmails.map((email: string) => ({

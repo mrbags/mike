@@ -5,6 +5,7 @@ import { Modal } from "../primitives/Modal";
 import { PickerList } from "../primitives/PickerList";
 import { reportFault } from "../../lib/notify";
 import { useAddinWorkspace } from "../../lib/addinWorkspace";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 /** What a playbook is called in the picker and on its pill. */
 export function playbookTitle(playbook: Pick<Playbook, "name">): string {
@@ -52,7 +53,7 @@ export function PlaybookModal({
         setPlaybooks([]);
         setError(
           reportFault(reason, {
-            fallback: "Mike couldn't load your playbooks. Try again.",
+            fallback: `${BRAND_NAME} couldn't load your playbooks. Try again.`,
             operation: "playbooks.review",
           }).message,
         );

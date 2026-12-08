@@ -20,6 +20,7 @@ import {
   updateGoogleWorkspaceSettings,
 } from "@/app/lib/mikeApi";
 import { reportFault, type Operation } from "@/app/lib/userFacingError";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 export type GoogleConnectorProvider = "google-drive" | GoogleWorkspaceProvider;
 
@@ -169,7 +170,7 @@ export function useGoogleConnector(
     try {
       if (!popup)
         throw new GoogleConnectorFlowError(
-          "Allow popups for Mike, then try adding the connector again.",
+          `Allow popups for ${BRAND_NAME}, then try adding the connector again.`,
         );
       const { authorizationUrl } = await api.start();
       pending = new URL(authorizationUrl).searchParams.get("state");

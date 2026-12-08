@@ -37,7 +37,7 @@ import {
 const SETUP_ERROR_MESSAGES = authMessages({
     validation_failed: "Check your email address and password and try again.",
     invalid_request: "Check your email address and password and try again.",
-    setup_complete: "This Mike instance is already set up. Log in instead.",
+    setup_complete: `This ${BRAND_NAME} instance is already set up. Log in instead.`,
     request_timeout: "The request timed out. Try again.",
 });
 
@@ -229,7 +229,7 @@ export default function SetupPage() {
                 actions={
                     error?.supportable ? (
                         <a
-                            href={supportMailtoFor(error, "Failed to set up Mike.")}
+                            href={supportMailtoFor(error, `Failed to set up ${BRAND_NAME}.`)}
                             className={noticeActionClassName()}
                         >
                             Contact support

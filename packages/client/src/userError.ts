@@ -12,6 +12,8 @@
  * framework-free and must not import from an application (`frontend/src/app/` or `word-addin/src/`).
  */
 
+import { brandName } from "./brand";
+
 export const SUPPORT_EMAIL = "support@mikeoss.com";
 
 export type UserErrorKind =
@@ -111,9 +113,9 @@ export function networkMessage(origin?: string): string {
     // Naming the origin is for self-hosters, whose own server may be the
     // thing that is down, so that variant also says to check the server.
     if (origin) {
-        return `Mike couldn't reach the server at ${origin}. Check your connection and that the server is running, then try again.`;
+        return `${brandName()} couldn't reach the server at ${origin}. Check your connection and that the server is running, then try again.`;
     }
-    return "Mike couldn't reach the server. Check your connection and try again.";
+    return `${brandName()} couldn't reach the server. Check your connection and try again.`;
 }
 
 /**
@@ -123,9 +125,9 @@ export function networkMessage(origin?: string): string {
 export const SERVER_FAILURE_MESSAGE =
     "Something went wrong on our side. Try again.";
 
-const KIND_MESSAGES: Record<UserErrorKind, string> = {
+const KIND_MESSAGES: Record<UserErrorKind, string | (() => string)> = {
     offline: "Your device is offline. Check your connection and try again.",
-    network: networkMessage(),
+    network: () => networkMessage(),
     timeout: "The server took too long to respond. Try again.",
     aborted: "The request was cancelled.",
     unauthenticated: "Your session has expired. Sign in again to continue.",
@@ -135,11 +137,17 @@ const KIND_MESSAGES: Record<UserErrorKind, string> = {
     validation: "Some of the information provided isn't valid.",
     payload_too_large: "That's too large to upload.",
     rate_limited: "Too many requests. Wait a moment and try again.",
-    unavailable:
-        "Mike is temporarily unavailable. Try again in a moment.",
+    unavailable: () =>
+        `${brandName()} is temporarily unavailable. Try again in a moment.`,
     server: SERVER_FAILURE_MESSAGE,
     unknown: GENERIC_FAILURE_MESSAGE,
 };
+
+/** Sentences that name the app are built when used, after configureBrandName. */
+function kindMessage(kind: UserErrorKind): string {
+    const message = KIND_MESSAGES[kind];
+    return typeof message === "function" ? message() : message;
+}
 
 const RETRYABLE: ReadonlySet<UserErrorKind> = new Set([
     "offline",
@@ -369,7 +377,7 @@ export function describeError(
         message =
             kind === "unknown" && options.fallback
                 ? options.fallback
-                : KIND_MESSAGES[kind];
+                : kindMessage(kind);
     }
 
     let retryable = RETRYABLE.has(kind);
@@ -451,7 +459,7 @@ export function buildSupportMailto(
 ): string {
     const when = context.when ?? new Date();
     const lines: string[] = [
-        "Hi Mike team,",
+        `Hi ${brandName()} team,`,
         "",
         "I ran into a problem and need help.",
         "",
@@ -464,7 +472,7 @@ export function buildSupportMailto(
     lines.push(...supportDetailLines(error, { ...context, when }));
     lines.push("", "Thanks,");
 
-    const subject = `Mike support: ${error.title}`;
+    const subject = `${brandName()} support: ${error.title}`;
     const params = new URLSearchParams({
         subject,
         body: lines.join("\n"),

@@ -56,6 +56,7 @@ import {
     WorkflowAppliedBlock,
     type CourtListenerBlockItem,
 } from "./message/EventBlocks";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 const EMPTY_CITATIONS: Citation[] = [];
 
@@ -344,7 +345,7 @@ function AssistantMessageImpl({
             notifyError(err, {
                 action: "copy this answer",
                 fallback:
-                    "Mike couldn't write to the clipboard. Check your browser's clipboard permission, then try again.",
+                    `${BRAND_NAME} couldn't write to the clipboard. Check your browser's clipboard permission, then try again.`,
                 support: false,
             });
         }

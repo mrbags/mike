@@ -27,6 +27,7 @@ import {
 } from "@/app/components/shared/AppSidebarSkeuoIcons";
 import { SettingsSearch } from "@/app/components/settings/SettingsSearch";
 import { SETTINGS_SEARCH_ENTRIES } from "@/app/lib/settingsSearch";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 // Settings come in two groups, the person's own first. Workspace settings
 // belong to the workspace in view (Personal, or one of the person's
@@ -51,7 +52,7 @@ const GROUPS: SettingsSectionGroup[] = [
             {
                 id: "personalisation",
                 label: "Personalisation",
-                description: "Your background, and how Mike shapes its answers.",
+                description: `Your background, and how ${BRAND_NAME} shapes its answers.`,
                 href: "/settings/personalisation",
                 icon: PersonalisationSkeuoIcon,
             },
@@ -72,7 +73,7 @@ const GROUPS: SettingsSectionGroup[] = [
             {
                 id: "my-activity",
                 label: "My Activity",
-                description: "A log of what you have done in Mike.",
+                description: `A log of what you have done in ${BRAND_NAME}.`,
                 href: "/settings/my-activity",
                 icon: ActivitySkeuoIcon,
             },
@@ -95,14 +96,14 @@ const GROUPS: SettingsSectionGroup[] = [
             {
                 id: "memory",
                 label: "Memory",
-                description: "What Mike remembers about you, and whether it remembers at all.",
+                description: `What ${BRAND_NAME} remembers about you, and whether it remembers at all.`,
                 href: "/settings/memory",
                 icon: MemorySkeuoIcon,
             },
             {
                 id: "connectors",
                 label: "Connectors",
-                description: "The data sources and tools Mike can use in this workspace.",
+                description: `The data sources and tools ${BRAND_NAME} can use in this workspace.`,
                 href: "/settings/connectors",
                 icon: ConnectorSkeuoIcon,
             },
@@ -116,7 +117,7 @@ const GROUPS: SettingsSectionGroup[] = [
             {
                 id: "models",
                 label: "Model Preferences",
-                description: "The models Mike uses for titles, reviews, memory and subagents.",
+                description: `The models ${BRAND_NAME} uses for titles, reviews, memory and subagents.`,
                 href: "/settings/models",
                 icon: ModelsSkeuoIcon,
             },

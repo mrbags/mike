@@ -45,6 +45,7 @@ import {
   loadAssistantMessage,
 } from "../contextBuilders";
 import { TOOL_ERROR_MESSAGE } from "../types";
+import { brandName } from "../../../../lib/brand";
 
 /** Tool output replayed to the model after an approved call, per call. */
 export const MAX_APPROVAL_RESULT_CHARS = 4_000;
@@ -65,7 +66,7 @@ export async function planConnectorToolCall(
 }
 
 export const APPROVAL_UNAVAILABLE_MESSAGE =
-  'This connector asks for permission before write actions, and approvals are only available in the Mike assistant. Tell the user to run this from the Mike assistant, or to turn off "Ask for permission for write actions" for this connector in Settings → Connectors.';
+  `This connector asks for permission before write actions, and approvals are only available in the ${brandName()} assistant. Tell the user to run this from the ${brandName()} assistant, or to turn off "Ask for permission for write actions" for this connector in Settings → Connectors.`;
 
 function isApprovalItem(
   item: AskInputsEvent["items"][number],

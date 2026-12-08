@@ -5,6 +5,7 @@ import { Modal } from "../primitives/Modal";
 import { WorkflowList } from "./WorkflowList";
 import { reportFault } from "../../lib/notify";
 import { useAddinWorkspace } from "../../lib/addinWorkspace";
+import { BRAND_NAME } from "../../../shared/lib/brand";
 
 interface WorkflowModalProps {
   open: boolean;
@@ -45,7 +46,7 @@ export function WorkflowModal({
         setWorkflows([]);
         setError(
           reportFault(reason, {
-            fallback: "Mike couldn't load your workflows. Try again.",
+            fallback: `${BRAND_NAME} couldn't load your workflows. Try again.`,
             operation: "workflows.run",
           }).message
         );

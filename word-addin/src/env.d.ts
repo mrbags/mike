@@ -8,6 +8,7 @@ declare const process: {
   readonly env: {
     readonly REACT_APP_API_BASE_URL: string | undefined;
     readonly REACT_APP_DEFAULT_MODEL: string | undefined;
+    readonly REACT_APP_BRAND_NAME: string | undefined;
     readonly REACT_APP_WEB_APP_URL: string | undefined;
     readonly REACT_APP_SENTRY_DISABLED: string | undefined;
     readonly REACT_APP_SENTRY_DSN: string | undefined;

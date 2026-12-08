@@ -5,6 +5,7 @@ import { ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import { FieldLabel } from "@/app/components/ui/form-field";
 import { Modal } from "@/app/components/modals/Modal";
 import { LIQUID_GLASS_FLAT_CLASS, TabPillButtonUI, ToggleSwitchUI } from "@mike/ui";
+import { BRAND_NAME } from "@/app/lib/brand";
 
 export type ConnectorToolView = {
     id: string;
@@ -172,7 +173,7 @@ export function ConnectorDetailsModal({
                                             </p>
                                             <p className="mt-0.5 text-xs text-gray-500">
                                                 {hasWriteTools || toolsLoading
-                                                    ? "Mike asks you in the chat before running an action that changes data."
+                                                    ? `${BRAND_NAME} asks you in the chat before running an action that changes data.`
                                                     : "This connector has no write actions right now."}
                                             </p>
                                         </div>

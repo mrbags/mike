@@ -8,6 +8,7 @@
  *
  * Unset, the app is "Mike" with its own icon, exactly as before.
  */
+import { configureBrandName } from "@mike/client";
 import { resolveBrand } from "./brandConfig";
 
 const brand = resolveBrand({
@@ -15,6 +16,11 @@ const brand = resolveBrand({
     logoUrl: process.env.NEXT_PUBLIC_BRAND_LOGO_URL,
     homeUrl: process.env.NEXT_PUBLIC_BRAND_HOME_URL,
 });
+
+// Shared sentences from @mike/client (connection and support messages) name
+// the app too. Every page loads this module through the root layout and the
+// providers, so it is set before any of them is shown.
+configureBrandName(brand.name);
 
 /** The app's display name, such as "Mike" or "Cochrane". */
 export const BRAND_NAME = brand.name;

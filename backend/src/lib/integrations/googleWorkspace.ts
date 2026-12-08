@@ -28,6 +28,7 @@ import {
   readWorkspaceTool,
   type WorkspaceAction,
 } from "./googleWorkspaceApi";
+import { brandName } from "../brand";
 
 type Grant = Record<string, unknown>;
 
@@ -262,7 +263,7 @@ async function runWriteAction(
       error.status < 500;
     if (attempted && !definite)
       throw new GoogleWriteUncertainError(
-        `The outcome is uncertain. Check ${GOOGLE_PROVIDERS[provider].name} before trying again; Mike will not retry it.`,
+        `The outcome is uncertain. Check ${GOOGLE_PROVIDERS[provider].name} before trying again; ${brandName()} will not retry it.`,
         { cause: error },
       );
     throw error;
@@ -324,7 +325,7 @@ export async function planGoogleWorkspaceCall(
     };
     if (JSON.stringify(item).length > MAX_APPROVAL_CHARS)
       throw new GoogleWorkspaceError(
-        "This action is too large to review in Mike. Use Google directly.",
+        `This action is too large to review in ${brandName()}. Use Google directly.`,
       );
     return { type: "approval", item };
   } catch (error) {
