@@ -74,5 +74,8 @@ describe("resolveBrand", () => {
         expect(resolveBrand({ siteUrl: "javascript:alert(1)" }).siteUrl).toBe(
             "https://app.mikeoss.com",
         );
+        expect(
+            resolveBrand({ name: "Cochrane", siteUrl: "not a url" }).siteUrl,
+        ).toBe(null);
     });
 });
