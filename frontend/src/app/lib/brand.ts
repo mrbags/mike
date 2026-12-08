@@ -15,6 +15,7 @@ const brand = resolveBrand({
     name: process.env.NEXT_PUBLIC_BRAND_NAME,
     logoUrl: process.env.NEXT_PUBLIC_BRAND_LOGO_URL,
     homeUrl: process.env.NEXT_PUBLIC_BRAND_HOME_URL,
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
     termsUrl: process.env.NEXT_PUBLIC_BRAND_TERMS_URL,
     privacyUrl: process.env.NEXT_PUBLIC_BRAND_PRIVACY_URL,
 });
@@ -31,6 +32,8 @@ export const BRAND_NAME = brand.name;
 export const BRAND_LOGO_URL = brand.logoUrl;
 /** Where the logo on the sign-in pages links, or null for the default. */
 export const BRAND_HOME_URL = brand.homeUrl;
+/** The deployment's public origin for link previews, or null for none. */
+export const BRAND_SITE_URL = brand.siteUrl;
 /** The Terms of Use the sign-up and setup pages link, or null for none. */
 export const BRAND_TERMS_URL = brand.termsUrl;
 /** The Privacy Policy the sign-up and setup pages link, or null for none. */

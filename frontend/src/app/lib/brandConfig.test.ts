@@ -7,6 +7,7 @@ describe("resolveBrand", () => {
             name: "Mike",
             logoUrl: null,
             homeUrl: null,
+            siteUrl: "https://app.mikeoss.com",
             termsUrl: "https://mikeoss.com/terms",
             privacyUrl: "https://mikeoss.com/privacy",
         });
@@ -51,5 +52,27 @@ describe("resolveBrand", () => {
             termsUrl: "https://cochrane.example/terms",
             privacyUrl: "/privacy",
         });
+    });
+
+    it("points link previews and the logo at a renamed deployment, never Mike's", () => {
+        expect(resolveBrand({ name: "Cochrane" })).toMatchObject({
+            siteUrl: null,
+            homeUrl: "/",
+        });
+        expect(
+            resolveBrand({
+                name: "Cochrane",
+                siteUrl: "https://cochrane.phineas.cloud/some/path",
+            }),
+        ).toMatchObject({
+            siteUrl: "https://cochrane.phineas.cloud",
+            homeUrl: "https://cochrane.phineas.cloud",
+        });
+        expect(
+            resolveBrand({ siteUrl: "http://localhost:3000" }).siteUrl,
+        ).toBe("http://localhost:3000");
+        expect(resolveBrand({ siteUrl: "javascript:alert(1)" }).siteUrl).toBe(
+            "https://app.mikeoss.com",
+        );
     });
 });
