@@ -2,7 +2,7 @@
 
 import { useOrganizationLogo } from "@/app/hooks/useOrganizationLogo";
 import type { Org } from "@/app/lib/mikeApi";
-import { MikeIcon } from "@mike/ui";
+import { BrandIcon } from "@/app/components/shared/BrandIcon";
 import { avatarColour } from "@/app/components/ui/user-avatar";
 import { cn } from "@/app/lib/utils";
 
@@ -25,7 +25,7 @@ export function WorkspaceMenuIcon({
 }) {
     const logo = useOrganizationLogo(organization);
     const box = { width: SIZE, height: SIZE };
-    if (!organization) return <MikeIcon size={SIZE} />;
+    if (!organization) return <BrandIcon size={SIZE} />;
     if (logo === undefined)
         // On its way: its place is held, so nothing is shown and swapped.
         return (

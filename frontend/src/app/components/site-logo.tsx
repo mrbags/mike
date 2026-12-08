@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { MikeIcon } from "@mike/ui";
+import { BrandIcon } from "@/app/components/shared/BrandIcon";
+import { BRAND_HOME_URL, BRAND_NAME } from "@/app/lib/brand";
 
 interface SiteLogoProps {
     size?: "sm" | "md" | "lg" | "xl";
@@ -17,9 +18,10 @@ export function SiteLogo({
     asLink = false,
 }: SiteLogoProps) {
     const landingHref =
-        process.env.NODE_ENV === "production"
+        BRAND_HOME_URL ??
+        (process.env.NODE_ENV === "production"
             ? "https://mikeoss.com"
-            : "http://localhost:3000";
+            : "http://localhost:3000");
     const sizeClasses = {
         sm: "text-xl",
         md: "text-2xl",
@@ -43,9 +45,9 @@ export function SiteLogo({
             <span
                 className={`inline-flex shrink-0 items-center leading-none ${iconClassName}`}
             >
-                <MikeIcon size={iconSizes[size]} />
+                <BrandIcon size={iconSizes[size]} />
             </span>
-            <span>Mike</span>
+            <span>{BRAND_NAME}</span>
         </h1>
     );
 

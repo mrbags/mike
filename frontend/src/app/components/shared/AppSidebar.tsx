@@ -53,6 +53,7 @@ import {
     SignOutSkeuoIcon,
 } from "@/app/components/shared/AppSidebarSkeuoIcons";
 import { listProjectsPage } from "@/app/lib/mikeApi";
+import { BRAND_NAME } from "@/app/lib/brand";
 import { notifyError } from "@/app/lib/userFacingError";
 import { useAssignLatest } from "@/app/hooks/useLatestRef";
 import type { Project } from "@/app/components/shared/types";
@@ -251,8 +252,8 @@ export function AppSidebar({ isOpen, onToggle }: AppSidebarProps) {
     const projectsCacheKey = userId ? `${userId}:${workspaceId ?? ""}` : null;
     const projectsRequestRef = useRef(0);
     // The sidebar is headed by whose work it is showing: the organization's
-    // name in its workspace, and plain "Mike" for personal work. `null` while
-    // a remembered organization's name is still loading — saying "Mike" for
+    // name in its workspace, and the app's name for personal work. `null` while
+    // a remembered organization's name is still loading — saying the app's name for
     // that moment would be naming the wrong workspace.
     const sidebarHeading = activeOrganization
         ? activeOrganization.name
@@ -260,7 +261,7 @@ export function AppSidebar({ isOpen, onToggle }: AppSidebarProps) {
             workspaceId !== PERSONAL_WORKSPACE &&
             organizations === null
           ? null
-          : "Mike";
+          : BRAND_NAME;
     // The logo is where the workspace is switched; with no organization to
     // switch to, it is only the way home.
     const canSwitchWorkspace =

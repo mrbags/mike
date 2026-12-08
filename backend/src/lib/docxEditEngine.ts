@@ -51,6 +51,7 @@ import {
 } from "./docxTrackedChanges";
 import { logError } from "./log";
 import { safeError } from "./safeError";
+import { brandName } from "./brand";
 
 // ---------------------------------------------------------------------------
 // Public types
@@ -1218,7 +1219,7 @@ export async function applyDocxEdits(
     edits: readonly DocxEdit[],
     opts?: { author?: string },
 ): Promise<ApplyDocxEditsResult> {
-    const author = opts?.author ?? "Mike";
+    const author = opts?.author ?? brandName();
     let core: Awaited<ReturnType<typeof loadCore>>;
     let session: Session;
     let views: string[];

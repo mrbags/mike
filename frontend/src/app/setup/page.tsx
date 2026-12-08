@@ -25,6 +25,7 @@ import {
     minimumPasswordMessage,
 } from "@/app/components/auth/passwordPolicy";
 import { TOO_MANY_ATTEMPTS_MESSAGE, authMessages } from "@/app/lib/authMessages";
+import { BRAND_NAME } from "@/app/lib/brand";
 import {
     UserVisibleError,
     describeError,
@@ -126,7 +127,7 @@ export default function SetupPage() {
             <div className="w-full max-w-md">
                 <div className={cn(authGlassCardUIClassName, "mb-4")}>
                     <h1 className="text-left text-2xl font-medium font-serif text-gray-950">
-                        Set up Mike
+                        Set up {BRAND_NAME}
                     </h1>
                     <p className="mt-2 mb-6 text-sm leading-relaxed text-gray-600">
                         Your deployment is ready. Create the first account to

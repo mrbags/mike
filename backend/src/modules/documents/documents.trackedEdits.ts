@@ -18,6 +18,7 @@ import {
   createDocumentVersion,
   updateDocumentVersion,
 } from "./documents.lifecycle";
+import { brandName } from "../../lib/brand";
 
 /**
  * Resolve the current .docx bytes for a document, preferring the active
@@ -143,7 +144,7 @@ export async function applyTrackedEditsToDocument(params: {
     .select("display_name, email")
     .eq("user_id", userId)
     .maybeSingle();
-  const author = profileAttributionName(authorProfile, "Mike");
+  const author = profileAttributionName(authorProfile, brandName());
 
   const {
     bytes: editedBytes,

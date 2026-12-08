@@ -3,24 +3,27 @@ import type { Metadata } from "next";
 import "./fonts/fonts.css";
 import "./globals.css";
 import { Providers } from "@/app/components/providers";
+import { BRAND_LOGO_URL, BRAND_NAME, BRAND_TITLE } from "@/app/lib/brand";
 
 export const metadata: Metadata = {
     metadataBase: new URL("https://app.mikeoss.com"),
-    title: "Mike - Legal AI Platform",
+    title: BRAND_TITLE,
     description:
         "AI-powered legal document analysis and contract review platform.",
     icons: {
-        icon: [
-            { url: "/icon.svg", type: "image/svg+xml" },
-            { url: "/favicon.ico" },
-        ],
-        apple: "/apple-touch-icon.png",
+        icon: BRAND_LOGO_URL
+            ? [{ url: BRAND_LOGO_URL }]
+            : [
+                  { url: "/icon.svg", type: "image/svg+xml" },
+                  { url: "/favicon.ico" },
+              ],
+        apple: BRAND_LOGO_URL ?? "/apple-touch-icon.png",
     },
     openGraph: {
         type: "website",
         url: "https://app.mikeoss.com",
-        siteName: "Mike",
-        title: "Mike - Legal AI Platform",
+        siteName: BRAND_NAME,
+        title: BRAND_TITLE,
         description:
             "AI-powered legal document analysis and contract review platform.",
         images: [
@@ -28,13 +31,13 @@ export const metadata: Metadata = {
                 url: "/link-image.jpg",
                 width: 1200,
                 height: 651,
-                alt: "Mike",
+                alt: BRAND_NAME,
             },
         ],
     },
     twitter: {
         card: "summary_large_image",
-        title: "Mike - Legal AI Platform",
+        title: BRAND_TITLE,
         description:
             "AI-powered legal document analysis and contract review platform.",
         images: ["/link-image.jpg"],

@@ -1,3 +1,5 @@
+import { withBrandPersona } from "../../../lib/brand";
+
 const WORD_EDITS_PROTOCOL = `<EDITS>
 [
   {"type":"edit_data","kind":"edit","deleted_text":"exact text copied from the active Word document","inserted_text":"replacement text","reason":"one short sentence explaining the change"},
@@ -108,7 +110,7 @@ ${wordChatCitations("read_document or the latest read_active_document; after edi
  * cannot answer client_tool_call frames is never handed one.
  */
 export function buildWordChatSystemPrompt(clientTools = false): string {
-  return clientTools
-    ? WORD_CHAT_CLIENT_TOOLS_INSTRUCTIONS
-    : WORD_CHAT_INSTRUCTIONS;
+  return withBrandPersona(
+    clientTools ? WORD_CHAT_CLIENT_TOOLS_INSTRUCTIONS : WORD_CHAT_INSTRUCTIONS,
+  );
 }

@@ -626,6 +626,24 @@ and the web app then counts as a development build and turns its reporting
 off. The web image sets `NODE_ENV=production`, so this only affects a
 non-Docker frontend started from that env.
 
+## Branding
+
+A deployment can present the app under its own name without changing the
+source. Set these in the root `.env` (or the backend's environment and the
+frontend's build arguments when not using Compose):
+
+| Variable | Read by | Effect |
+| --- | --- | --- |
+| `BRAND_NAME` | backend at runtime; frontend at build time as `NEXT_PUBLIC_BRAND_NAME` | The name in the browser tab, logo, sidebar and setup page; the name the assistant uses for itself; and the author of generated documents and tracked edits. Empty means "Mike". |
+| `BRAND_LOGO_URL` | frontend at build time as `NEXT_PUBLIC_BRAND_LOGO_URL` | An `https://` URL, or a path such as `/brand/logo.png` for a file added under `frontend/public/`, shown instead of the Mike icon in the logo and sidebar and used as the favicon. |
+| `BRAND_HOME_URL` | frontend at build time as `NEXT_PUBLIC_BRAND_HOME_URL` | Where the logo on the sign-in pages links. |
+
+The frontend values are inlined by `next build`, so rebuild the frontend
+image after changing them (`docker compose up --build -d frontend`); the
+published `mike-frontend` image always shows "Mike". Restart the backend for a
+new `BRAND_NAME`. Help text inside the app still refers to the assistant as
+Mike.
+
 ## Authentication email
 
 Supabase Auth sends signup, email-change, and password-recovery messages.
