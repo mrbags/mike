@@ -3,10 +3,17 @@ import type { Metadata } from "next";
 import "./fonts/fonts.css";
 import "./globals.css";
 import { Providers } from "@/app/components/providers";
-import { BRAND_LOGO_URL, BRAND_NAME, BRAND_TITLE } from "@/app/lib/brand";
+import {
+    BRAND_LOGO_URL,
+    BRAND_NAME,
+    BRAND_SITE_URL,
+    BRAND_TITLE,
+} from "@/app/lib/brand";
 
 export const metadata: Metadata = {
-    metadataBase: new URL("https://app.mikeoss.com"),
+    // The deployment's own origin (FRONTEND_URL at build time), so link
+    // previews point at this install rather than Mike's hosted app.
+    ...(BRAND_SITE_URL ? { metadataBase: new URL(BRAND_SITE_URL) } : {}),
     title: BRAND_TITLE,
     description:
         "AI-powered legal document analysis and contract review platform.",
@@ -21,7 +28,7 @@ export const metadata: Metadata = {
     },
     openGraph: {
         type: "website",
-        url: "https://app.mikeoss.com",
+        ...(BRAND_SITE_URL ? { url: BRAND_SITE_URL } : {}),
         siteName: BRAND_NAME,
         title: BRAND_TITLE,
         description:

@@ -422,6 +422,8 @@ services:
         NEXT_PUBLIC_BRAND_SUPPORT_EMAIL: ${BRAND_SUPPORT_EMAIL:-}
         NEXT_PUBLIC_BRAND_TERMS_URL: ${BRAND_TERMS_URL:-}
         NEXT_PUBLIC_BRAND_PRIVACY_URL: ${BRAND_PRIVACY_URL:-}
+        # The public origin link previews (Open Graph) point at.
+        NEXT_PUBLIC_SITE_URL: ${FRONTEND_URL:-}
         GIT_SHA: ${GIT_SHA:-}
         # Sentry source-map upload (docs/observability.md); the token is the
         # build secret below.
