@@ -376,4 +376,69 @@ workflows:
       }
     });
   });
+
+  it("parses the trial prep pack and privilege review bundled with the backend", async () => {
+    await withTemporaryRoot(async (root) => {
+      vi.unstubAllEnvs();
+      delete process.env.MIKE_LOCAL_WORKFLOWS_DIR;
+      const prepared = await prepareWorkflowCatalog({
+        temporaryRoot: root,
+        fetchImpl: githubFetch(await archive()),
+      });
+      try {
+        const document = validateWorkflowCatalogDocument(
+          JSON.parse(await readFile(prepared.catalogPath, "utf8")) as unknown,
+        );
+        const trialPrep = document.workflows.filter(
+          (workflow) => workflow.pack_key === "assistant:trial-prep",
+        );
+        expect(
+          trialPrep.map((workflow) => workflow.workflow_key).sort(),
+        ).toEqual([
+          "deposition-outline-draft",
+          "element-proof-chart",
+          "trial-chronology",
+        ]);
+        for (const workflow of trialPrep) {
+          expect(workflow).toMatchObject({
+            distribution: "addon",
+            type: "assistant",
+            practice: "Litigation",
+            pack_title: "Trial Prep Pack",
+            jurisdictions: ["United States (Federal)", "North Carolina"],
+          });
+          expect(workflow.prompt_md).toContain("Attorney work product");
+          expect(workflow.prompt_md).toContain("[VERIFY");
+        }
+
+        const privilege = document.workflows.find(
+          (workflow) => workflow.workflow_key === "privilege-review-first-pass",
+        );
+        expect(privilege).toMatchObject({
+          distribution: "addon",
+          type: "tabular",
+          pack_key: null,
+          title: "Privilege Review (First Pass)",
+        });
+        const columns = (privilege?.columns_config ?? []) as {
+          index: number;
+          name: string;
+          format?: string;
+          tags?: string[];
+        }[];
+        expect(columns.map((column) => column.index)).toEqual(
+          columns.map((_, position) => position),
+        );
+        expect(
+          columns.find((column) => column.name === "First-pass call")?.tags,
+        ).toEqual([
+          "Privileged",
+          "Privileged - attorney to decide",
+          "Recommend produce - attorney to confirm",
+        ]);
+      } finally {
+        await removePreparedWorkflowCatalog(prepared);
+      }
+    });
+  });
 });

@@ -17,3 +17,12 @@ the local workflow instead of overriding an upstream one.
   drafting discipline is adapted from the `brief-section-drafter` skill in the
   `litigation-legal` plugin of `claude-for-legal`, licensed under the Apache
   License 2.0. These workflows are distributed under the same license.
+- `assistant-workflows/trial-prep-pack/`: trial chronology, deposition outline,
+  and element-by-element proof chart (US federal practice with North Carolina
+  notes). Adapted from the `chronology`, `deposition-prep`, and `claim-chart`
+  skills in the `litigation-legal` plugin of `claude-for-legal` (Apache
+  License 2.0) and distributed under the same license.
+- `tabular-review-workflows/privilege-review-first-pass/`: first-pass
+  privilege review, one row per withheld document, with a draft log
+  description. Adapted from the `privilege-log-review` skill in the same
+  plugin, under the same license.
