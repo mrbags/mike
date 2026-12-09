@@ -8,6 +8,10 @@ export const CONNECTOR_PRESETS: ReadonlyArray<{
     { name: "Linear", serverUrl: "https://mcp.linear.app/mcp" },
     { name: "Lawve", serverUrl: "https://mcp.lawve.ai" },
     { name: "Legal Data Hunter", serverUrl: "https://legaldatahunter.com/mcp" },
+    // Third-party service, free for licensed attorneys. Its terms may not
+    // allow offering it to other firms: see docs/third-party-services.md
+    // before distributing this app outside the firm.
+    { name: "DingDuff", serverUrl: "https://app.dingduff.com/mcp" },
 ];
 
 /**
