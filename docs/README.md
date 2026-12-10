@@ -1,5 +1,10 @@
 # Documentation
 
+## Using the app
+
+- [Cochrane knowledge base](wiki/README.md) — what each feature does and
+  how to use it, written for attorneys and staff
+
 ## Run and deploy Mike
 
 - [Local development](local-development.md) — Docker Compose, local services,

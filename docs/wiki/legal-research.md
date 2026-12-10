@@ -1,0 +1,62 @@
+# Legal research
+
+## What it does
+
+Cochrane can research the law through three sources, each switched on
+separately:
+
+| Source | Covers |
+| --- | --- |
+| **CourtListener** | US case law: finding opinions, fetching cases, and checking that the citations in an answer are real. Cited cases open in a panel. |
+| **DingDuff** | Federal and state statutes, regulations, court rules (including North Carolina's), rules of evidence, PACER federal dockets, and a citator for checking whether a case is still good law. |
+| **Web search** | General web search and reading web pages. |
+
+## How to use it
+
+**Turn on CourtListener**
+
+1. Open **Settings → Connectors → Discover** and choose **CourtListener**.
+2. Save your CourtListener API token (free from courtlistener.com), unless
+   the firm's organization already supplies one.
+3. Keep its switch on under **Installed**.
+
+**Turn on DingDuff**
+
+1. Open **Settings → Connectors → Discover** and choose **DingDuff**.
+2. Click **Add** and sign in with your own DingDuff account (sign up at
+   dingduff.com).
+3. Keep its switch on under **Installed**.
+
+**Turn on web search**
+
+1. Open **Settings → Features → Web Search** and switch it on.
+2. Choose how each kind of model searches. The defaults work for Claude and
+   OpenAI models.
+
+**Research in a chat**
+
+1. Start an Assistant or project chat.
+2. Ask the question with the jurisdiction and posture, for example "Under
+   North Carolina law, what is the limitations period for breach of a written
+   contract, and when does it start to run? Cite the statute and two recent
+   Court of Appeals cases."
+3. Open each cited case or statute and read it before relying on it. Ask
+   Cochrane to check a case's subsequent history with DingDuff's citator.
+
+## Tips and limits
+
+- Research tools work in Assistant and project chats only, not in tabular
+  review or the Word add-in.
+- DingDuff is a free outside service for the firm's own use. Your search terms
+  go to DingDuff, so avoid putting client names or confidential facts in
+  research questions.
+- Connectors are per workspace. If research works in Personal but not in the
+  firm's workspace, add the connector there too.
+- Always verify. A citation Cochrane found is a lead, not an authority, until
+  you have read it.
+
+## Related
+
+- [Connectors](connectors.md)
+- [Assistant chat](assistant-chat.md)
+- [Pre-trial motions](pre-trial-motions.md)
