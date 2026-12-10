@@ -95,6 +95,13 @@ describe("FeaturesPage in an organization's workspace", () => {
         ).toHaveAttribute("aria-checked", "true");
         expect(screen.getByText("Web search for org-1")).toBeInTheDocument();
         expect(screen.queryByText("Your web search")).toBeNull();
+        // Redaction stays the caller's own choice in every workspace.
+        expect(
+            screen.getByRole("switch", { name: "Redact client details" }),
+        ).toHaveAttribute("aria-checked", "false");
+        expect(
+            screen.getByText(/your own setting and applies in every workspace/),
+        ).toBeInTheDocument();
     });
 
     it("saves a change to the organization, not to the caller's profile", async () => {

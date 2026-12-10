@@ -840,6 +840,8 @@ export interface UserProfile extends RouterProfileLists {
     quickActionsVisible: boolean;
     /** Whether responses and subagents show the model, effort and tokens they used. */
     responseDetailsVisible?: boolean;
+    /** Whether client details are replaced with placeholders before text goes to an AI provider. */
+    redactClientDetails?: boolean;
     darkMode: boolean;
     projectMemoryDefault: boolean;
     /** Absent only when a forked server or a proxy/misroute answers; see `hasApiKeyStatus`. */
@@ -974,6 +976,7 @@ export async function updateUserProfile(payload: {
     lastSelectedReasoningLevel?: NonNullable<Message["reasoning"]>;
     quickActionsVisible?: boolean;
     responseDetailsVisible?: boolean;
+    redactClientDetails?: boolean;
     darkMode?: boolean;
     projectMemoryDefault?: boolean;
 } & Partial<RouterProfileLists>): Promise<UserProfile> {

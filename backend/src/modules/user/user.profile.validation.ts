@@ -160,6 +160,7 @@ export function validateProfilePayload(body: unknown):
               last_selected_reasoning_level?: string | null;
               quick_actions_visible?: boolean;
               response_details_visible?: boolean;
+              redact_client_details?: boolean;
               updated_at: string;
           };
           routerModels?: Partial<Record<RouterSlug, string[]>>;
@@ -186,6 +187,7 @@ export function validateProfilePayload(body: unknown):
         "lastSelectedReasoningLevel",
         "quickActionsVisible",
         "responseDetailsVisible",
+        "redactClientDetails",
         "darkMode",
         "projectMemoryDefault",
         ...ROUTER_SLUGS.map((slug) => ROUTER_PROFILE_FIELDS[slug]),
@@ -216,6 +218,7 @@ export function validateProfilePayload(body: unknown):
         last_selected_reasoning_level?: string | null;
         quick_actions_visible?: boolean;
         response_details_visible?: boolean;
+        redact_client_details?: boolean;
         dark_mode?: boolean;
         project_memory_default?: boolean;
         updated_at: string;
@@ -431,6 +434,16 @@ export function validateProfilePayload(body: unknown):
             };
         }
         update.response_details_visible = raw.responseDetailsVisible;
+    }
+
+    if ("redactClientDetails" in raw) {
+        if (typeof raw.redactClientDetails !== "boolean") {
+            return {
+                ok: false,
+                detail: "redactClientDetails must be a boolean",
+            };
+        }
+        update.redact_client_details = raw.redactClientDetails;
     }
 
     if ("darkMode" in raw) {

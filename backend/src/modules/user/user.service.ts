@@ -70,3 +70,8 @@ export {
 export { resolveUserChatSelection } from "./user.chatSelection";
 
 export { handleMcpRefreshToken, MCP_TOKEN_REFRESH_WINDOW_MS } from "./user.mcpJobs";
+
+export {
+    loadClientDetailsRedaction,
+    withClientDetailsRedaction,
+} from "./user.clientRedaction";

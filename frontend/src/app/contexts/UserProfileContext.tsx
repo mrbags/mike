@@ -91,6 +91,8 @@ interface UserProfile extends RouterProfileLists {
     quickActionsVisible: boolean;
     /** Whether responses and subagents show the model, effort and tokens they used. */
     responseDetailsVisible: boolean;
+    /** Whether client details are replaced with placeholders before text goes to an AI provider. */
+    redactClientDetails: boolean;
     darkMode: boolean;
     projectMemoryDefault: boolean;
     apiKeys: ApiKeyState;
@@ -153,6 +155,7 @@ interface UserProfileContextType {
     updateMfaOnLogin: (enabled: boolean) => Promise<boolean>;
     updateQuickActionsVisible: (visible: boolean) => Promise<boolean>;
     updateResponseDetailsVisible: (visible: boolean) => Promise<boolean>;
+    updateRedactClientDetails: (enabled: boolean) => Promise<boolean>;
     /** Save one router's Model Selections. */
     updateRouterModels: (
         router: RouterSlug,
@@ -222,6 +225,7 @@ function toProfile(data: ApiUserProfile): UserProfile {
         mfaOnLogin: profile.mfaOnLogin === true,
         courtlistenerBulkData: profile.courtlistenerBulkData === true,
         responseDetailsVisible: profile.responseDetailsVisible === true,
+        redactClientDetails: profile.redactClientDetails === true,
         projectMemoryDefault: profile.projectMemoryDefault !== false,
         ...routerProfileLists(profile),
         apiKeys,
@@ -352,6 +356,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
                 courtlistenerBulkData: false,
                 quickActionsVisible: true,
                 responseDetailsVisible: false,
+                redactClientDetails: false,
                 ...routerProfileLists({}),
                 darkMode: false,
                 projectMemoryDefault: true,
@@ -669,6 +674,25 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
         [reportFailure, user, applyProfile],
     );
 
+    const updateRedactClientDetails = useCallback(
+        async (enabled: boolean): Promise<boolean> => {
+            if (!user) return false;
+            try {
+                const updated = await updateUserProfile({
+                    redactClientDetails: enabled,
+                });
+                applyProfile(updated, true);
+                return true;
+            } catch (error) {
+                reportFailure(error, "update your client details setting", () => {
+                    void retryRef.current?.updateRedactClientDetails(enabled);
+                });
+                return false;
+            }
+        },
+        [reportFailure, user, applyProfile],
+    );
+
     const updateRouterModels = useCallback(
         async (router: RouterSlug, models: string[]): Promise<boolean> => {
             if (!user) return false;
@@ -830,6 +854,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
             updateMfaOnLogin,
             updateQuickActionsVisible,
             updateResponseDetailsVisible,
+            updateRedactClientDetails,
             updateRouterModels,
             updateDarkMode,
             updateProjectMemoryDefault,
@@ -855,6 +880,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
             updateMfaOnLogin,
             updateQuickActionsVisible,
             updateResponseDetailsVisible,
+            updateRedactClientDetails,
             updateRouterModels,
             updateDarkMode,
             updateProjectMemoryDefault,

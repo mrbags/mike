@@ -14,6 +14,10 @@ import {
 } from "./user.responseStyle";
 import { loadWebSearchSettings } from "./user.webSearch";
 import {
+    loadClientDetailsRedaction,
+    withClientDetailsRedaction,
+} from "./user.clientRedaction";
+import {
     defaultWebSearchSettings,
     type WebSearchSettings,
 } from "../../lib/webSearch";
@@ -99,6 +103,7 @@ export async function getUserModelSettings(
         webSearch,
         courtListener,
         workspacePreferences,
+        redactClientDetails,
     ] = await Promise.all([
         client
             .from("user_profiles")
@@ -135,6 +140,9 @@ export async function getUserModelSettings(
         // person's own models and web search would send an organization's
         // work somewhere its owners did not choose, so a failure throws.
         loadWorkspacePreferences(client, userId, options.orgId),
+        // Not optional either: reading it as "off" after a failure would
+        // send client details the user asked to keep back.
+        loadClientDetailsRedaction(client, userId),
     ]);
     let data = profileResult.data;
     let profileError = profileResult.error;
@@ -298,7 +306,7 @@ export async function getUserModelSettings(
             customInstructions,
             responseStyle,
         },
-        api_keys,
+        api_keys: withClientDetailsRedaction(api_keys, redactClientDetails),
     };
 }
 

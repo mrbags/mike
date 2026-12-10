@@ -80,6 +80,10 @@ import { hasApiKeyForModel } from "../../lib/modelSelection";
 import { getUserApiKeys, getEffectiveApiKeys } from "../../lib/providerCredentials/index";
 import { uploadFile } from "../../lib/storage";
 import { getFileStreamSource } from "../documents/documents.service";
+import {
+  loadClientDetailsRedaction,
+  withClientDetailsRedaction,
+} from "../user/user.service";
 import { liveDbJobDedupeKeys } from "../../lib/dbq/enqueue";
 import {
   extractPlaybookPdfStructure,
@@ -474,13 +478,16 @@ async function assertPlaybookModelAvailable(
   db: Db,
   orgId?: string | null,
 ): Promise<UserApiKeys> {
-  const apiKeys = orgId
-    ? await getEffectiveApiKeys(userId, orgId, db)
-    : await getUserApiKeys(userId, db);
+  const [apiKeys, redactClientDetails] = await Promise.all([
+    orgId
+      ? getEffectiveApiKeys(userId, orgId, db)
+      : getUserApiKeys(userId, db),
+    loadClientDetailsRedaction(db, userId),
+  ]);
   const availability = playbookModelAvailability(model, apiKeys);
   if (!availability.available)
     throw new PlaybookRequestError(availability.reason);
-  return apiKeys;
+  return withClientDetailsRedaction(apiKeys, redactClientDetails);
 }
 
 async function availablePlaybookModels(
