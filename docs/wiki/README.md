@@ -46,6 +46,8 @@ steps), **Tips and limits**, and **Related** pages.
 | [Tabular review](tabular-review.md) | Ask the same questions of many documents and get a table of answers |
 | [Contract playbooks](playbooks.md) | Turn your negotiation guide into rules and review contracts against it |
 | [Subagents](subagents.md) | How Cochrane splits a big task into parallel pieces |
+| [Redacting client details](stella-anonymize.md) | Replace client names and identifiers with placeholders before anything goes to the AI model |
+| [SEC EDGAR company lookup](edgar-lookup.md) | Legal name, state of incorporation, address and recent SEC filings for a company, for intake and conflict checks |
 
 ## Your account and workspace
 

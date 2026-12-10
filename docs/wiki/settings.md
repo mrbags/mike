@@ -18,7 +18,7 @@ bottom of the sidebar.
 | **Organizations** | See your organizations and invitations. See [Organizations and sharing](organizations-and-sharing.md). |
 | **Memory** | Turn memory on or off and edit it. See [Memory](memory.md). |
 | **Connectors** | Add Google, research and other services. See [Connectors](connectors.md). |
-| **Features** | Show or hide quick actions, turn on web search, and choose the details shown under each response. |
+| **Features** | Show or hide quick actions, turn on web search, choose the details shown under each response, and switch on **Privacy → Redact client details**. See [Redacting client details](stella-anonymize.md). |
 | **Model Preferences** | Choose the models used for chat titles, reviews, memory and subagents. |
 | **API Keys** | Add your own keys for model providers such as Anthropic and OpenAI. |
 | **Privacy & Data** | Export your data, or delete it in bulk. |
