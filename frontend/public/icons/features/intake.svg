@@ -1,0 +1,52 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B07A4C"/>
+      <stop offset="0.5" stop-color="#8A5730"/>
+      <stop offset="1" stop-color="#5A3418"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#1A0D05" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.75" stop-color="#EEF1F5"/>
+      <stop offset="1" stop-color="#D3D8E0"/>
+    </linearGradient>
+    <linearGradient id="clip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4F6F9"/>
+      <stop offset="0.5" stop-color="#B9C0CB"/>
+      <stop offset="1" stop-color="#7D8694"/>
+    </linearGradient>
+    <linearGradient id="check" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4C9BF5"/>
+      <stop offset="1" stop-color="#1D5FD1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- clipboard -->
+  <rect x="10" y="8" width="44" height="52" rx="5" fill="url(#board)" stroke="url(#rim)" stroke-width="1.4"/>
+
+  <!-- intake form -->
+  <rect x="15" y="14" width="34" height="41" rx="2" fill="url(#paper)"/>
+  <rect x="15" y="52.5" width="34" height="2.5" rx="1" fill="#000000" opacity="0.06"/>
+
+  <!-- answered questions: a check, then lines -->
+  <rect x="19" y="23" width="6" height="6" rx="1.5" fill="url(#check)"/>
+  <path d="M20.4 26 l1.4 1.4 l2.6 -2.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="28" y="24.5" width="16" height="2.6" rx="1.3" fill="#9AA3B0"/>
+
+  <rect x="19" y="33" width="6" height="6" rx="1.5" fill="url(#check)"/>
+  <path d="M20.4 36 l1.4 1.4 l2.6 -2.8" fill="none" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="28" y="34.5" width="13" height="2.6" rx="1.3" fill="#9AA3B0"/>
+
+  <rect x="19" y="43" width="6" height="6" rx="1.5" fill="#FFFFFF" stroke="#AEB6C2" stroke-width="1.1"/>
+  <rect x="28" y="44.5" width="15" height="2.6" rx="1.3" fill="#C3C9D2"/>
+
+  <!-- metal clip -->
+  <path d="M24 5 a3 3 0 0 1 3 -3 h10 a3 3 0 0 1 3 3 v3 h3 a2 2 0 0 1 2 2 v4 a2 2 0 0 1 -2 2 H21 a2 2 0 0 1 -2 -2 v-4 a2 2 0 0 1 2 -2 h3 Z"
+        fill="url(#clip)" stroke="#5E6672" stroke-opacity="0.5" stroke-width="0.8"/>
+  <circle cx="32" cy="5.5" r="1.6" fill="#5E6672" opacity="0.7"/>
+</svg>

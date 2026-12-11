@@ -26,7 +26,8 @@ export type ProjectWorkspaceSection =
     | "documents"
     | "assistant"
     | "reviews"
-    | "deadlines";
+    | "deadlines"
+    | "parties";
 
 export type ProjectContextMenu = {
     x: number;
@@ -503,7 +504,9 @@ export function ProjectPageHeader({
                       ? [{ label: "Tabular Reviews" }]
                       : activeSection === "deadlines"
                         ? [{ label: "Deadlines" }]
-                        : (documentFolderBreadcrumbs ?? [])),
+                        : activeSection === "parties"
+                          ? [{ label: "Parties" }]
+                          : (documentFolderBreadcrumbs ?? [])),
             ]}
             actionGroups={[
                 [

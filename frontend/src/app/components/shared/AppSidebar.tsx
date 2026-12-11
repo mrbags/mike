@@ -48,6 +48,7 @@ import {
     TabularReviewCompleteIcon,
     WorkflowSkeuoIcon,
     PlaybookSkeuoIcon,
+    IntakeSkeuoIcon,
     OrganizationSkeuoIcon,
     SettingsSkeuoIcon,
     SignOutSkeuoIcon,
@@ -82,6 +83,7 @@ const NAV_ITEMS = [
     { href: "/assistant", label: "Assistant", icon: ChatSkeuoIcon },
     { href: "/ide", label: "IDE", icon: IdeSkeuoIcon },
     { href: "/projects", label: "Projects", icon: FolderSkeuoIcon },
+    { href: "/intake", label: "Intake", icon: IntakeSkeuoIcon },
     { href: "/library", label: "Library", icon: LibrarySkeuoIcon },
     {
         href: "/tabular-reviews",

@@ -4919,3 +4919,194 @@ export async function removeMatterDeadlineFromCalendar(
         { method: "DELETE" },
     );
 }
+
+// ---------------------------------------------------------------------------
+// Client intake and conflict checks
+
+export type ClientIntake = import("@mike/contracts").ClientIntake;
+export type ClientIntakeListItem = import("@mike/contracts").ClientIntakeListItem;
+export type IntakeConflictHit = import("@mike/contracts").IntakeConflictHit;
+export type IntakeConflictStatus = import("@mike/contracts").IntakeConflictStatus;
+export type IntakeEmergencyResource = import("@mike/contracts").IntakeEmergencyResource;
+export type IntakeStatus = import("@mike/contracts").IntakeStatus;
+export type IntakeEmergencyScreen = import("@mike/contracts").IntakeEmergencyScreen;
+export type IntakePartyRole = import("@mike/contracts").IntakePartyRole;
+export type IntakeSensitiveDataKind =
+    import("@mike/contracts").IntakeSensitiveDataKind;
+export type IntakeUrgency = import("@mike/contracts").IntakeUrgency;
+export type MatterParty = import("@mike/contracts").MatterParty;
+export type MatterPartyRole = import("@mike/contracts").MatterPartyRole;
+
+export type IntakeScreenResult = IntakeEmergencyScreen & {
+    sensitiveData: IntakeSensitiveDataKind[];
+};
+
+export interface IntakePartyInput {
+    name: string;
+    role: IntakePartyRole;
+}
+
+function intakePath(intakeId: string, rest = ""): string {
+    return `/intakes/${encodeURIComponent(intakeId)}${rest}`;
+}
+
+function jsonRequest(method: string, payload: unknown): RequestInit {
+    return {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+    };
+}
+
+export async function listIntakes(
+    workspace: string | undefined,
+    signal?: AbortSignal,
+): Promise<ClientIntakeListItem[]> {
+    const qs = new URLSearchParams({ workspace: workspace ?? "personal" });
+    const response = await apiRequest<{ intakes: ClientIntakeListItem[] }>(
+        "intake.list",
+        `/intakes?${qs.toString()}`,
+        { signal },
+    );
+    return response.intakes;
+}
+
+export async function getIntake(
+    intakeId: string,
+    signal?: AbortSignal,
+): Promise<ClientIntake> {
+    return apiRequest<ClientIntake>("intake.get", intakePath(intakeId), { signal });
+}
+
+export async function createIntake(payload: {
+    workspace: string | undefined;
+    prospectName: string;
+    prospectEmail?: string;
+    prospectPhone?: string;
+    matterType?: string;
+    parties: IntakePartyInput[];
+}): Promise<ClientIntake> {
+    return apiRequest<ClientIntake>(
+        "intake.create",
+        "/intakes",
+        jsonRequest("POST", { ...payload, workspace: payload.workspace ?? "personal" }),
+    );
+}
+
+export async function updateIntakeParties(
+    intakeId: string,
+    parties: IntakePartyInput[],
+): Promise<ClientIntake> {
+    return apiRequest<ClientIntake>(
+        "intake.parties_update",
+        intakePath(intakeId, "/parties"),
+        jsonRequest("PUT", { parties }),
+    );
+}
+
+export async function rerunIntakeConflictCheck(intakeId: string): Promise<ClientIntake> {
+    return apiRequest<ClientIntake>(
+        "intake.conflict_check",
+        intakePath(intakeId, "/conflict-check"),
+        jsonRequest("POST", {}),
+    );
+}
+
+export async function clearIntakeConflict(
+    intakeId: string,
+    note: string,
+): Promise<ClientIntake> {
+    return apiRequest<ClientIntake>(
+        "intake.conflict_clear",
+        intakePath(intakeId, "/conflict-clearance"),
+        jsonRequest("POST", { note }),
+    );
+}
+
+export async function screenIntakeText(
+    text: string,
+    signal?: AbortSignal,
+): Promise<IntakeScreenResult> {
+    return apiRequest<IntakeScreenResult>("intake.screen", "/intakes/screen", {
+        ...jsonRequest("POST", { text }),
+        signal,
+    });
+}
+
+export async function submitIntakeStory(
+    intakeId: string,
+    story: string,
+): Promise<{ intake: ClientIntake; screen: IntakeScreenResult }> {
+    return apiRequest<{ intake: ClientIntake; screen: IntakeScreenResult }>(
+        "intake.story_submit",
+        intakePath(intakeId, "/story"),
+        jsonRequest("PUT", { story }),
+    );
+}
+
+export async function summarizeIntake(intakeId: string): Promise<ClientIntake> {
+    return apiRequest<ClientIntake>(
+        "intake.summarize",
+        intakePath(intakeId, "/summary"),
+        jsonRequest("POST", {}),
+    );
+}
+
+export async function acceptIntake(
+    intakeId: string,
+    payload: { projectName?: string } = {},
+): Promise<ClientIntake> {
+    return apiRequest<ClientIntake>(
+        "intake.accept",
+        intakePath(intakeId, "/accept"),
+        jsonRequest("POST", payload),
+    );
+}
+
+export async function declineIntake(
+    intakeId: string,
+    reason?: string,
+): Promise<ClientIntake> {
+    return apiRequest<ClientIntake>(
+        "intake.decline",
+        intakePath(intakeId, "/decline"),
+        jsonRequest("POST", { reason }),
+    );
+}
+
+function partiesPath(projectId: string, rest = ""): string {
+    return `/projects/${encodeURIComponent(projectId)}/parties${rest}`;
+}
+
+export async function listMatterParties(
+    projectId: string,
+    signal?: AbortSignal,
+): Promise<{ parties: MatterParty[]; canEdit: boolean }> {
+    return apiRequest<{ parties: MatterParty[]; canEdit: boolean }>(
+        "matter_parties.list",
+        partiesPath(projectId),
+        { signal },
+    );
+}
+
+export async function addMatterParty(
+    projectId: string,
+    payload: { name: string; role: MatterPartyRole },
+): Promise<MatterParty> {
+    return apiRequest<MatterParty>(
+        "matter_parties.add",
+        partiesPath(projectId),
+        jsonRequest("POST", payload),
+    );
+}
+
+export async function removeMatterParty(
+    projectId: string,
+    partyId: string,
+): Promise<void> {
+    return apiRequest<void>(
+        "matter_parties.remove",
+        partiesPath(projectId, `/${encodeURIComponent(partyId)}`),
+        { method: "DELETE" },
+    );
+}

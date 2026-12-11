@@ -16,6 +16,7 @@ The left sidebar is how you move between features:
 | **Assistant** | Start a general chat. See [Assistant chat](assistant-chat.md). |
 | **IDE** | Open a project in the drafting view: documents on one side, the project assistant on the other. |
 | **Projects** | Open or create a matter. See [Projects](projects.md). |
+| **Intake** | Take a new client's details and run a conflict check. See [Client intake](client-intake.md). |
 | **Library** | Your saved files and templates. See [Library and templates](library.md). |
 | **Tabular Review** | Build a table of answers across many documents. See [Tabular review](tabular-review.md). |
 | **Workflows** | Run or manage reusable workflows. See [Workflows](workflows.md). |
