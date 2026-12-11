@@ -157,6 +157,14 @@ export type UserApiKeys = {
      * anywhere else carry no entry and count as the user's.
      */
     keySources?: Partial<Record<ApiKeyName, ApiKeyOrigin>>;
+    /**
+     * Not a key: the caller's "Redact client details" setting, carried with
+     * the credentials because every model call already receives them. When
+     * true, names and identifiers are replaced with placeholders before a
+     * request leaves the server and restored in the answer
+     * (see clientRedaction.ts).
+     */
+    redactClientDetails?: boolean;
 };
 
 /** Where a key in UserApiKeys came from (see UserApiKeys.keySources). */
@@ -165,7 +173,11 @@ export type ApiKeyOrigin = "env" | "user" | "org";
 /** The UserApiKeys fields that hold a key. */
 export type ApiKeyName = Exclude<
     keyof UserApiKeys,
-    "disabledProviders" | "unusableProviders" | "providerSettings" | "keySources"
+    | "disabledProviders"
+    | "unusableProviders"
+    | "providerSettings"
+    | "keySources"
+    | "redactClientDetails"
 >;
 
 export type ProviderSettings = {

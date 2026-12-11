@@ -55,6 +55,7 @@ function PersonalFeatures() {
         await updateResponseDetailsVisible(visible);
       }}
       webSearch={<WebSearchSection />}
+      privacy={<ClientDetailsSection />}
     />
   );
 }
@@ -112,6 +113,7 @@ function OrganizationFeatures({ orgId }: { orgId: string }) {
         )
       }
       webSearch={<OrganizationWebSearchSection orgId={orgId} save={save} />}
+      privacy={<ClientDetailsSection personalInOrganization />}
     />
   );
 }
@@ -123,12 +125,14 @@ function FeaturesView({
   onQuickActionsVisible,
   onResponseDetailsVisible,
   webSearch,
+  privacy,
 }: {
   quickActionsVisible: boolean | undefined;
   responseDetailsVisible: boolean | undefined;
   onQuickActionsVisible: (visible: boolean) => Promise<void>;
   onResponseDetailsVisible: (visible: boolean) => Promise<void>;
   webSearch: ReactNode;
+  privacy: ReactNode;
 }) {
   const [savingQuickActions, setSavingQuickActions] = useState(false);
   const [savingResponseDetails, setSavingResponseDetails] = useState(false);
@@ -185,7 +189,57 @@ function FeaturesView({
       </section>
 
       {webSearch}
+
+      {privacy}
     </div>
+  );
+}
+
+/**
+ * Client-detail redaction is always the signed-in person's own choice, in
+ * every workspace: it protects what they send, whoever pays for the model.
+ */
+function ClientDetailsSection({
+  personalInOrganization = false,
+}: {
+  personalInOrganization?: boolean;
+}) {
+  const { profile, updateRedactClientDetails } = useUserProfile();
+  const [saving, setSaving] = useState(false);
+
+  const setRedact = async (enabled: boolean) => {
+    setSaving(true);
+    // A failure is reported by the profile context's notice (with Retry).
+    await updateRedactClientDetails(enabled);
+    setSaving(false);
+  };
+
+  return (
+    <section className="space-y-3">
+      <SettingsHeading id="privacy-features">Privacy</SettingsHeading>
+      <GlassCardUI>
+        <SettingsRow>
+          <div className="min-w-0 space-y-1">
+            <SettingsLabel>Redact client details</SettingsLabel>
+            <SettingsDescription>
+              Replace names, organizations, contact details and ID numbers
+              with placeholders before anything is sent to the AI model, then
+              put them back in the answer. Dates, amounts and states stay
+              readable.
+              {personalInOrganization
+                ? " This is your own setting and applies in every workspace."
+                : null}
+            </SettingsDescription>
+          </div>
+          <FeatureToggle
+            checked={profile ? profile.redactClientDetails === true : undefined}
+            saving={saving}
+            label="Redact client details"
+            onCheckedChange={(checked) => void setRedact(checked)}
+          />
+        </SettingsRow>
+      </GlassCardUI>
+    </section>
   );
 }
 

@@ -16,7 +16,7 @@ licensed or hosted for other firms, work through this list first.
 ## DingDuff
 
 [DingDuff](https://github.com/DingDuff/dingduff-public) is a free, hosted
-legal-research MCP server at `https://app.dingduff.com/mcp`. It adds what the
+legal-research MCP server at `https://app.dingduff.com/mcp/`. It adds what the
 built-in CourtListener connector does not cover: federal and all-state
 statutes, regulations, court rules (including North Carolina's), rules of
 evidence, PACER federal dockets, and a citator for checking whether a case is

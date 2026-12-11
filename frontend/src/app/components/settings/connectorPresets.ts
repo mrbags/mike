@@ -10,8 +10,9 @@ export const CONNECTOR_PRESETS: ReadonlyArray<{
     { name: "Legal Data Hunter", serverUrl: "https://legaldatahunter.com/mcp" },
     // Third-party service, free for licensed attorneys. Its terms may not
     // allow offering it to other firms: see docs/third-party-services.md
-    // before distributing this app outside the firm.
-    { name: "DingDuff", serverUrl: "https://app.dingduff.com/mcp" },
+    // before distributing this app outside the firm. Keep the trailing slash:
+    // /mcp redirects to /mcp/, and the MCP client does not follow redirects.
+    { name: "DingDuff", serverUrl: "https://app.dingduff.com/mcp/" },
 ];
 
 /**

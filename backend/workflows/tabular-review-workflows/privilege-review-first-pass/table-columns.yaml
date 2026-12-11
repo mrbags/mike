@@ -1,0 +1,60 @@
+columns:
+  - index: 0
+    name: "Date"
+    format: "date"
+    prompt: "The date the document was created or sent. For an email, the sent date. If the document shows no date, answer 'Undated'."
+  - index: 1
+    name: "Author"
+    format: "text"
+    prompt: "The person who wrote or sent the document, with their organization and role if shown. Mark any lawyer with '(Esq.)' and say whether they are outside counsel or in-house counsel."
+  - index: 2
+    name: "Recipients"
+    format: "bulleted_list"
+    prompt: "Every recipient, grouped as To, CC and BCC, with organization and role if shown. Mark any lawyer with '(Esq.)'. If there are no recipients, answer 'None (internal file document)'."
+  - index: 3
+    name: "Document type"
+    format: "tag"
+    tags:
+      - "Email"
+      - "Email attachment"
+      - "Memo"
+      - "Letter"
+      - "Draft document"
+      - "Notes"
+      - "Text or chat message"
+      - "Spreadsheet or data"
+      - "Other"
+    prompt: "The type of document."
+  - index: 4
+    name: "Lawyer involvement"
+    format: "text"
+    prompt: "Describe the role any lawyer plays in this document: requesting or giving legal advice, merely copied, acting in a business role, or none. Quote the sentence that shows a request for or the giving of legal advice, if there is one. If no lawyer is involved, answer 'No lawyer involved'."
+  - index: 5
+    name: "Third parties"
+    format: "text"
+    prompt: "List every person outside the client and its lawyers who wrote, received, or was copied on this document, and their apparent role (for example consultant, insurer, accountant, opposing party, co-defendant). Say whether their role could fall within the privilege, such as an agent necessary to the legal advice or a party to a common-interest arrangement. If none, answer 'None'."
+  - index: 6
+    name: "Protection claimed"
+    format: "tag"
+    tags:
+      - "Attorney-client"
+      - "Work product"
+      - "Both"
+      - "None apparent"
+    prompt: "Which protection could apply to this document: attorney-client privilege (a confidential communication between client and lawyer for legal advice), work product (prepared by or for a party or its representative in anticipation of litigation), both, or none apparent."
+  - index: 7
+    name: "First-pass call"
+    format: "tag"
+    tags:
+      - "Privileged"
+      - "Privileged - attorney to decide"
+      - "Recommend produce - attorney to confirm"
+    prompt: "Sort the document. 'Privileged' only when it is plainly a confidential communication with counsel for legal advice, or plainly prepared for litigation by or for counsel, with no third party outside the privilege. 'Recommend produce - attorney to confirm' only when it is plainly not protected: no lawyer involved, a lawyer only copied on business matters, or a third party plainly outside the privilege. Everything else, including any mixed purpose, unclear third-party role, in-house lawyer in a possibly business role, or doubt about whether litigation was anticipated, is 'Privileged - attorney to decide'."
+  - index: 8
+    name: "Question for the attorney"
+    format: "text"
+    prompt: "If the call is anything other than 'Privileged', state the specific question the attorney must decide and the strongest point on each side, in two or three sentences. If the call is 'Privileged', answer 'None'."
+  - index: 9
+    name: "Draft log description"
+    format: "text"
+    prompt: "Draft a privilege log description for this document that identifies its type, date, author and recipients by role, and general subject matter so the claim can be assessed, without revealing the content of any legal advice or the lawyer's mental impressions. Example: 'Email from in-house counsel to VP Operations providing legal advice regarding vendor contract termination.' If the call is 'Recommend produce - attorney to confirm', answer 'Not logged if produced'."

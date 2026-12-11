@@ -5,6 +5,7 @@ import FeaturesPage from "./page";
 
 const state = vi.hoisted(() => ({
     updateResponseDetailsVisible: vi.fn(),
+    updateRedactClientDetails: vi.fn(),
 }));
 
 vi.mock("@/app/contexts/UserProfileContext", () => ({
@@ -14,6 +15,7 @@ vi.mock("@/app/contexts/UserProfileContext", () => ({
         },
         updateQuickActionsVisible: vi.fn(),
         updateResponseDetailsVisible: state.updateResponseDetailsVisible,
+        updateRedactClientDetails: state.updateRedactClientDetails,
     }),
 }));
 
@@ -39,6 +41,23 @@ describe("FeaturesPage response details", () => {
         await user.click(toggle);
         await waitFor(() =>
             expect(state.updateResponseDetailsVisible).toHaveBeenCalledWith(true),
+        );
+    });
+});
+
+describe("FeaturesPage client-detail redaction", () => {
+    it("starts off and saves the user's choice", async () => {
+        state.updateRedactClientDetails.mockResolvedValue(true);
+        const user = userEvent.setup();
+        render(<FeaturesPage />);
+
+        const toggle = screen.getByRole("switch", {
+            name: "Redact client details",
+        });
+        expect(toggle).toHaveAttribute("aria-checked", "false");
+        await user.click(toggle);
+        await waitFor(() =>
+            expect(state.updateRedactClientDetails).toHaveBeenCalledWith(true),
         );
     });
 });

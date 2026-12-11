@@ -1,0 +1,17 @@
+id: "trial-prep"
+title: "Trial Prep Pack"
+description: "Three workflows for getting a civil case ready for summary judgment and trial: a chronology that pulls every dated event from the documents, tags it against the case theory and flags privileged sources; a deposition outline for one witness, built around the theory with exhibits and impeachment material; and an element-by-element proof chart for each claim or defense, with a gap list framed for the case's phase. Each workflow cites every fact to the record, marks anything unverified, includes North Carolina notes alongside federal practice, and produces work product for attorney review, not a filing."
+publisher:
+  name: "Native Thought Legal"
+  url: null
+license: "Apache-2.0"
+version: "1.0.0"
+practice: "Litigation"
+jurisdiction: "United States (Federal), North Carolina"
+source:
+  repo: "https://github.com/mrbags/claude-for-legal"
+  path: "litigation-legal/skills"
+workflows:
+  - "trial-chronology"
+  - "deposition-outline-draft"
+  - "element-proof-chart"

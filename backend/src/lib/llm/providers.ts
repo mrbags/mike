@@ -5,6 +5,7 @@ import type {
   ReasoningLevel,
   StreamChatParams,
   StreamChatResult,
+  UserApiKeys,
 } from "./types";
 import { REASONING_LEVELS } from "./types";
 import { isDesktopBackend } from "../desktop";
@@ -32,6 +33,28 @@ const aiSdkModelLayer: ModelLayer = {
     return (await aiSdkLayer()).completeAiSdkText(params, adapter);
   },
 };
+
+/**
+ * `layer`, with client details redacted from what it sends when the caller's
+ * settings ask for it (see clientRedaction.ts). One redactor serves every
+ * attempt of the request, so a retry sends the same placeholders.
+ */
+async function redactingLayer(
+  layer: ModelLayer,
+  apiKeys: UserApiKeys | undefined,
+): Promise<ModelLayer> {
+  if (!apiKeys?.redactClientDetails) return layer;
+  const { createClientRedactor, redactCompleteParams, streamRedacted } =
+    await import("./clientRedaction.js");
+  const redactor = await createClientRedactor();
+  return {
+    stream: (params) => streamRedacted(params, redactor, layer.stream),
+    complete: async (params) =>
+      redactor.restore(
+        await layer.complete(redactCompleteParams(params, redactor)),
+      ),
+  };
+}
 
 /** The desktop app's backend runs its model calls on Pi, the web's on the AI SDK. */
 async function modelLayer(): Promise<ModelLayer> {
@@ -70,7 +93,7 @@ export async function streamWithProvider(
     },
   };
   const pi = isDesktopBackend();
-  const layer = await modelLayer();
+  const layer = await redactingLayer(await modelLayer(), params.apiKeys);
   try {
     return await layer.stream(tracked);
   } catch (error) {
@@ -169,5 +192,7 @@ export function fallbackReasoningLevelFromProviderError(
 export async function completeWithProvider(
   params: CompleteProviderParams,
 ): Promise<string> {
-  return (await modelLayer()).complete(params);
+  return (await redactingLayer(await modelLayer(), params.apiKeys)).complete(
+    params,
+  );
 }
