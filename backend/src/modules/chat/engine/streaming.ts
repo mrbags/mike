@@ -28,6 +28,7 @@ import type { StreamRunWriteOptions } from "../../../lib/streamRuns";
 import { buildUserMcpTools } from "../../../lib/mcpConnectors";
 import { buildGoogleDriveTools } from "../../../lib/integrations/googleDrive";
 import { COURTLISTENER_TOOLS } from "./tools/courtlistenerTools";
+import { edgarTools } from "./tools/edgarTools";
 import { createProviderWebSearchTracker } from "./tools/providerWebSearch";
 import {
   MIKE_WEB_SEARCH_SYSTEM_PROMPT,
@@ -494,6 +495,8 @@ export async function runLLMStream(params: {
     citesTableCells ? CITE_TABLE_CELLS_TOOL : CITE_DOCUMENTS_TOOL,
     ...conversationTools,
     ...researchTools,
+    // SEC company lookup: its own switch (EDGAR_USER_AGENT), not CourtListener's.
+    ...edgarTools(),
     ...WORKFLOW_TOOLS,
     ...PLAYBOOK_TOOLS,
     ...webTools,

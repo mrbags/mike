@@ -70,6 +70,7 @@ export function toolCallLabel(name: string): string {
     if (name === "courtlistener_read_case") return "Reading case...";
     if (name === "courtlistener_verify_citations")
         return "Verifying citations...";
+    if (name === "sec_edgar_lookup") return "Looking up SEC EDGAR...";
     if (name === "web_search") return "Searching the web...";
     if (name === "read_webpage") return "Reading web page...";
     if (name === "delegate") return "Starting a subagent...";

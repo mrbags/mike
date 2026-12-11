@@ -1,5 +1,6 @@
 import type { ConnectorApprovalItem, DocumentSearchEvent } from "@mike/contracts";
 import { textCardEvent } from "./textCard";
+import { EDGAR_TOOL_NAME, runEdgarTool } from "./edgarTools";
 import { internalFailure } from "../../../../lib/serviceResult";
 import { canUseWorkflowInWorkspace } from "../../../../lib/workflowWorkspace";
 import { AppError } from "../../../../lib/appError";
@@ -1024,6 +1025,22 @@ export async function runToolCalls(
         tool_call_id: tc.id,
         content: parts.join("\n\n"),
       });
+    } else if (tc.function.name === EDGAR_TOOL_NAME) {
+      try {
+        toolResults.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: await runEdgarTool(args, { signal: options.signal }),
+        });
+      } catch (error) {
+        reportToolFailure(error);
+        log.warn("run_tools", "sec_edgar_lookup failed", safeError(error));
+        toolResults.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: JSON.stringify({ error: "SEC EDGAR lookup failed." }),
+        });
+      }
     } else if (tc.function.name === "list_playbooks") {
       try {
         const workspace = (await teamOrgIdOf(db, options.orgId)) ?? "personal";

@@ -65,6 +65,7 @@ export function serializeProfile(
         courtlistenerBulkData: courtlistenerBulkDataEnabled(),
         quickActionsVisible: row.quick_actions_visible !== false,
         responseDetailsVisible: row.response_details_visible === true,
+        redactClientDetails: row.redact_client_details === true,
         darkMode: row.dark_mode === true,
         projectMemoryDefault: row.project_memory_default !== false,
         ...Object.fromEntries(

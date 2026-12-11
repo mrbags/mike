@@ -172,6 +172,14 @@ function retryingProfileDb(
         chain[method] = vi.fn(() => chain);
     }
     chain.single = vi.fn(async () => results.shift() ?? second);
+    // The optional-setting readers see the same un-migrated database.
+    chain.maybeSingle = vi.fn(async () => ({
+        data: null,
+        error: {
+            code: "42703",
+            message: "column user_profiles.redact_client_details does not exist",
+        },
+    }));
     return chain as never;
 }
 
@@ -223,6 +231,36 @@ describe("getUserModelSettings keys", () => {
             "org-1",
             expect.anything(),
         );
+    });
+});
+
+describe("getUserModelSettings client-detail redaction", () => {
+    it("marks the keys when the user turned redaction on", async () => {
+        const settings = await getUserModelSettings(
+            "user-1",
+            profileDb({ redact_client_details: true }),
+        );
+        expect(settings.api_keys).toEqual({
+            ...NO_KEYS,
+            redactClientDetails: true,
+        });
+    });
+
+    it("leaves the keys untouched when it is off", async () => {
+        const settings = await getUserModelSettings(
+            "user-1",
+            profileDb({ redact_client_details: false }),
+        );
+        expect(settings.api_keys).toBe(NO_KEYS);
+    });
+
+    it("fails instead of guessing when the setting cannot be read", async () => {
+        const db = profileDb({});
+        (db as unknown as { maybeSingle: ReturnType<typeof vi.fn> }).maybeSingle
+            .mockResolvedValue({ data: null, error: { code: "08006", message: "connection failure" } });
+        await expect(getUserModelSettings("user-1", db)).rejects.toMatchObject({
+            code: "08006",
+        });
     });
 });
 

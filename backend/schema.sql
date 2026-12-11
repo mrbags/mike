@@ -65,6 +65,9 @@ create table if not exists public.user_profiles (
   -- Whether each response and subagent shows the model, reasoning effort and
   -- token count it used (Settings > Features).
   response_details_visible boolean not null default false,
+  -- Whether names and other identifying details are replaced with
+  -- placeholders before text is sent to an AI provider (Settings > Features).
+  redact_client_details boolean not null default false,
   dark_mode boolean not null default false,
   -- Whether projects this user creates start with shared memory enabled. Any
   -- project owner can still turn a given project's memory on or off later.
@@ -12733,5 +12736,6 @@ insert into public.schema_migrations (filename) values
   ('20261123_01_org_workspace_preferences.sql'),
   ('20261124_01_word_chat_workspaces.sql'),
   ('20261201_40_member_removal_auth_probe.sql'),
-  ('20261207_01_matter_deadlines.sql')
+  ('20261207_01_matter_deadlines.sql'),
+  ('20261210_01_user_redact_client_details.sql')
 on conflict (filename) do nothing;
