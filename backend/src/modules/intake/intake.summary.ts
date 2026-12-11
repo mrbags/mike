@@ -7,6 +7,7 @@
 //   - the acknowledgment goes through guardClientMessage, which replaces any
 //     legal advice or outcome prediction before anyone can show it
 //   - the model may raise the intake's urgency but never lower it
+//   - the call honours the user's "Redact client details" setting
 //   - names the story mentions that were not conflict-checked are listed, so
 //     the conflict check can be run again with them
 
@@ -18,6 +19,10 @@ import { completeText } from "../../lib/llm";
 import { resolveEffectiveChatModel } from "../../lib/modelSelection";
 import { getEffectiveApiKeys, getUserApiKeys } from "../../lib/providerCredentials/index";
 import { failure, ok, type ServiceResult } from "../../lib/serviceResult";
+import {
+    loadClientDetailsRedaction,
+    withClientDetailsRedaction,
+} from "../user/user.service";
 import type { Db } from "../../lib/supabase";
 import {
     guardClientMessage,
@@ -157,9 +162,15 @@ export async function summarizeIntake(
     if (!row.story) return failure("conflict", "Add the client's story before summarizing it.");
 
     const orgId = row.org_id;
-    const apiKeys = orgId
-        ? await getEffectiveApiKeys(caller.userId, orgId, db)
-        : await getUserApiKeys(caller.userId, db);
+    // The story goes to the model provider: honour Settings > Features >
+    // "Redact client details" like every other model call.
+    const [baseKeys, redactClientDetails] = await Promise.all([
+        orgId
+            ? getEffectiveApiKeys(caller.userId, orgId, db)
+            : getUserApiKeys(caller.userId, db),
+        loadClientDetailsRedaction(db, caller.userId),
+    ]);
+    const apiKeys = withClientDetailsRedaction(baseKeys, redactClientDetails);
     const { data: profile } = await db
         .from("user_profiles")
         .select("last_selected_chat_model")

@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
     orgs: new Set<string>(),
     visibleProjects: new Set<string>(),
     reply: "",
+    redact: false,
+    calls: [] as Record<string, unknown>[],
     created: [] as Record<string, unknown>[],
 }));
 
@@ -43,7 +45,17 @@ vi.mock("../../../lib/modelSelection", () => ({
         source: "last_selected",
     })),
 }));
-vi.mock("../../../lib/llm", () => ({ completeText: vi.fn(async () => state.reply) }));
+vi.mock("../../../lib/llm", () => ({
+    completeText: vi.fn(async (params: Record<string, unknown>) => {
+        state.calls.push(params);
+        return state.reply;
+    }),
+}));
+vi.mock("../../user/user.service", () => ({
+    loadClientDetailsRedaction: vi.fn(async () => state.redact),
+    withClientDetailsRedaction: <T extends object>(keys: T, redact: boolean) =>
+        redact ? { ...keys, redactClientDetails: true } : keys,
+}));
 vi.mock("../../../lib/brand", () => ({ brandName: () => "Cochrane" }));
 
 import {
@@ -83,6 +95,8 @@ beforeEach(() => {
     state.visibleProjects = new Set([MATTER]);
     state.created = [];
     state.reply = "";
+    state.redact = false;
+    state.calls = [];
 });
 
 async function openIntake(db: ReturnType<typeof setup>["db"], parties: unknown[]) {
@@ -232,6 +246,16 @@ describe("AI summary", () => {
         expect(result.data.summary?.uncheckedParties).toEqual(["Dana Property Management"]);
         // The model said routine; the hearing tomorrow keeps it urgent.
         expect(result.data.urgency).toBe("urgent");
+    });
+
+    it("honours the user's Redact client details setting", async () => {
+        const { db } = setup();
+        const intake = await openIntake(db, []);
+        await submitStory(db, intake.id, caller, { story: "They kept my deposit." });
+        state.reply = JSON.stringify({ summary: "Deposit dispute.", clientAcknowledgment: "Thank you." });
+        state.redact = true;
+        expect((await summarizeIntake(db, intake.id, caller, {})).ok).toBe(true);
+        expect(state.calls[0]?.apiKeys).toMatchObject({ redactClientDetails: true });
     });
 
     it("refuses to summarize before there is a story", async () => {
