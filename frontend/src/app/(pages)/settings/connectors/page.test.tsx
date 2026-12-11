@@ -629,7 +629,7 @@ describe("ConnectorsPage suggested connectors", () => {
         const connector = makeSummary({
             id: "dingduff-1",
             name: "DingDuff",
-            serverUrl: "https://app.dingduff.com/mcp",
+            serverUrl: "https://app.dingduff.com/mcp/",
             authType: "oauth",
         });
         vi.mocked(createMcpConnector).mockResolvedValue({ connector, oauthRequired: true });
@@ -646,7 +646,7 @@ describe("ConnectorsPage suggested connectors", () => {
         expect(createMcpConnector).toHaveBeenCalledWith(
             {
                 name: "DingDuff",
-                serverUrl: "https://app.dingduff.com/mcp",
+                serverUrl: "https://app.dingduff.com/mcp/",
                 bearerToken: null,
             },
             "personal",
