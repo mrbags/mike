@@ -10,6 +10,7 @@ import tabularReview from "../../../../public/icons/features/tabular-review.svg"
 import tabularReviewComplete from "../../../../public/icons/features/tabular-review-complete.svg";
 import workflow from "../../../../public/icons/features/workflow.svg";
 import playbook from "../../../../public/icons/features/playbook.svg";
+import intake from "../../../../public/icons/features/intake.svg";
 import connector from "../../../../public/icons/features/connector.svg";
 import organization from "../../../../public/icons/features/organization.svg";
 import settings from "../../../../public/icons/settings.svg";
@@ -27,6 +28,7 @@ const icons = {
   "features/tabular-review-complete": tabularReviewComplete,
   "features/workflow": workflow,
   "features/playbook": playbook,
+  "features/intake": intake,
   "features/connector": connector,
   "features/organization": organization,
   settings,
@@ -37,7 +39,7 @@ const icons = {
 export function preloadSidebarIcons() {
   for (const src of [
     chat, chatComplete, ide, project, library, tabularReview, tabularReviewComplete, workflow,
-    playbook, settings, organization, signOut,
+    playbook, intake, settings, organization, signOut,
   ]) {
     const { props } = getImageProps({
       src, alt: "", width: 64, height: 64, unoptimized: true,
@@ -95,6 +97,10 @@ export function WorkflowSkeuoIcon(props: IconProps) {
 
 export function PlaybookSkeuoIcon(props: IconProps) {
   return <AppSidebarIcon name="features/playbook" {...props} />;
+}
+
+export function IntakeSkeuoIcon(props: IconProps) {
+  return <AppSidebarIcon name="features/intake" {...props} />;
 }
 
 export function ConnectorSkeuoIcon(props: IconProps) {

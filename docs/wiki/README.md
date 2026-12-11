@@ -25,6 +25,7 @@ steps), **Tips and limits**, and **Related** pages.
 | --- | --- |
 | [Projects (matters)](projects.md) | One place per matter: documents, chats, reviews, deadlines, memory |
 | [Library and templates](library.md) | Your files, your templates, and the preset template catalog |
+| [Client intake and conflict checks](client-intake.md) | Conflict check before the client's story, emergency flags, an AI summary, and opening the matter |
 | [Client questionnaires](client-questionnaires.md) | Guided questions that fill a template and produce a Word document |
 | [Deadline calendaring](deadline-calendaring.md) | Court-rule deadlines from a triggering event, verified and synced to Google Calendar |
 

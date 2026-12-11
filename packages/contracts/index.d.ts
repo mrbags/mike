@@ -1022,3 +1022,129 @@ export interface DeadlineSyncResult {
     outcome: "created" | "updated" | "unchanged" | "removed" | "skipped" | "failed";
     detail?: string;
 }
+
+// ---------------------------------------------------------------------------
+// Client intake and conflict checks (/intakes and
+// /projects/:projectId/parties).
+
+export type IntakeUrgency = "routine" | "urgent" | "emergency";
+export type IntakeStatus = "open" | "accepted" | "declined";
+/**
+ * not_run: no check yet. clear: nothing matched. possible: a name matched
+ * and nobody has cleared it. cleared: an attorney reviewed the matches and
+ * recorded why the intake may go on.
+ */
+export type IntakeConflictStatus = "not_run" | "clear" | "possible" | "cleared";
+export type IntakePartyRole = "prospect" | "adverse" | "related";
+export type MatterPartyRole = "client" | "adverse" | "related";
+export type IntakeEmergencyReason =
+    | "self_harm"
+    | "violence"
+    | "court_soon"
+    | "lockout"
+    | "arrest"
+    | "deadline_soon";
+export type IntakeSensitiveDataKind = "ssn" | "card_number" | "bank_account";
+
+export interface IntakeEmergencyResource {
+    id: "call_911" | "crisis_988" | "domestic_violence" | "call_firm";
+    label: string;
+    detail: string;
+}
+
+export interface IntakeEmergencyScreen {
+    urgency: IntakeUrgency;
+    reasons: IntakeEmergencyReason[];
+    resources: IntakeEmergencyResource[];
+}
+
+export interface IntakeParty {
+    id: string;
+    name: string;
+    role: IntakePartyRole;
+}
+
+export interface IntakeConflictHit {
+    /** The intake's own party that matched. */
+    partyName: string;
+    partyRole: IntakePartyRole;
+    matchedName: string;
+    matchKind: "exact" | "contains" | "similar";
+    score: number;
+    source:
+        | {
+              kind: "matter";
+              role: MatterPartyRole;
+              projectId: string;
+              /** Null when the caller cannot open that matter. */
+              projectName: string | null;
+          }
+        | {
+              kind: "intake";
+              role: IntakePartyRole;
+              intakeId: string;
+              intakeStatus: IntakeStatus;
+              createdAt: string;
+          };
+}
+
+export interface IntakeSummary {
+    matterType: string | null;
+    summary: string;
+    keyDates: { date: string; event: string }[];
+    otherPartiesMentioned: string[];
+    /** Names the story mentions that were not part of the conflict check. */
+    uncheckedParties: string[];
+    desiredOutcome: string | null;
+    missingInformation: string[];
+    model: string;
+}
+
+export interface ClientIntake {
+    id: string;
+    orgId: string | null;
+    prospectName: string;
+    prospectEmail: string | null;
+    prospectPhone: string | null;
+    matterType: string | null;
+    parties: IntakeParty[];
+    story: string | null;
+    storySubmittedAt: string | null;
+    urgency: IntakeUrgency;
+    urgencyReasons: IntakeEmergencyReason[];
+    sensitiveDataRemoved: IntakeSensitiveDataKind[];
+    conflictStatus: IntakeConflictStatus;
+    conflictHits: IntakeConflictHit[];
+    conflictCheckedAt: string | null;
+    conflictClearedAt: string | null;
+    conflictClearanceNote: string | null;
+    summary: IntakeSummary | null;
+    /** The acknowledgment a prospective client may see, after the advice guard. */
+    clientMessage: string | null;
+    summarizedAt: string | null;
+    status: IntakeStatus;
+    projectId: string | null;
+    decidedAt: string | null;
+    declineReason: string | null;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface ClientIntakeListItem {
+    id: string;
+    prospectName: string;
+    matterType: string | null;
+    urgency: IntakeUrgency;
+    conflictStatus: IntakeConflictStatus;
+    status: IntakeStatus;
+    hasStory: boolean;
+    projectId: string | null;
+    createdAt: string;
+}
+
+export interface MatterParty {
+    id: string;
+    name: string;
+    role: MatterPartyRole;
+    createdAt: string;
+}
