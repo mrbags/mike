@@ -1,8 +1,5 @@
 # Trial Prep Pack
 
-> **Pending.** This pack is in review and is not in Cochrane yet. This page
-> describes how it will work once it is merged and deployed.
-
 ## What it does
 
 The **Trial Prep Pack** adds three trial-preparation workflows and a
