@@ -68,6 +68,15 @@ infrastructure, and development workflow, including optional local integrations.
 | [Sentry JavaScript SDKs](https://github.com/getsentry/sentry-javascript) | Error reporting across the backend, web app, and Word add-in. |
 | [Undici](https://github.com/nodejs/undici) | Backend HTTP requests. |
 
+## Workflow content
+
+| Project | How Mike uses it |
+| --- | --- |
+| [claude-for-legal](https://github.com/anthropics/claude-for-legal) | The Pre-Trial Motions Pack, Trial Prep Pack and first-pass privilege review in `backend/workflows/` are adapted from its `litigation-legal` skills (Apache-2.0). |
+| [CaseMark skills](https://github.com/CaseMark/skills) | The case assessment memo and pre-suit demand letter workflows are adapted from its `case-intake-initial-fact-memo` and `demand-letter` skills (Apache-2.0). |
+| [LegalQuants lq-plugin-oss](https://github.com/LegalQuants/lq-plugin-oss) | The client status letter and opposing counsel letter workflows are adapted from its `client-update` and `correspondence` litigation skills (Apache-2.0). |
+| [claude-legal-skill](https://github.com/evolsb/claude-legal-skill) | The CUAD contract risk review workflow is adapted from its `contract-review` skill (MIT; notice in `backend/workflows/README.md`). |
+
 ## Development and testing
 
 | Project | How Mike uses it |

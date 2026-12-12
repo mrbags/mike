@@ -441,4 +441,57 @@ workflows:
       }
     });
   });
+
+  it("parses the case opening pack and CUAD contract review bundled with the backend", async () => {
+    await withTemporaryRoot(async (root) => {
+      vi.unstubAllEnvs();
+      delete process.env.MIKE_LOCAL_WORKFLOWS_DIR;
+      const prepared = await prepareWorkflowCatalog({
+        temporaryRoot: root,
+        fetchImpl: githubFetch(await archive()),
+      });
+      try {
+        const document = validateWorkflowCatalogDocument(
+          JSON.parse(await readFile(prepared.catalogPath, "utf8")) as unknown,
+        );
+        const caseOpening = document.workflows.filter(
+          (workflow) =>
+            workflow.pack_key === "assistant:case-opening-correspondence",
+        );
+        expect(
+          caseOpening.map((workflow) => workflow.workflow_key).sort(),
+        ).toEqual([
+          "case-assessment-memo",
+          "client-status-letter",
+          "opposing-counsel-letter",
+          "pre-suit-demand-letter",
+        ]);
+        for (const workflow of caseOpening) {
+          expect(workflow).toMatchObject({
+            distribution: "addon",
+            type: "assistant",
+            practice: "Litigation",
+            pack_title: "Case Opening & Correspondence Pack",
+          });
+          expect(workflow.jurisdictions).toContain("North Carolina");
+          expect(workflow.prompt_md).toContain("[model knowledge — verify]");
+          expect(workflow.prompt_md).toContain("## North Carolina notes");
+        }
+
+        const contractReview = document.workflows.find(
+          (workflow) => workflow.workflow_key === "cuad-contract-review",
+        );
+        expect(contractReview).toMatchObject({
+          distribution: "addon",
+          type: "assistant",
+          pack_key: null,
+          title: "Contract Risk Review (CUAD)",
+          practice: "Commercial",
+        });
+        expect(contractReview?.prompt_md).toContain("Christopher Sheehan");
+      } finally {
+        await removePreparedWorkflowCatalog(prepared);
+      }
+    });
+  });
 });
