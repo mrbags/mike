@@ -3,7 +3,7 @@ name: "summary-judgment-motion-draft"
 description: "Drafts a motion for summary judgment or partial summary judgment under Federal Rule of Civil Procedure 56, with the statement of undisputed material facts and memorandum: maps each element against the record and the burden of proof, tests admissibility of the supporting evidence, and says plainly when a genuine dispute makes the motion weak. Use when the user asks to draft a summary judgment motion, a statement of undisputed facts, or to assess whether summary judgment is worth filing. Every fact traces to a pinpoint record cite, and the output is a draft for attorney review, not a filing."
 license: "Apache-2.0"
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: "Native Thought Legal"
   language: "English"
   mike-display-name: "Summary Judgment Motion Draft"
@@ -116,6 +116,8 @@ Deliver two things, in this order.
 If the user tells you they are not a lawyer, keep drafting, but tell them before anything else that filing a motion has legal consequences and that they should have an attorney review the draft. Give them a one-page summary of the open markers and weak points to take to that attorney.
 
 Finish by asking whether to run a full cite-check pass: list every citation in the draft, report the count, check each one against its source where you can, and report how many were confirmed, how many could not be checked, and how many look miscited or do not support the proposition they are cited for. "Could not check" is never "confirmed."
+
+Then offer the two research checks from the Legal Research Pack, if it has been imported: an adverse authority sweep (`/adverse-authority-sweep`) on the motion's main propositions, so the cases against us, including any directly adverse controlling authority that may have to be disclosed under Rule of Professional Conduct 3.3(a)(2), are found before filing; and a citation and quote audit (`/citation-quote-audit`) that checks every quoted passage word for word against the opinion.
 
 ## What this workflow does not do
 

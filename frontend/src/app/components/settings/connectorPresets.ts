@@ -13,6 +13,10 @@ export const CONNECTOR_PRESETS: ReadonlyArray<{
     // before distributing this app outside the firm. Keep the trailing slash:
     // /mcp redirects to /mcp/, and the MCP client does not follow redirects.
     { name: "DingDuff", serverUrl: "https://app.dingduff.com/mcp/" },
+    // Paid third-party case-law research service; each attorney signs in
+    // with their own Descrybe account. See docs/third-party-services.md
+    // before distributing this app outside the firm.
+    { name: "Descrybe Legal Engine", serverUrl: "https://mcp.descrybe.com/mcp" },
 ];
 
 /**

@@ -657,6 +657,37 @@ describe("ConnectorsPage suggested connectors", () => {
         expect(screen.getByRole("region", { name: "DingDuff connector" }).querySelector(".lucide-gavel")).not.toBeNull();
     });
 
+    it("adds Descrybe Legal Engine through Discover and the existing OAuth flow", async () => {
+        const connector = makeSummary({
+            id: "descrybe-1",
+            name: "Descrybe Legal Engine",
+            serverUrl: "https://mcp.descrybe.com/mcp",
+            authType: "oauth",
+        });
+        vi.mocked(createMcpConnector).mockResolvedValue({ connector, oauthRequired: true });
+        vi.mocked(refreshMcpConnectorTools).mockResolvedValue({ ...connector, oauthConnected: true });
+        vi.mocked(getMcpConnector).mockResolvedValue({ ...connector, oauthConnected: true });
+
+        render(<ConnectorsPage />);
+        await act(async () => { await flushMicrotasks(); });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add Descrybe Legal Engine connector" }));
+            await flushMicrotasks();
+        });
+
+        expect(createMcpConnector).toHaveBeenCalledWith(
+            {
+                name: "Descrybe Legal Engine",
+                serverUrl: "https://mcp.descrybe.com/mcp",
+                bearerToken: null,
+            },
+            "personal",
+        );
+        expect(startMcpConnectorOAuth).toHaveBeenCalledWith("descrybe-1");
+        expect(screen.getByRole("switch", { name: "Descrybe Legal Engine connector" })).toBeInTheDocument();
+        expect(screen.getByRole("region", { name: "Descrybe Legal Engine connector" }).querySelector(".lucide-library")).not.toBeNull();
+    });
+
     it("adds the Notion preset with one click", async () => {
         const notion = makeSummary({
             id: "notion-1",

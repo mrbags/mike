@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import Image from "next/image";
-import { FolderPlus, Gavel, Plus, Scale } from "lucide-react";
+import { FolderPlus, Gavel, Library, Plus, Scale } from "lucide-react";
 import { ConnectorSetupGuideLink } from "@/app/components/settings/ConnectorSetupGuideLink";
 import { NewCustomMcpModal } from "@/app/components/settings/NewCustomMcpModal";
 import {
@@ -246,6 +246,9 @@ function ConnectorBrandIcon({ name }: { name: string }) {
   }
   if (name === "DingDuff") {
     return <Gavel className="h-5 w-5 text-foreground" aria-hidden="true" />;
+  }
+  if (name === "Descrybe Legal Engine") {
+    return <Library className="h-5 w-5 text-foreground" aria-hidden="true" />;
   }
   if (name === "Slack") {
     return (

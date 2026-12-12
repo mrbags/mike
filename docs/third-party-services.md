@@ -12,6 +12,7 @@ licensed or hosted for other firms, work through this list first.
 | Service | Where it is wired in | What to do before selling |
 | --- | --- | --- |
 | DingDuff | Discover preset in `frontend/src/app/components/settings/connectorPresets.ts` and its icon in `frontend/src/app/(pages)/settings/connectors/page.tsx` | Remove the preset and its icon, or replace it with a research feature of our own (see below). |
+| Descrybe Legal Engine | Discover preset in `frontend/src/app/components/settings/connectorPresets.ts` and its icon in `frontend/src/app/(pages)/settings/connectors/page.tsx`; named as an optional source in the Legal Research Pack workflows | Check Descrybe's terms for resale or hosting for other firms, or remove the preset (see below). |
 
 ## DingDuff
 
@@ -59,3 +60,39 @@ here.
 Searches leave the firm and go to DingDuff's servers. Search with legal
 questions and citations, not client names or confidential facts. DingDuff's
 [Privacy Policy](https://dingduff.com/privacy) covers what it logs.
+
+## Descrybe Legal Engine
+
+[Descrybe Legal Engine](https://descrybe.com) is a paid, hosted US case-law
+research MCP server at `https://mcp.descrybe.com/mcp`. It adds what the
+built-in CourtListener tools do not: case search by concept, citing-case
+lookups, a case status screen, and its own quote check.
+
+It was added on 2026-12-12 as a **Discover** preset under **Settings >
+Connectors**. Each attorney clicks **Add** and signs in with their own
+Descrybe account and subscription; the firm holds no Descrybe credential.
+No code in this repository calls Descrybe directly. The Legal Research Pack
+workflows use its tools when an attorney has connected it and work without it.
+
+The workflow text in the Legal Research Pack is adapted from Descrybe's
+Apache-2.0 [workflow repository](https://github.com/descrybe-com/descrybe-legal-research-workflows),
+credited in `CREDITS.md`. That license covers the workflow text only, not
+access to the hosted service, which is under Descrybe's
+[Terms of Service](https://descrybe.com/legal/terms).
+
+### Before selling or sharing outside the firm
+
+- Confirm Descrybe's terms allow listing its connector in a product offered
+  to other firms. If not, remove the `Descrybe Legal Engine` preset, its
+  branch in `ConnectorBrandIcon`, its test in
+  `frontend/src/app/(pages)/settings/connectors/page.test.tsx`, and its rows in
+  `docs/connectors.md` and `docs/wiki/legal-research.md`.
+- The adapted workflow text may be redistributed under Apache-2.0 as long as
+  the credit stays.
+
+### Using it safely meanwhile
+
+Searches and quotes leave the firm and go to Descrybe's servers. Search with
+legal questions and citations, not client names or confidential facts.
+Descrybe's [Privacy Policy](https://descrybe.com/legal/privacy) covers what it
+keeps.

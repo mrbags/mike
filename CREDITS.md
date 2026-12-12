@@ -55,6 +55,7 @@ infrastructure, and development workflow, including optional local integrations.
 | [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) | Connections to MCP tools and servers. |
 | [stella anonymize](https://github.com/stella/anonymize) | Local detection and placeholder replacement of names and identifiers before text is sent to a model, through `@stll/anonymize` (Apache-2.0). |
 | [stella](https://github.com/stella/stella) | The SEC EDGAR company lookup in `backend/src/lib/edgar.ts` is adapted from stella's business-registries EDGAR client (Apache-2.0). |
+| [Descrybe Legal Research Workflows](https://github.com/descrybe-com/descrybe-legal-research-workflows) | The Legal Research Pack in `backend/workflows/assistant-workflows/legal-research-pack/` adapts Descrybe's `authority-finder` and `citation-quote-auditor` workflows (Apache-2.0, Copyright 2026 Descrybe). The workflows were rewritten to run on CourtListener, DingDuff and the optional Descrybe Legal Engine connector, the adverse sweep defaults to filing mode and adds a Rule 3.3 disclosure check, and the quote check never retries with a shortened quote. |
 | [Ollama](https://github.com/ollama/ollama) | Optional local language-model inference. |
 | [Zod](https://github.com/colinhacks/zod) | Runtime schema validation. |
 | [PostgreSQL](https://www.postgresql.org/) | Persistent application data. |

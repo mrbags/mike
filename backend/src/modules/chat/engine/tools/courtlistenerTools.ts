@@ -9,6 +9,7 @@ export const COURTLISTENER_TOOL_NAMES = {
     findInCase: "courtlistener_find_in_case",
     readCase: "courtlistener_read_case",
     verifyCitations: "courtlistener_verify_citations",
+    checkQuote: "courtlistener_check_quote",
 } as const;
 
 export const COURTLISTENER_SYSTEM_PROMPT = `US CASE LAW RESEARCH:
@@ -19,6 +20,7 @@ Workflow:
 2. Fetch matched clusters with courtlistener_get_cases.
 3. Get cite-worthy text from the fetched cases with courtlistener_find_in_case. Use short 1-3 word searches, maximum 3 searches per assistant turn.
 4. If snippets are not enough, read only the necessary opinion(s) with courtlistener_read_case. For multi-opinion cases, choose the specific opinion_id/opinionIds needed; do not read all opinions by default.
+5. To check a quotation that appears in a draft or document (not your own answer), call courtlistener_check_quote with the fetched case's clusterId and the quote exactly as the draft has it. Report its status as returned; never retry with a shorter piece of the quote.
 
 Citation rules:
 - Final case citations must be based on opinion text or passage snippets supplied in this turn. Do not cite cases based only on memory, metadata, search results, citationLinks, or verification results.
@@ -133,6 +135,35 @@ export const COURTLISTENER_TOOLS = [
                     },
                 },
                 required: ["citations"],
+            },
+        },
+    },
+    {
+        type: "function",
+        function: {
+            name: COURTLISTENER_TOOL_NAMES.checkQuote,
+            description:
+                "Check, word for word, whether a quotation from a draft or document appears in an already-fetched CourtListener case. Pass the quote exactly as the draft has it, including ellipses and bracketed alterations; do not shorten or correct it. Returns status exact, exact_with_omissions_or_alterations, wording_differs (with the opinion's actual words), not_found, or no_opinion_text, and which opinion (majority, concurrence, dissent, combined) holds the words. Call courtlistener_get_cases first; this tool does not fetch cases.",
+            parameters: {
+                type: "object",
+                properties: {
+                    clusterId: {
+                        type: "integer",
+                        description:
+                            "CourtListener cluster ID previously fetched with courtlistener_get_cases.",
+                    },
+                    quote: {
+                        type: "string",
+                        description:
+                            "The quoted passage exactly as it appears in the draft, without the surrounding quotation marks or citation.",
+                    },
+                    opinionId: {
+                        type: "integer",
+                        description:
+                            "Optional. Check only this opinion. Omit to check every opinion in the case and see which ones contain the words.",
+                    },
+                },
+                required: ["clusterId", "quote"],
             },
         },
     },

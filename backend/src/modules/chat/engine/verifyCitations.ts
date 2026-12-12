@@ -67,6 +67,17 @@ export function createQuoteVerifier(source: string) {
   return (quote: string) => verifyQuoteAgainstSource(source, quote, prepared);
 }
 
+/**
+ * The tolerant locator (whitespace, case, punctuation and line-end hyphens),
+ * searching at or after `from`, with indexes reused across calls on one text.
+ * Used by the draft quote audit to show the source's real words when a quote
+ * does not match exactly.
+ */
+export function createQuoteLocator(source: string) {
+  const prepared = prepareSource(source);
+  return (quote: string, from = 0) => locateQuoteFrom(prepared, quote, from);
+}
+
 type CaseSource = { opinions: CaseOpinionSource[]; completeCaseText: string };
 
 /**
