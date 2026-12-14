@@ -4496,7 +4496,10 @@ export type NewPlaybookDetails = Partial<
         | "jurisdictions"
     > &
         Pick<Playbook, "visibility">
->;
+> & {
+    /** Complete starting rules, such as a preset's; blank when absent. */
+    content?: PlaybookContent;
+};
 
 export async function createPlaybook(
     details: NewPlaybookDetails = {},

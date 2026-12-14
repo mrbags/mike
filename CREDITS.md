@@ -22,6 +22,7 @@ infrastructure, and development workflow, including optional local integrations.
 | [ExcelJS](https://github.com/exceljs/exceljs) | Building Excel workbook exports. |
 | [JSZip](https://github.com/Stuk/jszip) | Reading and writing ZIP-based document packages. |
 | [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | Parsing document XML. |
+| [OpenAgreements](https://github.com/open-agreements/open-agreements) | Preset contract-review playbooks adapted from its reviewer checklists by Steven Obiajulu, J.D. (non-compete, including the North Carolina overlay; employment offer letter; and CIIAA), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sources, license, and changes are recorded in `scripts/preset-playbooks/openagreements/`. |
 | [Defuddle](https://github.com/kepano/defuddle) | Extracting the main content of web pages the assistant reads. |
 | [linkedom](https://github.com/WebReflection/linkedom) | Parsing web pages on the backend. |
 

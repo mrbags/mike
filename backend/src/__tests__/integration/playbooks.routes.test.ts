@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import express from "express";
 import request from "supertest";
@@ -76,6 +77,19 @@ vi.mock("../../modules/playbooks/playbooks.service", async (importOriginal) => {
 
 import { playbooksRouter } from "../../modules/playbooks/playbooks.routes";
 import { PlaybookRequestError } from "../../modules/playbooks/playbooks.service";
+
+// The preset catalog the web app offers; every preset must pass the API.
+const presetCatalog = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../../frontend/src/app/components/playbooks/presetPlaybooks.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+) as {
+  presets: { id: string; ruleCount: number; content: { name: string } }[];
+};
 
 // Route handlers reject a non-uuid playbook id before the query. These tests
 // name a real uuid so they still reach the handler.
@@ -264,6 +278,83 @@ describe("creating a playbook without a Word file", () => {
       }),
     );
   });
+
+  it("starts from supplied rules, such as a preset", async () => {
+    const query = queryReturning(playbookRow());
+    from.mockImplementation(() => query);
+    const content = {
+      name: "Preset name",
+      description: "Adapted from a CC BY 4.0 checklist.",
+      jurisdictions: ["North Carolina"],
+      topics: [
+        {
+          id: "gates",
+          name: "Gates",
+          rules: [
+            {
+              id: "signed-writing",
+              name: "Signed writing",
+              concept: "The restrained party signs the covenant.",
+              required: true,
+            },
+          ],
+        },
+      ],
+    };
+
+    const response = await request(app)
+      .post("/playbooks")
+      .send({ name: "NC non-compete review", content });
+
+    expect(response.status).toBe(201);
+    const inserted = query.insert.mock.calls[0][0];
+    expect(inserted.name).toBe("NC non-compete review");
+    // Details the caller did not send keep the supplied content's own.
+    expect(inserted.description).toBe("Adapted from a CC BY 4.0 checklist.");
+    expect(inserted.content_json).toMatchObject({
+      jurisdictions: ["North Carolina"],
+      rules: [],
+      topics: [
+        {
+          id: "gates",
+          rules: [{ id: "signed-writing", required: true, scope: "clause" }],
+        },
+      ],
+    });
+  });
+
+  it("refuses supplied rules a review could not run", async () => {
+    const query = queryReturning(playbookRow());
+    from.mockImplementation(() => query);
+
+    const response = await request(app)
+      .post("/playbooks")
+      .send({ name: "Empty", content: { name: "Empty", topics: [] } });
+
+    expect(response.status).toBe(400);
+    expect(response.body.detail).toMatch(/invalid field/i);
+    expect(query.insert).not.toHaveBeenCalled();
+  });
+
+  it.each(presetCatalog.presets.map((preset) => [preset.id, preset]))(
+    "accepts the %s preset playbook",
+    async (_id, preset) => {
+      const query = queryReturning(playbookRow());
+      from.mockImplementation(() => query);
+
+      const response = await request(app)
+        .post("/playbooks")
+        .send({ name: preset.content.name, content: preset.content });
+
+      expect(response.status).toBe(201);
+      const inserted = query.insert.mock.calls[0][0];
+      expect(
+        inserted.content_json.topics.flatMap(
+          (topic: { rules: unknown[] }) => topic.rules,
+        ),
+      ).toHaveLength(preset.ruleCount);
+    },
+  );
 
   it("refuses invalid details for the new playbook", async () => {
     from.mockImplementation(() => queryReturning(playbookRow()));
