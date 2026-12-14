@@ -1,0 +1,18 @@
+id: "case-opening-correspondence"
+title: "Case Opening & Correspondence Pack"
+description: "Four workflows for the first weeks of a dispute and the letters that run through it: a case assessment memo that spots the claims, defenses and threshold issues in a new fact pattern and ends with a prioritized action list; a pre-suit demand letter built element by element with sourced facts, shown damages arithmetic, deadlines computed from their triggers and ethics guardrails; a client status letter that keeps what happened, the firm's analysis, its recommendation and the client's decisions separate; and an opposing counsel letter for meet-and-confer, settlement and case correspondence, with a fact ledger and a no-send list. Each workflow sources every fact, tags every rule for verification, includes North Carolina notes, and produces a draft for attorney review. None sends anything."
+publisher:
+  name: "Native Thought Legal"
+  url: null
+license: "Apache-2.0"
+version: "1.0.0"
+practice: "Litigation"
+jurisdiction: "United States, North Carolina"
+source:
+  repo: "https://github.com/CaseMark/skills"
+  path: "skills/legal"
+workflows:
+  - "case-assessment-memo"
+  - "pre-suit-demand-letter"
+  - "client-status-letter"
+  - "opposing-counsel-letter"
