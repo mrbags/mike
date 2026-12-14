@@ -35,7 +35,7 @@ steps), **Tips and limits**, and **Related** pages.
 | --- | --- |
 | [Workflows](workflows.md) | Reusable instructions you run in a chat or a table, and how to add more |
 | [Pre-trial motions](pre-trial-motions.md) | Motion to dismiss, motion to compel, summary judgment, motions in limine |
-| [Trial Prep Pack](trial-prep-pack.md) | Chronology, deposition outline, element proof chart, privilege review *(pending)* |
+| [Trial Prep Pack](trial-prep-pack.md) | Chronology, deposition outline, element proof chart, privilege review |
 | [Quick actions](quick-actions.md) | One-click prompts on the Assistant home screen |
 | [Word add-in](word-addin.md) | Cochrane inside Microsoft Word |
 
