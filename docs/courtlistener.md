@@ -55,6 +55,39 @@ If bulk data has not been imported, leave
 `COURTLISTENER_BULK_DATA_ENABLED=false`. Live CourtListener tools still work
 with a user's or organization's token.
 
+## Optional: dockets, judges and oral arguments (MCP container)
+
+Mike's built-in CourtListener tools cover case law. The optional
+`courtlistener-mcp` Compose service runs the Apache-2.0
+[CourtListener MCP server](https://github.com/cyanheads/courtlistener-mcp-server)
+next to the backend and adds RECAP federal docket search, docket entries,
+parties and attorneys of record, judge profiles and financial disclosures,
+and appellate oral arguments. RECAP covers federal courts only, and only
+filings someone has already bought from PACER.
+
+Unlike the built-in connector, this server calls CourtListener with one
+deployment-wide token, so every user who adds it shares that token's rate
+limits. Run it only where that is acceptable, such as a single firm.
+
+1. In the compose-root `.env`, set:
+
+   ```bash
+   COMPOSE_PROFILES=courtlistener-mcp
+   COURTLISTENER_MCP_API_TOKEN=<a CourtListener API token>
+   MCP_TRUSTED_INTERNAL_ORIGINS=http://courtlistener-mcp:3010
+   # Optional: raise these to match the token's CourtListener tier.
+   # COURTLISTENER_MCP_RATE_LIMIT_PER_MINUTE=5
+   # COURTLISTENER_MCP_RATE_LIMIT_PER_HOUR=50
+   ```
+
+2. Run `docker compose up -d` (with any override files you normally use).
+   The container publishes no port; only the Compose network reaches it.
+   `MCP_TRUSTED_INTERNAL_ORIGINS` lets MCP connectors, and nothing else in
+   the backend, reach that one origin over plain HTTP past the
+   private-address guard.
+3. Each user adds it from **Settings > Connectors > + Custom** with the URL
+   `http://courtlistener-mcp:3010/mcp` and no authentication.
+
 ## Troubleshooting
 
 If tools report a missing token, add CourtListener with a token under

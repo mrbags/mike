@@ -460,3 +460,92 @@ describe("guardedFetch for public web pages", () => {
         expect(res.status).toBe(200);
     });
 });
+
+describe("operator-trusted internal MCP origins", () => {
+    const fetchSpy = vi.mocked(undiciFetch);
+    const originalTrusted = process.env.MCP_TRUSTED_INTERNAL_ORIGINS;
+
+    beforeEach(() => {
+        fetchSpy.mockReset();
+        process.env.MCP_TRUSTED_INTERNAL_ORIGINS =
+            " http://courtlistener-mcp:3010 , not a url";
+    });
+
+    afterEach(() => {
+        if (originalTrusted === undefined) {
+            delete process.env.MCP_TRUSTED_INTERNAL_ORIGINS;
+        } else {
+            process.env.MCP_TRUSTED_INTERNAL_ORIGINS = originalTrusted;
+        }
+    });
+
+    it("accepts a listed plain-HTTP internal origin without a DNS lookup", async () => {
+        await expect(
+            validateRemoteMcpUrl("http://user:pw@courtlistener-mcp:3010/mcp#x"),
+        ).resolves.toBe("http://courtlistener-mcp:3010/mcp");
+        expect(lookupMock).not.toHaveBeenCalled();
+    });
+
+    it("trusts only the exact origin, not another port or host", async () => {
+        await expect(
+            validateRemoteMcpUrl("http://courtlistener-mcp:3011/mcp"),
+        ).rejects.toThrow(/HTTPS/);
+        resolvesTo("172.18.0.9");
+        await expect(
+            validateRemoteMcpUrl("https://courtlistener-mcp/mcp"),
+        ).rejects.toThrow(/blocked network address/);
+    });
+
+    it("trusts nothing when the setting is unset", async () => {
+        delete process.env.MCP_TRUSTED_INTERNAL_ORIGINS;
+        await expect(
+            validateRemoteMcpUrl("http://courtlistener-mcp:3010/mcp"),
+        ).rejects.toThrow(/HTTPS/);
+    });
+
+    it("never extends the trust to callers with their own label", async () => {
+        resolvesTo("172.18.0.9");
+        await expect(
+            validateRemoteMcpUrl("http://courtlistener-mcp:3010/mcp", "Web page URL", {
+                allowHttp: true,
+            }),
+        ).rejects.toThrow(BlockedDestinationError);
+        await expect(
+            guardedFetch("http://courtlistener-mcp:3010/mcp", undefined, {
+                label: "Web page URL",
+                allowHttp: true,
+            }),
+        ).rejects.toThrow(BlockedDestinationError);
+        expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("reaches a trusted origin through its own dispatcher, and public hosts through the guarded one", async () => {
+        fetchSpy.mockResolvedValue(
+            new Response("ok", { status: 200 }) as unknown as Awaited<
+                ReturnType<typeof undiciFetch>
+            >,
+        );
+        await guardedFetch("http://courtlistener-mcp:3010/mcp", { method: "POST" });
+        resolvesTo("93.184.216.34");
+        await guardedFetch("https://public.example.com/mcp", { method: "POST" });
+
+        const internal = fetchSpy.mock.calls[0][1] as { dispatcher?: unknown; redirect?: string };
+        const external = fetchSpy.mock.calls[1][1] as { dispatcher?: unknown };
+        expect(internal.redirect).toBe("manual");
+        expect(internal.dispatcher).toBeInstanceOf(Agent);
+        expect(internal.dispatcher).not.toBe(external.dispatcher);
+    });
+
+    it("re-checks a redirect away from the trusted origin with the full guard", async () => {
+        fetchSpy.mockResolvedValueOnce(
+            new Response(null, {
+                status: 302,
+                headers: { location: "http://10.0.0.5/steal" },
+            }) as unknown as Awaited<ReturnType<typeof undiciFetch>>,
+        );
+        await expect(
+            guardedFetch("http://courtlistener-mcp:3010/mcp"),
+        ).rejects.toThrow(/HTTPS/);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+});
