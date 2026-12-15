@@ -1,8 +1,5 @@
 # Case Opening & Correspondence Pack
 
-> **Pending.** This pack is in review and is not in Cochrane yet. This page
-> describes how it will work once it is merged and deployed.
-
 ## What it does
 
 The **Case Opening & Correspondence Pack** adds four workflows for the start
