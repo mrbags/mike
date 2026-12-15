@@ -1718,6 +1718,31 @@ export function blankPlaybookContent(
 }
 
 /**
+ * A new playbook's rules: blank, or a complete set the caller supplies, such
+ * as a preset from the catalog. Supplied rules must pass the same strict
+ * schema a review needs; the name and details from the dialog win over the
+ * supplied ones.
+ */
+function startingContent(
+  name: string,
+  details: NewPlaybookDetails,
+  input: Record<string, unknown>,
+): PlaybookContent {
+  if (input.content === undefined || input.content === null)
+    return blankPlaybookContent(name, details);
+  const parsed = playbookContentSchema.safeParse(input.content);
+  if (!parsed.success)
+    throw new PlaybookRequestError(
+      "The playbook contains an invalid field or exceeds a field limit.",
+    );
+  // Only details the caller sent override the supplied content's own.
+  const sent = Object.fromEntries(
+    Object.entries(details).filter(([key]) => input[key] !== undefined),
+  );
+  return stableIds({ ...parsed.data, ...sent, name });
+}
+
+/**
  * Start a playbook without a Word source. The editor supports authoring a
  * playbook by hand, so importing a .docx must not be the only way to get a
  * first playbook. A hand-authored rule carries no sourceRefs; the strict
@@ -1748,7 +1773,7 @@ export async function createPlaybook(
     );
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  const content = blankPlaybookContent(name, details.data);
+  const content = startingContent(name, details.data, input);
   const { error } = await db.from("playbooks").insert({
     id,
     user_id: userId,

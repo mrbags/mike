@@ -35,7 +35,8 @@ steps), **Tips and limits**, and **Related** pages.
 | --- | --- |
 | [Workflows](workflows.md) | Reusable instructions you run in a chat or a table, and how to add more |
 | [Pre-trial motions](pre-trial-motions.md) | Motion to dismiss, motion to compel, summary judgment, motions in limine |
-| [Trial Prep Pack](trial-prep-pack.md) | Chronology, deposition outline, element proof chart, privilege review *(pending)* |
+| [Trial Prep Pack](trial-prep-pack.md) | Chronology, deposition outline, element proof chart, privilege review |
+| [Case Opening & Correspondence Pack](case-opening-correspondence.md) | Case assessment memo, pre-suit demand letter, client status letter, opposing counsel letter |
 | [Legal Research Pack](legal-research-pack.md) | Adverse authority sweep and citation and quote audit |
 | [Quick actions](quick-actions.md) | One-click prompts on the Assistant home screen |
 | [Word add-in](word-addin.md) | Cochrane inside Microsoft Word |
@@ -47,6 +48,7 @@ steps), **Tips and limits**, and **Related** pages.
 | [Legal research](legal-research.md) | CourtListener case law, DingDuff statutes and rules, web search |
 | [Tabular review](tabular-review.md) | Ask the same questions of many documents and get a table of answers |
 | [Contract playbooks](playbooks.md) | Turn your negotiation guide into rules and review contracts against it |
+| [Contract Risk Review (CUAD)](contract-risk-review.md) | Risk-check any contract without a playbook: red flags, benchmarks, missing terms, negotiation priorities |
 | [Subagents](subagents.md) | How Cochrane splits a big task into parallel pieces |
 | [Redacting client details](stella-anonymize.md) | Replace client names and identifiers with placeholders before anything goes to the AI model |
 | [SEC EDGAR company lookup](edgar-lookup.md) | Legal name, state of incorporation, address and recent SEC filings for a company, for intake and conflict checks |

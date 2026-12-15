@@ -240,6 +240,8 @@ playbooksRouter.post("/", async (req, res) => {
           representedParty: body.representedParty,
           documentTypes: body.documentTypes,
           jurisdictions: body.jurisdictions,
+          // Optional starting rules, such as a preset playbook.
+          content: body.content,
         },
         undefined,
         body.workspace,

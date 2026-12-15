@@ -22,6 +22,7 @@ infrastructure, and development workflow, including optional local integrations.
 | [ExcelJS](https://github.com/exceljs/exceljs) | Building Excel workbook exports. |
 | [JSZip](https://github.com/Stuk/jszip) | Reading and writing ZIP-based document packages. |
 | [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | Parsing document XML. |
+| [OpenAgreements](https://github.com/open-agreements/open-agreements) | Preset contract-review playbooks adapted from its reviewer checklists by Steven Obiajulu, J.D. (non-compete, including the North Carolina overlay; employment offer letter; and CIIAA), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Sources, license, and changes are recorded in `scripts/preset-playbooks/openagreements/`. |
 | [Defuddle](https://github.com/kepano/defuddle) | Extracting the main content of web pages the assistant reads. |
 | [linkedom](https://github.com/WebReflection/linkedom) | Parsing web pages on the backend. |
 
@@ -68,6 +69,15 @@ infrastructure, and development workflow, including optional local integrations.
 | [Mailpit](https://github.com/axllent/mailpit) | Capturing email during local development. |
 | [Sentry JavaScript SDKs](https://github.com/getsentry/sentry-javascript) | Error reporting across the backend, web app, and Word add-in. |
 | [Undici](https://github.com/nodejs/undici) | Backend HTTP requests. |
+
+## Workflow content
+
+| Project | How Mike uses it |
+| --- | --- |
+| [claude-for-legal](https://github.com/anthropics/claude-for-legal) | The Pre-Trial Motions Pack, Trial Prep Pack and first-pass privilege review in `backend/workflows/` are adapted from its `litigation-legal` skills (Apache-2.0). |
+| [CaseMark skills](https://github.com/CaseMark/skills) | The case assessment memo and pre-suit demand letter workflows are adapted from its `case-intake-initial-fact-memo` and `demand-letter` skills (Apache-2.0). |
+| [LegalQuants lq-plugin-oss](https://github.com/LegalQuants/lq-plugin-oss) | The client status letter and opposing counsel letter workflows are adapted from its `client-update` and `correspondence` litigation skills (Apache-2.0). |
+| [claude-legal-skill](https://github.com/evolsb/claude-legal-skill) | The CUAD contract risk review workflow is adapted from its `contract-review` skill (MIT; notice in `backend/workflows/README.md`). |
 
 ## Development and testing
 

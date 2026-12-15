@@ -54,5 +54,7 @@ Cochrane ships with a catalog of **Add-ons**, including the firm's own
 - [Pre-trial motions](pre-trial-motions.md)
 - [Trial Prep Pack](trial-prep-pack.md)
 - [Legal Research Pack](legal-research-pack.md)
+- [Case Opening & Correspondence Pack](case-opening-correspondence.md)
+- [Contract Risk Review (CUAD)](contract-risk-review.md)
 - [Tabular review](tabular-review.md)
 - [Quick actions](quick-actions.md)

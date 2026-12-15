@@ -117,6 +117,46 @@ or Public. Mike then opens the new playbook on **Rules**. It starts with one
 ungrouped rule and no topics. A rule always
 needs a concept, so the first one carries placeholder text to replace.
 
+## Starting from a preset
+
+Open **Playbooks**, select **New playbook**, then **Start from a preset**. The
+dialog lists ready-made playbooks adapted from public reviewer checklists, each
+with its coverage, rule count, last-reviewed date, author, publisher, and
+license. Pick one (and, in an organization, Private or Public) and select
+**Create**. The new playbook is an independent copy with the preset's topics
+and rules, which you can edit like any other; later catalog updates never
+change it.
+
+The initial catalog comes from [OpenAgreements](https://openagreements.org)
+reviewer checklists (CC BY 4.0):
+
+- North Carolina Non-Compete Agreement Reviewer Checklist (47 rules, including
+  the Whittaker five-element test, the § 75-4 signed-writing rule, and strict
+  blue-pencil severance).
+- Non-Compete Agreement Reviewer Checklist, jurisdiction-neutral US baseline
+  with state notes (43 rules).
+- Employment Offer Letter Reviewer Checklist (34 rules).
+- CIIAA (confidential information and invention assignment) Reviewer
+  Checklist (30 rules).
+
+Each checklist item becomes one rule in a topic named after its checklist
+section. Required (MUST) items are required rules; recommended and optional
+items become standard positions; prohibited and avoid items become
+unacceptable positions. The North Carolina enforceability gates are
+agreement-scope rules. Each rule's guidance carries the checklist level, any
+jurisdiction notes, the cited authorities with their quotations and links, and
+a link back to the checklist item. Each preset's description carries the
+attribution, the license link, and a note of the changes made. The content is
+legal information to verify against the cited authorities, not legal advice.
+
+The vendored source files, their license and notice, and the upstream commit
+are in `scripts/preset-playbooks/openagreements/`. To update the catalog,
+replace those files and run `node scripts/build-preset-playbooks.mjs`, which
+regenerates `frontend/src/app/components/playbooks/presetPlaybooks.json`. The
+web app loads that file only when the preset dialog opens, and the create
+request sends the preset's rules, which the API validates with the same strict
+schema a review uses.
+
 ## Importing a playbook
 
 1. Open **Playbooks**, select **New playbook**, then **Import from file**.

@@ -1,8 +1,5 @@
 # Client intake and conflict checks
 
-> Waiting on review: this page describes the feature as built. It is not in
-> the deployed app until the change is merged and deployed.
-
 ## What it does
 
 Client intake takes a prospective client from first contact to a new matter,
