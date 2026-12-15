@@ -11,6 +11,7 @@ import {
   MessageSquare,
   MoreHorizontal,
   PenLine,
+  BookCheck,
   Pencil,
   Play,
   Plus,
@@ -33,8 +34,13 @@ import {
   type PlaybookView,
 } from "@/app/components/playbooks/PlaybookToolbar";
 import { NewPlaybookModal } from "@/app/components/playbooks/NewPlaybookModal";
+import { PresetPlaybookModal } from "@/app/components/playbooks/PresetPlaybookModal";
+import type { PresetPlaybook } from "@/app/components/playbooks/presetPlaybooks";
 import { PlaybookDetailsModal } from "@/app/components/playbooks/PlaybookDetailsModal";
-import type { PlaybookDetails } from "@/app/components/playbooks/PlaybookDetailsFields";
+import {
+  playbookDetailsOf,
+  type PlaybookDetails,
+} from "@/app/components/playbooks/PlaybookDetailsFields";
 import { PlaybookPageSkeleton } from "@/app/components/playbooks/PlaybookPageSkeleton";
 import {
   PlaybookNewRun,
@@ -203,6 +209,7 @@ function PlaybooksWorkspace() {
   const [accessOpen, setAccessOpen] = useState(false);
   const [accessTargetId, setAccessTargetId] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [presetOpen, setPresetOpen] = useState(false);
   const [detailsTargetId, setDetailsTargetId] = useState<string | null>(null);
   const [shares, setShares] = useState<PlaybookShare[]>([]);
   const [sharesError, setSharesError] = useState<string | null>(null);
@@ -619,8 +626,18 @@ function PlaybooksWorkspace() {
     setImportOpen(true);
   }
 
+  function createFromPreset(
+    preset: PresetPlaybook,
+    visibility: ContentVisibility,
+  ): Promise<boolean> {
+    return createFromDetails(
+      { ...playbookDetailsOf(preset.content), content: preset.content },
+      visibility,
+    );
+  }
+
   async function createFromDetails(
-    details: PlaybookDetails,
+    details: PlaybookDetails & { content?: PresetPlaybook["content"] },
     visibility: ContentVisibility,
   ): Promise<boolean> {
     setBusy("create");
@@ -632,6 +649,7 @@ function PlaybooksWorkspace() {
       );
       setPlaybooks((current) => [created, ...current]);
       setNewOpen(false);
+      setPresetOpen(false);
       openPlaybook(created.id);
       return true;
     } catch (err) {
@@ -1183,6 +1201,7 @@ function PlaybooksWorkspace() {
                           disabled={loading || !!busy}
                           onImport={() => openImport(null)}
                           onBlank={() => setNewOpen(true)}
+                          onPreset={() => setPresetOpen(true)}
                         />
                       ),
                     },
@@ -1376,6 +1395,14 @@ function PlaybooksWorkspace() {
         }
         onClose={() => setNewOpen(false)}
         onCreate={createFromDetails}
+      />
+      <PresetPlaybookModal
+        open={presetOpen}
+        organizationName={
+          isOrganization ? (activeOrganization?.name ?? "") : null
+        }
+        onClose={() => setPresetOpen(false)}
+        onCreate={createFromPreset}
       />
       {detailsPlaybook && (
         <PlaybookDetailsModal
@@ -1642,10 +1669,12 @@ function NewPlaybookMenu({
   disabled,
   onImport,
   onBlank,
+  onPreset,
 }: {
   disabled: boolean;
   onImport: () => void;
   onBlank: () => void;
+  onPreset: () => void;
 }) {
   return (
     <Dropdown>
@@ -1667,6 +1696,10 @@ function NewPlaybookMenu({
         <DropdownItem onSelect={onBlank}>
           <PenLine className="h-4 w-4" />
           Start from scratch
+        </DropdownItem>
+        <DropdownItem onSelect={onPreset}>
+          <BookCheck className="h-4 w-4" />
+          Start from a preset
         </DropdownItem>
       </DropdownContent>
     </Dropdown>
