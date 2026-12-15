@@ -316,6 +316,39 @@ export function toConnectorSummary(
 /** How guard errors name the URL when the caller does not say. */
 const DEFAULT_GUARD_LABEL = "MCP server URL";
 
+/**
+ * Origins of MCP servers the operator runs on the deployment's own private
+ * network, such as a sidecar container (`http://courtlistener-mcp:3010`),
+ * listed comma-separated in MCP_TRUSTED_INTERNAL_ORIGINS. Only an exact
+ * origin match is trusted, and only for MCP connector traffic: guarded
+ * callers that pass their own label (web pages, model endpoints,
+ * CourtListener's API) never reach these hosts. Read on every call so a
+ * restart is the only thing needed after changing it.
+ */
+function trustedInternalMcpOrigins(): Set<string> {
+    const origins = new Set<string>();
+    for (const entry of (process.env.MCP_TRUSTED_INTERNAL_ORIGINS ?? "").split(",")) {
+        const trimmed = entry.trim();
+        if (!trimmed) continue;
+        try {
+            const url = new URL(trimmed);
+            if (url.protocol === "http:" || url.protocol === "https:") {
+                origins.add(url.origin);
+            }
+        } catch {
+            // An unparseable entry trusts nothing.
+        }
+    }
+    return origins;
+}
+
+function isTrustedInternalMcpUrl(url: URL, label: string): boolean {
+    return (
+        label === DEFAULT_GUARD_LABEL &&
+        trustedInternalMcpOrigins().has(url.origin)
+    );
+}
+
 export async function validateRemoteMcpUrl(
     rawUrl: string,
     label: string = DEFAULT_GUARD_LABEL,
@@ -329,7 +362,8 @@ export async function validateRemoteMcpUrl(
     }
     const allowed =
         url.protocol === "https:" ||
-        (options.allowHttp === true && url.protocol === "http:");
+        (options.allowHttp === true && url.protocol === "http:") ||
+        isTrustedInternalMcpUrl(url, label);
     if (!allowed) {
         throw new Error(
             `${label} must use ${options.allowHttp ? "HTTP or HTTPS" : "HTTPS"}.`,
@@ -338,6 +372,8 @@ export async function validateRemoteMcpUrl(
     url.username = "";
     url.password = "";
     url.hash = "";
+
+    if (isTrustedInternalMcpUrl(url, label)) return url.toString();
 
     const hostname = canonicalHostname(url);
     if (isBlockedHostname(hostname)) {
@@ -462,6 +498,17 @@ const guardedAgent = new Agent({
     },
 });
 
+// Connects to an operator-trusted internal MCP origin, which the guarded
+// agent's private-address check would refuse. Only ever chosen through
+// dispatcherFor after an exact origin match.
+const trustedInternalAgent = new Agent();
+
+function dispatcherFor(url: string, label: string): Agent {
+    return isTrustedInternalMcpUrl(new URL(url), label)
+        ? trustedInternalAgent
+        : guardedAgent;
+}
+
 // The single guarded egress helper for every outbound MCP request (connector
 // transport, OAuth discovery/registration/refresh). It rejects non-HTTPS,
 // credentialed, metadata-host and private-IP-literal URLs up front, pins the
@@ -555,7 +602,7 @@ async function guardedFetchUnlabelled(
     let response = (await undiciFetch(url, {
         ...requestInit,
         redirect: "manual",
-        dispatcher: guardedAgent,
+        dispatcher: dispatcherFor(url, label),
     } as Parameters<typeof undiciFetch>[1])) as unknown as Response;
 
     const method = (
@@ -607,7 +654,7 @@ async function guardedFetchUnlabelled(
             method,
             headers: Object.fromEntries(headers.entries()),
             redirect: "manual",
-            dispatcher: guardedAgent,
+            dispatcher: dispatcherFor(validated, label),
         } as Parameters<typeof undiciFetch>[1])) as unknown as Response;
     }
     return response;
