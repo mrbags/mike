@@ -370,7 +370,53 @@ workflows:
           });
           expect(workflow.prompt_md).toContain("Draft only — not a filing");
           expect(workflow.prompt_md).toContain("[VERIFY");
+          expect(workflow.prompt_md).toContain("/adverse-authority-sweep");
+          expect(workflow.prompt_md).toContain("/citation-quote-audit");
         }
+      } finally {
+        await removePreparedWorkflowCatalog(prepared);
+      }
+    });
+  });
+
+  it("parses the legal research pack bundled with the backend", async () => {
+    await withTemporaryRoot(async (root) => {
+      vi.unstubAllEnvs();
+      delete process.env.MIKE_LOCAL_WORKFLOWS_DIR;
+      const prepared = await prepareWorkflowCatalog({
+        temporaryRoot: root,
+        fetchImpl: githubFetch(await archive()),
+      });
+      try {
+        const document = validateWorkflowCatalogDocument(
+          JSON.parse(await readFile(prepared.catalogPath, "utf8")) as unknown,
+        );
+        const research = document.workflows.filter(
+          (workflow) => workflow.pack_key === "assistant:legal-research",
+        );
+        expect(
+          research.map((workflow) => workflow.workflow_key).sort(),
+        ).toEqual(["adverse-authority-sweep", "citation-quote-audit"]);
+        for (const workflow of research) {
+          expect(workflow).toMatchObject({
+            distribution: "addon",
+            type: "assistant",
+            practice: "Litigation",
+            pack_title: "Legal Research Pack",
+            jurisdictions: ["United States (Federal)", "North Carolina"],
+          });
+          expect(workflow.prompt_md).toContain("Research current through");
+          expect(workflow.prompt_md).toContain("not legal advice");
+        }
+        const byKey = new Map(
+          research.map((workflow) => [workflow.workflow_key, workflow]),
+        );
+        expect(byKey.get("adverse-authority-sweep")?.prompt_md).toContain(
+          "Possible disclosure under Rule 3.3(a)(2)",
+        );
+        const audit = byKey.get("citation-quote-audit")?.prompt_md ?? "";
+        expect(audit).toContain("courtlistener_check_quote");
+        expect(audit).toContain("never retry with a shorter piece");
       } finally {
         await removePreparedWorkflowCatalog(prepared);
       }

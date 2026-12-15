@@ -117,6 +117,7 @@ import {
   upsertCourtlistenerCases,
   type CourtlistenerTurnState,
 } from "./courtlistenerTurnState";
+import { auditCaseQuote } from "../quoteAudit";
 import type { Db } from "../../../../lib/supabase";
 import { renderTableCells } from "./tableCells";
 import { log } from "../../../../lib/log";
@@ -1752,6 +1753,75 @@ export async function runToolCalls(
           opinion_count: opinions.length,
           returned_opinion_count: selectedOpinions.length,
           opinions: selectedOpinions,
+        }),
+      });
+    } else if (tc.function.name === COURTLISTENER_TOOL_NAMES.checkQuote) {
+      // Audits a quotation from a draft against the cached opinion text. It
+      // reads only this turn's cache, so it makes no CourtListener request
+      // and streams no event of its own.
+      const clusterId =
+        typeof args.clusterId === "number" && Number.isFinite(args.clusterId)
+          ? Math.floor(args.clusterId)
+          : null;
+      const quote = typeof args.quote === "string" ? args.quote : "";
+      const record =
+        clusterId === null ? undefined : courtState.casesByClusterId.get(clusterId);
+      if (!record) {
+        toolResults.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: JSON.stringify(cachedCaseNotFetchedResult(clusterId)),
+        });
+        continue;
+      }
+      if (!quote.trim()) {
+        toolResults.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: JSON.stringify({
+            ok: false,
+            cluster_id: record.clusterId,
+            error: "quote is required.",
+          }),
+        });
+        continue;
+      }
+      const opinionId =
+        typeof args.opinionId === "number" && Number.isFinite(args.opinionId)
+          ? Math.floor(args.opinionId)
+          : null;
+      const opinions = cachedCaseOpinionTexts(record);
+      const selected =
+        opinionId === null
+          ? opinions
+          : opinions.filter((opinion) => opinion.opinion_id === opinionId);
+      if (opinionId !== null && !selected.length) {
+        toolResults.push({
+          role: "tool",
+          tool_call_id: tc.id,
+          content: JSON.stringify({
+            ok: false,
+            cluster_id: record.clusterId,
+            opinions: (record.opinions ?? [])
+              .map(courtlistenerOpinionMetadata)
+              .filter(
+                (opinion): opinion is NonNullable<typeof opinion> => !!opinion,
+              ),
+            error:
+              "No opinion with that opinionId was found for this fetched case. Omit opinionId to check every opinion.",
+          }),
+        });
+        continue;
+      }
+      toolResults.push({
+        role: "tool",
+        tool_call_id: tc.id,
+        content: JSON.stringify({
+          ok: true,
+          cluster_id: record.clusterId,
+          case_name: record.caseName,
+          citation: record.citations[0] ?? null,
+          ...auditCaseQuote(selected, quote),
         }),
       });
     } else if (tc.function.name === COURTLISTENER_TOOL_NAMES.verifyCitations) {

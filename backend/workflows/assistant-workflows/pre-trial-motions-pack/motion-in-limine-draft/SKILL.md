@@ -3,7 +3,7 @@ name: "motion-in-limine-draft"
 description: "Drafts motions in limine to exclude or admit evidence before trial under the Federal Rules of Evidence: reviews the other side's exhibit, witness and expert disclosures, recommends a short list of specific motions on relevance, Rule 403, character, hearsay, expert and late-disclosure grounds, and drafts each with precise relief and a proposed order. Use when the user asks to draft motions in limine, prepare evidentiary objections for trial, or challenge an expert before trial. Every authority is tagged and marked for verification, and the output is a draft for attorney review, not a filing."
 license: "Apache-2.0"
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: "Native Thought Legal"
   language: "English"
   mike-display-name: "Motion in Limine Draft"
@@ -111,6 +111,8 @@ Deliver two things, in this order.
 If the user tells you they are not a lawyer, keep drafting, but tell them before anything else that filing a motion has legal consequences and that they should have an attorney review the draft. Give them a one-page summary of the open markers and weak points to take to that attorney.
 
 Finish by asking whether to run a full cite-check pass: list every citation in the draft, report the count, check each one against its source where you can, and report how many were confirmed, how many could not be checked, and how many look miscited or do not support the proposition they are cited for. "Could not check" is never "confirmed."
+
+Then offer the two research checks from the Legal Research Pack, if it has been imported: an adverse authority sweep (`/adverse-authority-sweep`) on the motion's main propositions, so the cases against us, including any directly adverse controlling authority that may have to be disclosed under Rule of Professional Conduct 3.3(a)(2), are found before filing; and a citation and quote audit (`/citation-quote-audit`) that checks every quoted passage word for word against the opinion.
 
 ## What this workflow does not do
 

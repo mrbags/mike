@@ -9,6 +9,7 @@ separately:
 | --- | --- |
 | **CourtListener** | US case law: finding opinions, fetching cases, and checking that the citations in an answer are real. Cited cases open in a panel. |
 | **DingDuff** | Federal and state statutes, regulations, court rules (including North Carolina's), rules of evidence, PACER federal dockets, and a citator for checking whether a case is still good law. |
+| **Descrybe Legal Engine** | US case law by concept, citing cases, a case status screen, and quote checks. A paid service: each attorney signs in with their own Descrybe account. |
 | **Web search** | General web search and reading web pages. |
 
 ## How to use it
@@ -25,6 +26,13 @@ separately:
 1. Open **Settings → Connectors → Discover** and choose **DingDuff**.
 2. Click **Add** and sign in with your own DingDuff account (sign up at
    dingduff.com).
+3. Keep its switch on under **Installed**.
+
+**Turn on Descrybe Legal Engine**
+
+1. Open **Settings → Connectors → Discover** and choose **Descrybe Legal
+   Engine**.
+2. Click **Add** and sign in with your own Descrybe account (descrybe.com).
 3. Keep its switch on under **Installed**.
 
 **Turn on web search**
@@ -54,9 +62,14 @@ separately:
   firm's workspace, add the connector there too.
 - Always verify. A citation Cochrane found is a lead, not an authority, until
   you have read it.
+- To find the cases against a position, or to check every quote in a draft,
+  use the [Legal Research Pack](legal-research-pack.md).
+- Descrybe Legal Engine is an outside paid service. Like DingDuff, your
+  searches go to it, so leave client names and confidential facts out.
 
 ## Related
 
 - [Connectors](connectors.md)
 - [Assistant chat](assistant-chat.md)
 - [Pre-trial motions](pre-trial-motions.md)
+- [Legal Research Pack](legal-research-pack.md)

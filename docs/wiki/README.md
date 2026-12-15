@@ -37,6 +37,7 @@ steps), **Tips and limits**, and **Related** pages.
 | [Pre-trial motions](pre-trial-motions.md) | Motion to dismiss, motion to compel, summary judgment, motions in limine |
 | [Trial Prep Pack](trial-prep-pack.md) | Chronology, deposition outline, element proof chart, privilege review |
 | [Case Opening & Correspondence Pack](case-opening-correspondence.md) | Case assessment memo, pre-suit demand letter, client status letter, opposing counsel letter |
+| [Legal Research Pack](legal-research-pack.md) | Adverse authority sweep and citation and quote audit |
 | [Quick actions](quick-actions.md) | One-click prompts on the Assistant home screen |
 | [Word add-in](word-addin.md) | Cochrane inside Microsoft Word |
 

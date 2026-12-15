@@ -1,0 +1,76 @@
+# Legal Research Pack
+
+## What it does
+
+The **Legal Research Pack** has two workflows for checking a position before
+it goes to a court or a client.
+
+| Workflow | Command | What it does |
+| --- | --- | --- |
+| Adverse Authority Sweep | `/adverse-authority-sweep` | Searches on purpose for the cases against a proposition, sorts what it finds into supporting, limiting, distinguishing and adverse authority with each case's weight in your forum, and lists any directly adverse controlling authority you may have to disclose under Rule of Professional Conduct 3.3(a)(2) |
+| Citation and Quote Audit | `/citation-quote-audit` | Checks every case citation and quoted passage in a draft (yours or the other side's) against the opinion, word for word, says whether the words come from the majority, a concurrence or a dissent, and separately checks whether each case supports the sentence it is cited for |
+
+Both workflows use whichever research sources are switched on in your
+workspace, say which ones they used, and keep anything they could not check
+visibly marked as unchecked.
+
+## How to use it
+
+1. Turn on the research sources you have under **Settings → Connectors**:
+   CourtListener, DingDuff, and Descrybe Legal Engine. See
+   [Legal research](legal-research.md). The more sources are on, the more
+   thorough the sweep can be.
+2. Go to **Workflows → Add-ons**, open the **Legal Research Pack**, and
+   **Import** both workflows.
+3. In a project or Assistant chat, type the command.
+   - For a sweep, give the proposition, the court, and our side, for example
+     "`/adverse-authority-sweep` A landlord's breach of the implied warranty of
+     habitability is a defense to summary ejectment for nonpayment. Wake
+     County District Court, we represent the tenant."
+   - For an audit, attach or name the draft, for example
+     "`/citation-quote-audit` the opposition brief in this matter."
+4. Read the report. In a sweep, start with **Possible disclosure under Rule
+   3.3(a)(2)** and **Adverse authority**. In an audit, start with
+   **High-priority issues** and the count of unchecked quotes.
+
+The motion workflows in the [Pre-Trial Motions Pack](pre-trial-motions.md)
+offer both checks when a draft is finished.
+
+## How quotes are checked
+
+Cochrane fetches the case from CourtListener and compares the quote as the
+draft has it, without shortening or correcting it. Each quote gets one result:
+
+| Result | Meaning |
+| --- | --- |
+| Exact | The words are in the opinion. Only spacing and curly-versus-straight quotation marks may differ. |
+| Exact with omissions or alterations | Every quoted piece is in the opinion, in order, but the draft uses an ellipsis or brackets. Read what was left out or changed. |
+| Wording differs | The passage is there with different words, capitals or punctuation. The report shows the court's words. |
+| Not found | The words are not in the opinion text Cochrane could read. |
+| Unchecked | Cochrane could not read the opinion text. This is never treated as verified. |
+
+Words found only in a dissent or concurrence are flagged. Some older cases are
+held on CourtListener as one combined text that can include separate opinions,
+and the report says so when that happens.
+
+## Tips and limits
+
+- This is research support, not legal advice. Read every case before relying
+  on it.
+- The sweep can only search with the sources that are on. CourtListener in
+  Cochrane confirms and reads cases but does not search by topic, so for a
+  full sweep turn on Descrybe Legal Engine or DingDuff, or run the listed
+  searches in Westlaw or Lexis yourself. The report says when the search was
+  thin.
+- A citator screen (DingDuff or Descrybe) is a screen, not a full citator
+  review.
+- Whether a case must be disclosed under Rule 3.3 is your judgment. The sweep
+  only makes sure it is not missed.
+- Searches and quotes go to the outside services you have switched on. Leave
+  client names and confidential facts out of research questions.
+
+## Related
+
+- [Legal research](legal-research.md)
+- [Pre-trial motions](pre-trial-motions.md)
+- [Workflows](workflows.md)

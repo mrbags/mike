@@ -39,7 +39,9 @@ notes for the reviewing attorney.
 - Quotes come only from the documents you supply. If a fact is not in the
   record, it is marked rather than invented.
 - Use [Legal research](legal-research.md) to check every authority before
-  filing. Each draft offers a cite-check pass.
+  filing. Each draft offers a cite-check pass, and, if you have imported the
+  [Legal Research Pack](legal-research-pack.md), an adverse authority sweep
+  and a word-for-word quote audit.
 - Calendar the response and hearing dates with
   [Deadline calendaring](deadline-calendaring.md).
 
@@ -48,3 +50,4 @@ notes for the reviewing attorney.
 - [Workflows](workflows.md)
 - [Trial Prep Pack](trial-prep-pack.md)
 - [Legal research](legal-research.md)
+- [Legal Research Pack](legal-research-pack.md)
