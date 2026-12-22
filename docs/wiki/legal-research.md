@@ -10,6 +10,7 @@ separately:
 | **CourtListener** | US case law: finding opinions, fetching cases, and checking that the citations in an answer are real. Cited cases open in a panel. |
 | **DingDuff** | Federal and state statutes, regulations, court rules (including North Carolina's), rules of evidence, PACER federal dockets, and a citator for checking whether a case is still good law. |
 | **Descrybe Legal Engine** | US case law by concept, citing cases, a case status screen, and quote checks. A paid service: each attorney signs in with their own Descrybe account. |
+| **CourtListener dockets & judges** (optional) | Federal dockets from RECAP: docket entries, parties and attorneys of record, judge profiles, and appellate oral arguments. Available only if the firm's administrator has turned it on. |
 | **Web search** | General web search and reading web pages. |
 
 ## How to use it
@@ -34,6 +35,17 @@ separately:
    Engine**.
 2. Click **Add** and sign in with your own Descrybe account (descrybe.com).
 3. Keep its switch on under **Installed**.
+
+**Turn on CourtListener dockets & judges**
+
+1. Ask the firm's Cochrane administrator whether it is enabled. It runs
+   alongside Cochrane and has to be switched on at the server.
+2. Open **Settings → Connectors** and click **+ Custom**.
+3. Enter the address your administrator gives you (normally
+   `http://courtlistener-mcp:3010/mcp`), choose no authentication, and save.
+4. In a chat, ask for example "Search federal dockets for cases where Acme
+   Corp. was a party and list their counsel" or "Give me Judge Smith's
+   background and prior positions."
 
 **Turn on web search**
 
@@ -62,6 +74,10 @@ separately:
   firm's workspace, add the connector there too.
 - Always verify. A citation Cochrane found is a lead, not an authority, until
   you have read it.
+- The dockets & judges source covers federal courts only, and only filings
+  someone has already bought from PACER. North Carolina state dockets are not
+  included. It uses one firm-wide CourtListener token, so heavy use by one
+  person can slow it for everyone.
 - To find the cases against a position, or to check every quote in a draft,
   use the [Legal Research Pack](legal-research-pack.md).
 - Descrybe Legal Engine is an outside paid service. Like DingDuff, your

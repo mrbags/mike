@@ -45,9 +45,9 @@ steps), **Tips and limits**, and **Related** pages.
 
 | Page | What it covers |
 | --- | --- |
-| [Legal research](legal-research.md) | CourtListener case law, DingDuff statutes and rules, web search |
+| [Legal research](legal-research.md) | CourtListener case law, DingDuff statutes and rules, Descrybe, federal dockets and judges, web search |
 | [Tabular review](tabular-review.md) | Ask the same questions of many documents and get a table of answers |
-| [Contract playbooks](playbooks.md) | Turn your negotiation guide into rules and review contracts against it |
+| [Contract playbooks](playbooks.md) | Turn your negotiation guide into rules, or start from a preset such as the NC non-compete checklist, and review contracts against it |
 | [Contract Risk Review (CUAD)](contract-risk-review.md) | Risk-check any contract without a playbook: red flags, benchmarks, missing terms, negotiation priorities |
 | [Subagents](subagents.md) | How Cochrane splits a big task into parallel pieces |
 | [Redacting client details](stella-anonymize.md) | Replace client names and identifiers with placeholders before anything goes to the AI model |

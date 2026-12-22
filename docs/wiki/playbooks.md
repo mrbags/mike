@@ -20,6 +20,18 @@ and report what passes, what needs attention and what is missing.
    clauses. Fix anything the import got wrong; changes save automatically.
 4. Add supporting documents on **References** if useful.
 
+**Start from a preset**
+
+1. Click **Playbooks**, then **New playbook**, then **Start from a preset**.
+2. Pick a ready-made playbook. The list includes a **North Carolina
+   Non-Compete** checklist (47 rules), a US non-compete baseline with state
+   notes, an **Employment Offer Letter** checklist, and a **CIIAA**
+   (confidentiality and invention assignment) checklist.
+3. In a firm workspace, choose **Private** or **Public**, then click
+   **Create**.
+4. Review and edit the rules like any other playbook. Your copy is yours:
+   later updates to the presets never change it.
+
 **Review a contract**
 
 1. Open the playbook and click **Run playbook** (or **New run** on **Runs**).
@@ -42,6 +54,9 @@ add the contract and ask for redlines or a negotiation memo.
   details** so the review takes the right side.
 - Share a playbook from the people button in its header. Viewers can run
   reviews; editors can change rules.
+- Preset rules carry the cited statutes and cases with links. They are legal
+  information adapted from OpenAgreements reviewer checklists (CC BY 4.0),
+  not legal advice, so check the cited authority before relying on a rule.
 - Reviews keep a snapshot of the rules they ran with, so later edits do not
   change past results.
 
