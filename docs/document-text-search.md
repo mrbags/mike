@@ -10,8 +10,8 @@ activation reuses that version's text. Renames and PDF-rendition updates do not 
 The worker uses the existing PDF, accepted-view DOCX, spreadsheet, and presentation
 readers. Legacy DOC/PPT use LibreOffice. Text is complete, with existing page,
 slide, and spreadsheet markers. PostgreSQL cannot store NUL, so those characters
-are removed. Scanned pages are reported as incomplete OCR coverage; this feature
-does not add OCR. Extraction failures are distinct from successful empty text.
+are removed. Scanned pages are reported as incomplete OCR coverage, unless the
+deployment runs [Doctor](doctor.md), which recognises them first. Extraction failures are distinct from successful empty text.
 
 Each source mutation changes `document_versions.text_revision`. Publication locks
 and compares that revision, so late jobs cannot overwrite an edit, repopulate a

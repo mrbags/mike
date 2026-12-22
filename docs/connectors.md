@@ -51,6 +51,7 @@ organization can supply a CourtListener token for its members; see
 Most hosted MCP servers support OAuth Dynamic Client Registration (DCR). A
 user clicks **Add** in Discover and completes the provider's consent screen;
 the Mike deployment does not need provider-specific credentials. Airtable,
+CourtListener Dockets (see [CourtListener](courtlistener.md)),
 Descrybe Legal Engine, DingDuff, Lawve, Legal Data Hunter, Linear, and Notion
 use this pathway. DingDuff and Descrybe Legal Engine are third-party US
 legal-research services with their own terms; see

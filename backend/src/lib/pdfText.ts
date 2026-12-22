@@ -229,7 +229,7 @@ type PdfLoadingTask = {
   destroy?: () => Promise<void>;
 };
 
-type PdfPageText = {
+export type PdfPageText = {
   /** The page's section of extractPdfText output, "[Page N]" marker included. */
   text: string;
   /** No text layer and no form field values: nothing the model could read. */
@@ -338,20 +338,28 @@ async function readPdfPages(buf: ArrayBuffer): Promise<PdfReadResult> {
   }
 }
 
-/** Strict extraction for persisted search: unreadable is not a successful blank. */
-export async function extractPdfTextForIndex(buf: ArrayBuffer): Promise<{ text: string; textlessPageCount: number }> {
+/** Every page's text on its own; throws when the PDF cannot be read. */
+export async function extractPdfPages(buf: ArrayBuffer): Promise<PdfPageText[]> {
   const read = await readPdfPages(buf);
   if (!read.pages) {
     throw new AppError("extraction.pdf_parse_failed", "document_text_pdf_unreadable", {
       cause: read.cause,
     });
   }
-  const { pages } = read;
+  return read.pages;
+}
+
+export function indexTextOf(pages: PdfPageText[]): { text: string; textlessPageCount: number } {
   const textlessPageCount = pages.filter((page) => page.empty).length;
   return {
     text: textlessPageCount === pages.length ? "" : pages.map((page) => page.text).join("\n\n"),
     textlessPageCount,
   };
+}
+
+/** Strict extraction for persisted search: unreadable is not a successful blank. */
+export async function extractPdfTextForIndex(buf: ArrayBuffer): Promise<{ text: string; textlessPageCount: number }> {
+  return indexTextOf(await extractPdfPages(buf));
 }
 
 export async function extractPdfText(buf: ArrayBuffer): Promise<string> {

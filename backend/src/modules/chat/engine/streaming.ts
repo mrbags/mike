@@ -29,6 +29,7 @@ import { buildUserMcpTools } from "../../../lib/mcpConnectors";
 import { buildGoogleDriveTools } from "../../../lib/integrations/googleDrive";
 import { COURTLISTENER_TOOLS } from "./tools/courtlistenerTools";
 import { edgarTools } from "./tools/edgarTools";
+import { LIST_CASE_CITATIONS_TOOL, filingCheckTools } from "./tools/filingCheckTools";
 import { createProviderWebSearchTracker } from "./tools/providerWebSearch";
 import {
   MIKE_WEB_SEARCH_SYSTEM_PROMPT,
@@ -465,7 +466,9 @@ export async function runLLMStream(params: {
       ? unsafeWrite(sanitizeAssistantSseChunk(chunk), opts)
       : unsafeWrite(sanitizeAssistantSseChunk(chunk));
   const isSubagent = subagentRun !== undefined;
-  const researchTools = includeResearchTools ? COURTLISTENER_TOOLS : [];
+  const researchTools = includeResearchTools
+    ? [...COURTLISTENER_TOOLS, LIST_CASE_CITATIONS_TOOL]
+    : [];
   // The person's own connections for the workspace this conversation is in.
   const connectorTools =
     subagentRun?.connectorTools ??
@@ -497,6 +500,7 @@ export async function runLLMStream(params: {
     ...researchTools,
     // SEC company lookup: its own switch (EDGAR_USER_AGENT), not CourtListener's.
     ...edgarTools(),
+    ...filingCheckTools(),
     ...WORKFLOW_TOOLS,
     ...PLAYBOOK_TOOLS,
     ...webTools,

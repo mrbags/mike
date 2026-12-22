@@ -67,6 +67,8 @@ const DOCUMENT_TOOL_NAMES: ReadonlySet<string> = new Set([
     "edit_document",
     "replicate_document",
     "run_playbook",
+    "list_case_citations",
+    "check_pdf_redactions",
 ]);
 export const REMOVED_RESULT = "[earlier result removed: document no longer available]";
 

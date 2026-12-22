@@ -5,7 +5,7 @@
 import { validateDocxPackage } from "../docxpackagevalidation";
 import { extractDocxBodyText } from "../docxTrackedChanges";
 import { extractPresentationText } from "../officeText";
-import { extractLegacyOfficeText, extractPdfTextForModel } from "../pdfText";
+import { extractLegacyOfficeText, extractPdfPages, extractPdfTextForModel } from "../pdfText";
 import { spreadsheetToLLMText } from "../spreadsheet";
 import { extractDocumentMarkdown } from "./documentMarkdown";
 import { extractDocumentText } from "./documentText";
@@ -20,6 +20,11 @@ export const EXTRACTION_OPS = {
   /** Search index text (document.extract_text). */
   documentText: (bytes: ArrayBuffer, fileType: string) =>
     extractDocumentText(bytes, fileType),
+  /** A PDF's pages one by one, so OCR can fill in the scanned ones. */
+  pdfPages: async (bytes: ArrayBuffer) => {
+    const pages = await extractPdfPages(bytes);
+    return { text: pages.map((page) => page.text).join("\n\n"), pages };
+  },
   /** Tabular review source markdown. */
   documentMarkdown: (bytes: ArrayBuffer, fileType: string) =>
     extractDocumentMarkdown(bytes, fileType),

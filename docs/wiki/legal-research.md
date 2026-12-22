@@ -2,15 +2,16 @@
 
 ## What it does
 
-Cochrane can research the law through three sources, each switched on
+Cochrane can research the law through several sources, each switched on
 separately:
 
 | Source | Covers |
 | --- | --- |
 | **CourtListener** | US case law: finding opinions, fetching cases, and checking that the citations in an answer are real. Cited cases open in a panel. |
+| **CourtListener Dockets** | Federal filings from PACER, judges, oral arguments, what cites a case, and alerts, from Free Law Project's own service. Each attorney signs in with their own CourtListener account. |
 | **DingDuff** | Federal and state statutes, regulations, court rules (including North Carolina's), rules of evidence, PACER federal dockets, and a citator for checking whether a case is still good law. |
 | **Descrybe Legal Engine** | US case law by concept, citing cases, a case status screen, and quote checks. A paid service: each attorney signs in with their own Descrybe account. |
-| **CourtListener dockets & judges** (optional) | Federal dockets from RECAP: docket entries, parties and attorneys of record, judge profiles, and appellate oral arguments. Available only if the firm's administrator has turned it on. |
+| **CourtListener dockets & judges** (optional) | Federal dockets from RECAP: docket entries, parties and attorneys of record, judge profiles, and appellate oral arguments. The same kind of data as CourtListener Dockets, run on the firm's own server with one shared token. Available only if the firm's administrator has turned it on. Use one or the other, not both. |
 | **Web search** | General web search and reading web pages. |
 
 ## How to use it
@@ -21,6 +22,14 @@ separately:
 2. Save your CourtListener API token (free from courtlistener.com), unless
    the firm's organization already supplies one.
 3. Keep its switch on under **Installed**.
+
+**Turn on CourtListener Dockets**
+
+1. Open **Settings → Connectors → Discover** and choose **CourtListener
+   Dockets**.
+2. Click **Add** and sign in with your own CourtListener account.
+3. Keep its switch on under **Installed**. Keep the first CourtListener
+   connector on as well: it is the one that checks quotes.
 
 **Turn on DingDuff**
 

@@ -36,6 +36,10 @@ visibly marked as unchecked.
 The motion workflows in the [Pre-Trial Motions Pack](pre-trial-motions.md)
 offer both checks when a draft is finished.
 
+For a document, Cochrane first lists every full case citation in it by pattern,
+so the audit covers all of them. The draft itself stays on Cochrane's server
+for that step.
+
 ## How quotes are checked
 
 Cochrane fetches the case from CourtListener and compares the quote as the

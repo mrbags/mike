@@ -244,6 +244,7 @@ function ConnectorBrandIcon({ name }: { name: string }) {
   if (name === "Legal Data Hunter") {
     return <Scale className="h-5 w-5 text-foreground" aria-hidden="true" />;
   }
+  if (name === "CourtListener Dockets") return <CourtListenerIcon />;
   if (name === "DingDuff") {
     return <Gavel className="h-5 w-5 text-foreground" aria-hidden="true" />;
   }

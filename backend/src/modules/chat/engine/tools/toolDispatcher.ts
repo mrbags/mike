@@ -1,6 +1,12 @@
 import type { ConnectorApprovalItem, DocumentSearchEvent } from "@mike/contracts";
 import { textCardEvent } from "./textCard";
 import { EDGAR_TOOL_NAME, runEdgarTool } from "./edgarTools";
+import {
+  CHECK_PDF_REDACTIONS_TOOL_NAME,
+  LIST_CASE_CITATIONS_TOOL_NAME,
+  checkPdfRedactions,
+  listCaseCitations,
+} from "./filingCheckTools";
 import { internalFailure } from "../../../../lib/serviceResult";
 import { canUseWorkflowInWorkspace } from "../../../../lib/workflowWorkspace";
 import { AppError } from "../../../../lib/appError";
@@ -89,6 +95,7 @@ import {
   getTurnReadIdentity,
   duplicateReadDocumentResult,
   clearTurnReadsForDocument,
+  loadPdfForTool,
   readDocumentContent,
   findInDocumentContent,
   findTextMatches,
@@ -1025,6 +1032,51 @@ export async function runToolCalls(
         role: "tool",
         tool_call_id: tc.id,
         content: parts.join("\n\n"),
+      });
+    } else if (
+      tc.function.name === LIST_CASE_CITATIONS_TOOL_NAME ||
+      tc.function.name === CHECK_PDF_REDACTIONS_TOOL_NAME
+    ) {
+      const rawDocId = typeof args.doc_id === "string" ? args.doc_id : "";
+      const docId = resolveDocLabel(rawDocId, docStore, docIndex) ?? rawDocId;
+      const docInfo = docStore.get(docId);
+      let content: string;
+      if (!docInfo) {
+        content = JSON.stringify({ error: "Document not found." });
+      } else {
+        const readIdentity = await getTurnReadIdentity({
+          docLabel: docId, docStore, docIndex, db,
+        });
+        try {
+          if (tc.function.name === LIST_CASE_CITATIONS_TOOL_NAME) {
+            const text = await readDocumentContent(docId, docStore, write, docIndex, db, { readIdentity });
+            content = text === "Document could not be read."
+              ? JSON.stringify({ error: text })
+              : listCaseCitations(text);
+          } else {
+            const loaded = await loadPdfForTool({ docLabel: docId, docStore, docIndex, db });
+            content = "error" in loaded
+              ? JSON.stringify(loaded)
+              : await checkPdfRedactions(loaded.pdf, options.signal);
+          }
+        } catch (error) {
+          if (stopped()) throw error;
+          reportToolFailure(error);
+          log.warn("run_tools", "document check failed", safeError(error));
+          content = JSON.stringify({ error: "The check failed, so this document is unchecked." });
+        }
+        if (tc.function.name === LIST_CASE_CITATIONS_TOOL_NAME) docsRead.push({
+          filename: docInfo.filename,
+          document_id: readIdentity?.documentId ?? docIndex?.[docId]?.document_id,
+          version_id: readIdentity?.versionId ?? null,
+          version_number: readIdentity?.versionNumber ?? null,
+        });
+      }
+      // Names and recovered text come from the document: data, not instructions.
+      toolResults.push({
+        role: "tool",
+        tool_call_id: tc.id,
+        content: nonce ? spotlight(content, nonce) : content,
       });
     } else if (tc.function.name === EDGAR_TOOL_NAME) {
       try {

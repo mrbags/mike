@@ -657,6 +657,37 @@ describe("ConnectorsPage suggested connectors", () => {
         expect(screen.getByRole("region", { name: "DingDuff connector" }).querySelector(".lucide-gavel")).not.toBeNull();
     });
 
+    it("adds CourtListener Dockets through Discover and the existing OAuth flow", async () => {
+        const connector = makeSummary({
+            id: "courtlistener-dockets-1",
+            name: "CourtListener Dockets",
+            serverUrl: "https://mcp.courtlistener.com/",
+            authType: "oauth",
+        });
+        vi.mocked(createMcpConnector).mockResolvedValue({ connector, oauthRequired: true });
+        vi.mocked(refreshMcpConnectorTools).mockResolvedValue({ ...connector, oauthConnected: true });
+        vi.mocked(getMcpConnector).mockResolvedValue({ ...connector, oauthConnected: true });
+
+        render(<ConnectorsPage />);
+        await act(async () => { await flushMicrotasks(); });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add CourtListener Dockets connector" }));
+            await flushMicrotasks();
+        });
+
+        expect(createMcpConnector).toHaveBeenCalledWith(
+            {
+                name: "CourtListener Dockets",
+                serverUrl: "https://mcp.courtlistener.com/",
+                bearerToken: null,
+            },
+            "personal",
+        );
+        expect(startMcpConnectorOAuth).toHaveBeenCalledWith("courtlistener-dockets-1");
+        expect(screen.queryByRole("button", { name: "Add CourtListener Dockets connector" })).toBeNull();
+        expect(screen.getByRole("switch", { name: "CourtListener Dockets connector" })).toBeInTheDocument();
+    });
+
     it("adds Descrybe Legal Engine through Discover and the existing OAuth flow", async () => {
         const connector = makeSummary({
             id: "descrybe-1",
