@@ -196,9 +196,17 @@ describe("docker-compose db-init", () => {
 
     // Older history has a duplicate slot (two 20260822_01 files); the
     // convention is enforced from the first migration after it.
+    // This fork's 20261210_01_user_redact_client_details.sql shipped before
+    // upstream's 20261210_01_api_key_usage_batches.sql reached it in a sync.
+    // Both have shipped, and the ledger keys on the full filename, so neither
+    // may be renamed; this one duplicate slot is allowed.
+    const SHIPPED_DUPLICATE_SLOTS = new Set([
+        "20261210_01_user_redact_client_details.sql",
+    ]);
     it("uses a unique date and sequence for every dated migration", () => {
         const slots = migrations
             .filter((file) => file >= "20260823_01")
+            .filter((file) => !SHIPPED_DUPLICATE_SLOTS.has(file))
             .map((file) => file.match(/^\d{8}_\d{2}_/)?.[0])
             .filter(Boolean);
         expect(new Set(slots).size).toBe(slots.length);

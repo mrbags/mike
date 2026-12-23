@@ -10,10 +10,10 @@ infrastructure, and development workflow, including optional local integrations.
 
 | Project | How Mike uses it |
 | --- | --- |
-| [LibreOffice](https://www.libreoffice.org/) | Server-side office-document conversion, including PDF renditions. |
-| [libreoffice-convert](https://github.com/elwerene/libreoffice-convert) | Node.js integration with LibreOffice's conversion tools. |
+| [LibreOffice](https://www.libreoffice.org/) | Server-side conversion of legacy `.doc` and `.ppt` files to PDF, and their text extraction. |
 | [PDF.js](https://github.com/mozilla/pdf.js) | PDF viewing in the browser and PDF text extraction on the backend through `pdfjs-dist`. |
 | [EigenPal DOCX Editor](https://github.com/eigenpal/docx-editor) | Browser-based Word document viewing and editing through `@docx-editor.dev/core`, `@docx-editor.dev/react`, and the packaged fonts. The backend runs the same core headlessly to record the assistant's document edits as tracked changes. |
+| [EigenPal PPTX Editor](https://github.com/eigenpal/pptx-editor) | Browser-based PowerPoint viewing through `@pptx-editor.dev/core` and `@pptx-editor.dev/react`. |
 | [Mammoth](https://github.com/mwilliamson/mammoth.js) | Extracting content from Word documents. |
 | [docx](https://github.com/dolanmiu/docx) | Creating Word documents. |
 | [FortuneSheet](https://github.com/ruilisi/fortune-sheet) | Interactive spreadsheet viewing and editing. |
@@ -56,7 +56,7 @@ infrastructure, and development workflow, including optional local integrations.
 | [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) | Connections to MCP tools and servers. |
 | [stella anonymize](https://github.com/stella/anonymize) | Local detection and placeholder replacement of names and identifiers before text is sent to a model, through `@stll/anonymize` (Apache-2.0). |
 | [stella](https://github.com/stella/stella) | The SEC EDGAR company lookup in `backend/src/lib/edgar.ts` is adapted from stella's business-registries EDGAR client (Apache-2.0). |
-| [Descrybe Legal Research Workflows](https://github.com/descrybe-com/descrybe-legal-research-workflows) | The Legal Research Pack in `backend/workflows/assistant-workflows/legal-research-pack/` adapts Descrybe's `authority-finder` and `citation-quote-auditor` workflows (Apache-2.0, Copyright 2026 Descrybe). The workflows were rewritten to run on CourtListener, DingDuff and the optional Descrybe Legal Engine connector, the adverse sweep defaults to filing mode and adds a Rule 3.3 disclosure check, and the quote check never retries with a shortened quote. |
+| [Descrybe Legal Research Workflows](https://github.com/descrybe-com/descrybe-legal-research-workflows) | The Legal Research Pack in `backend/skills/assistant-workflows/legal-research-pack/` adapts Descrybe's `authority-finder` and `citation-quote-auditor` workflows (Apache-2.0, Copyright 2026 Descrybe). The workflows were rewritten to run on CourtListener, DingDuff and the optional Descrybe Legal Engine connector, the adverse sweep defaults to filing mode and adds a Rule 3.3 disclosure check, and the quote check never retries with a shortened quote. |
 | [Ollama](https://github.com/ollama/ollama) | Optional local language-model inference. |
 | [Zod](https://github.com/colinhacks/zod) | Runtime schema validation. |
 | [PostgreSQL](https://www.postgresql.org/) | Persistent application data. |
@@ -74,10 +74,10 @@ infrastructure, and development workflow, including optional local integrations.
 
 | Project | How Mike uses it |
 | --- | --- |
-| [claude-for-legal](https://github.com/anthropics/claude-for-legal) | The Pre-Trial Motions Pack, Trial Prep Pack and first-pass privilege review in `backend/workflows/` are adapted from its `litigation-legal` skills (Apache-2.0). |
+| [claude-for-legal](https://github.com/anthropics/claude-for-legal) | The Pre-Trial Motions Pack, Trial Prep Pack and first-pass privilege review in `backend/skills/` are adapted from its `litigation-legal` skills (Apache-2.0). |
 | [CaseMark skills](https://github.com/CaseMark/skills) | The case assessment memo and pre-suit demand letter workflows are adapted from its `case-intake-initial-fact-memo` and `demand-letter` skills (Apache-2.0). |
 | [LegalQuants lq-plugin-oss](https://github.com/LegalQuants/lq-plugin-oss) | The client status letter and opposing counsel letter workflows are adapted from its `client-update` and `correspondence` litigation skills (Apache-2.0). |
-| [claude-legal-skill](https://github.com/evolsb/claude-legal-skill) | The CUAD contract risk review workflow is adapted from its `contract-review` skill (MIT; notice in `backend/workflows/README.md`). |
+| [claude-legal-skill](https://github.com/evolsb/claude-legal-skill) | The CUAD contract risk review workflow is adapted from its `contract-review` skill (MIT; notice in `backend/skills/README.md`). |
 
 ## Development and testing
 

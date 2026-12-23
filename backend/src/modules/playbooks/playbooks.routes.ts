@@ -163,7 +163,7 @@ playbooksRouter.get("/runs/status", async (req, res) => {
   }
 });
 
-// One of the caller's own runs; one still running is refused.
+// One of the caller's own runs; one still running is stopped first.
 playbooksRouter.delete("/runs/:runId", async (req, res) => {
   try {
     if (!UUID.test(req.params.runId))
@@ -472,7 +472,7 @@ playbooksRouter.get("/:playbookId/source", async (req, res) => {
   }
 });
 
-// The access roster any viewer may read, in the shape of /workflows/:id/people.
+// The access roster any viewer may read, in the shape of /skills/:id/people.
 playbooksRouter.get("/:playbookId/people", async (req, res) => {
   try {
     res.json(

@@ -13,6 +13,10 @@
  */
 
 import { DEFAULT_SUPPORT_EMAIL, brandName, supportEmail } from "./brand";
+import {
+    GATEWAY_MISCONFIGURED_CODE,
+    GATEWAY_MISCONFIGURED_MESSAGE,
+} from "./reportedUpstream";
 
 /** The default support address; use supportEmail() for this deployment's. */
 export const SUPPORT_EMAIL = DEFAULT_SUPPORT_EMAIL;
@@ -216,10 +220,13 @@ export const CODE_KINDS: Readonly<Record<string, UserErrorKind>> = {
     access_inherited: "conflict",
     setup_complete: "conflict",
     signup_email_not_configured: "forbidden",
+    disposable_email: "validation",
     ask_inputs_stale: "conflict",
     // Ours, not theirs
     internal_error: "server",
     upstream_unavailable: "unavailable",
+    // The gateway's API_BASE_URL is unset or unusable; waiting changes nothing.
+    gateway_misconfigured: "server",
 };
 
 type ErrorLike = {
@@ -374,6 +381,10 @@ export function describeError(
         message = options.codeMessages[code];
     }
 
+    if (!message && code === GATEWAY_MISCONFIGURED_CODE) {
+        message = GATEWAY_MISCONFIGURED_MESSAGE;
+    }
+
     if (!message) {
         message =
             kind === "unknown" && options.fallback
@@ -381,7 +392,9 @@ export function describeError(
                 : kindMessage(kind);
     }
 
-    let retryable = RETRYABLE.has(kind);
+    // A gateway with no usable API_BASE_URL answers the same until an
+    // administrator sets it and restarts the server.
+    let retryable = RETRYABLE.has(kind) && code !== GATEWAY_MISCONFIGURED_CODE;
     if (like?.userVisible === true && typeof like.retryable === "boolean") {
         retryable = like.retryable;
     }

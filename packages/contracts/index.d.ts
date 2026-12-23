@@ -630,7 +630,7 @@ export type AssistantEvent =
         version_id: string;
       }[];
     }
-  | { type: "workflow_applied"; workflow_id: string; title: string }
+  | { type: "skill_applied"; skill_id: string; title: string; shared?: boolean }
   | {
       type: "doc_edited";
       filename: string;
@@ -818,15 +818,15 @@ export interface OrgMemberHandover {
     sharedReviews: number;
     sharedDocuments: number;
     projects: { id: string; title: string }[];
-    workflows: { id: string; title: string }[];
+    skills: { id: string; title: string }[];
     privateProjects: number;
-    privateWorkflows: number;
+    privateSkills: number;
     chats: number;
     reviews: number;
     documents: number;
 }
 
-export type OrgPrivateContentKind = "project" | "workflow" | "chat" | "tabular_review" | "document";
+export type OrgPrivateContentKind = "project" | "skill" | "chat" | "tabular_review" | "document";
 export interface OrgPrivateContentItem {
     kind: OrgPrivateContentKind;
     item_id: string;
@@ -844,7 +844,7 @@ export interface OrgPrivateContentPage {
 /** Owner-only recovery list; these items are excluded from normal access. */
 export interface OrgDepartureArchive {
     id: string;
-    kind: "project" | "workflow" | "chat" | "tabular_review" | "document";
+    kind: "project" | "skill" | "chat" | "tabular_review" | "document";
     item_id: string;
     title: string;
     archived_at: string;
@@ -856,7 +856,7 @@ export interface OrgDepartureArchivePage {
 }
 /** An archived item as the Departed members view lists it. */
 export interface OrgDepartureItem extends OrgDepartureArchive {
-    /** What a project or workflow holds; absent for the other kinds. */
+    /** What a project or skill holds; absent for the other kinds. */
     contents?: { documents: number; chats: number; tabular_reviews: number };
 }
 /** The archived work one member left behind when they departed. */
@@ -1148,3 +1148,57 @@ export interface MatterParty {
     role: MatterPartyRole;
     createdAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// GET /usage: model usage on API keys
+// ---------------------------------------------------------------------------
+
+/** Requests and tokens in one group of usage, with an estimate at list price. */
+export type ApiKeyUsageRow = {
+  /** The group: a UTC day (YYYY-MM-DD), model id, provider, key source, feature or user id. */
+  key: string;
+  /** How the group is named on the page. */
+  label: string;
+  requests: number;
+  /** Input tokens not read from or written to a provider's cache. */
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_tokens: number;
+  cache_write_tokens: number;
+  /**
+   * What the priced part of the usage costs at the providers' list prices,
+   * in micro-dollars (millionths of a US dollar); null when none of it is
+   * on a model with a known price. An estimate: the key's provider bills it.
+   */
+  cost_micros: number | null;
+  /**
+   * True when part of the usage is on a model with no known price, which
+   * `cost_micros` then leaves out: the amount is a floor, not the whole.
+   */
+  cost_partial: boolean;
+};
+
+export type ApiKeyUsageMemberRow = ApiKeyUsageRow & {
+  user_id: string;
+  email: string | null;
+};
+
+export type ApiKeyUsage = {
+  /** The organization the usage is in; null for the Personal workspace. */
+  org_id: string | null;
+  /** True when only the caller's own usage is included (a plain member). */
+  own_only: boolean;
+  /** Start of the range, inclusive (a UTC midnight, ISO 8601). */
+  from: string;
+  /** End of the range, exclusive. */
+  to: string;
+  totals: ApiKeyUsageRow;
+  by_day: ApiKeyUsageRow[];
+  by_model: ApiKeyUsageRow[];
+  by_provider: ApiKeyUsageRow[];
+  /** Whose key: "user", "org" or "env" (the deployment's). */
+  by_key_source: ApiKeyUsageRow[];
+  by_feature: ApiKeyUsageRow[];
+  /** Empty in Personal and for a plain member. */
+  by_member: ApiKeyUsageMemberRow[];
+};

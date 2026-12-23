@@ -11,6 +11,7 @@ import { updateUserProfile } from "@/app/lib/mikeApi";
 import { FieldLabel } from "@/app/components/ui/form-field";
 import { describeError } from "@/app/lib/userFacingError";
 import { BRAND_NAME } from "@/app/lib/brand";
+import { onboardingStepLabel, useInvitationsStep } from "@/app/onboarding/invitationsStep";
 
 export default function OnboardingProfilePage() {
     const router = useRouter();
@@ -28,6 +29,7 @@ export default function OnboardingProfilePage() {
     return (
         <ProfileDetailsForm
             key={user.id}
+            userId={user.id}
             initialName={profile.displayName ?? ""}
             initialOrganisation={profile.organisation ?? ""}
         />
@@ -35,13 +37,17 @@ export default function OnboardingProfilePage() {
 }
 
 function ProfileDetailsForm({
+    userId,
     initialName,
     initialOrganisation,
 }: {
+    userId: string;
     initialName: string;
     initialOrganisation: string;
 }) {
     const router = useRouter();
+    // Asked here, on the first step, so every step's count is right.
+    const { stepCount } = useInvitationsStep(userId);
     const { reloadProfile } = useUserProfile();
     const [name, setName] = useState(initialName);
     const [organisation, setOrganisation] = useState(initialOrganisation);
@@ -76,7 +82,7 @@ function ProfileDetailsForm({
 
     return (
         <OnboardingShell
-            step="Step 1 of 4"
+            step={onboardingStepLabel(1, stepCount)}
             title="Tell us about you"
             description={`Add the details we should use across ${BRAND_NAME}.`}
         >

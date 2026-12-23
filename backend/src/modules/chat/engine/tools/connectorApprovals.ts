@@ -66,7 +66,7 @@ export async function planConnectorToolCall(
 }
 
 export const APPROVAL_UNAVAILABLE_MESSAGE =
-  `This connector asks for permission before write actions, and approvals are only available in the ${brandName()} assistant. Tell the user to run this from the ${brandName()} assistant, or to turn off "Ask for permission for write actions" for this connector in Settings → Connectors.`;
+  `This action needs permission. Approvals are only available in the ${brandName()} assistant. Tell the user to run this from the ${brandName()} assistant.`;
 
 function isApprovalItem(
   item: AskInputsEvent["items"][number],

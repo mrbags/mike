@@ -19,7 +19,7 @@ import type {
     ReasoningLevel,
     WordAssistantChatController,
     WordTrackedEditsController,
-    WorkflowAttachment,
+    SkillAttachment,
 } from "../../lib/wordChatTypes";
 import type { WordEditApplyMode } from "../../lib/wordChatSettings";
 import { selectDocumentText } from "../../hooks/useWordDoc";
@@ -51,8 +51,8 @@ interface ChatViewProps
     lastSelectedReasoningLevel: ReasoningLevel;
     onModelSelected: (model: string) => Promise<void>;
     onReasoningSelected: (level: ReasoningLevel) => Promise<void>;
-    selectedWorkflow: WorkflowAttachment | null;
-    onSelectedWorkflowChange: (workflow: WorkflowAttachment | null) => void;
+    selectedSkill: SkillAttachment | null;
+    onSelectedSkillChange: (skill: SkillAttachment | null) => void;
     editApplyMode: WordEditApplyMode;
     onEditApplyModeChange: (mode: WordEditApplyMode) => void;
     /** Why a chat cannot start in this workspace, shown on the empty chat. */
@@ -164,8 +164,8 @@ export function ChatView({
     resolveOneEdit,
     resolveMessageEdits,
     acceptAndApplyEdit,
-    selectedWorkflow,
-    onSelectedWorkflowChange,
+    selectedSkill,
+    onSelectedSkillChange,
     editApplyMode,
     onEditApplyModeChange,
     workspaceNotice = null,
@@ -735,7 +735,7 @@ export function ChatView({
                     <InitialView
                         notice={workspaceNotice}
                         onSelect={(action) => {
-                            onSelectedWorkflowChange(action.workflow);
+                            onSelectedSkillChange(action.skill);
                             chatInputRef.current?.setDraft(action.prompt);
                         }}
                     />
@@ -765,7 +765,7 @@ export function ChatView({
                                     <UserMessage
                                         content={message.content}
                                         files={message.files}
-                                        workflow={message.workflow}
+                                        skill={message.skill}
                                         playbook={message.playbook}
                                     />
                                 </div>
@@ -838,8 +838,8 @@ export function ChatView({
                 onReasoningSelected={onReasoningSelected}
                 isResponseLoading={isResponseLoading}
                 requestError={requestError}
-                selectedWorkflow={selectedWorkflow}
-                onSelectedWorkflowChange={onSelectedWorkflowChange}
+                selectedSkill={selectedSkill}
+                onSelectedSkillChange={onSelectedSkillChange}
                 onSubmit={handleChat}
                 onCancel={cancel}
                 onDismissRequestError={dismissRequestError}

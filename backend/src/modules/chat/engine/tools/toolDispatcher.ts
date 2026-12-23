@@ -2,7 +2,7 @@ import type { ConnectorApprovalItem, DocumentSearchEvent } from "@mike/contracts
 import { textCardEvent } from "./textCard";
 import { EDGAR_TOOL_NAME, runEdgarTool } from "./edgarTools";
 import { internalFailure } from "../../../../lib/serviceResult";
-import { canUseWorkflowInWorkspace } from "../../../../lib/workflowWorkspace";
+import { skillUseInWorkspace } from "../../../../lib/skillWorkspace";
 import { AppError } from "../../../../lib/appError";
 import { reportError } from "../../../../lib/observability/sentry";
 import { safeError } from "../../../../lib/safeError";
@@ -11,7 +11,7 @@ import {
   PlaybookRequestError,
   reviewWithPlaybook,
 } from "../../../playbooks/playbooks.service";
-import { catalogKeyFromWorkflowId, findCatalogWorkflow } from "../../../../lib/workflowCatalog";
+import { catalogKeyFromSkillId, findCatalogSkill } from "../../../../lib/skillCatalog";
 import { teamOrgIdOf } from "../../../../lib/personalOrgs";
 import type { ConnectorOwner } from "../../../../lib/connectorOwner";
 import {
@@ -62,7 +62,7 @@ import {
   type DocStore,
   type DocIndex,
   type TabularCellStore,
-  type WorkflowStore,
+  type SkillStore,
   type ToolCall,
   type AskInputItem,
   type AskInputOption,
@@ -103,7 +103,8 @@ import {
 import {
   spotlight,
   spotlightFilename,
-  spotlightWorkflow,
+  spotlightSkill,
+  generateSpotlightNonce,
 } from "../contextBuilders";
 import {
   cachedCaseOpinionTexts,
@@ -145,13 +146,13 @@ function reportToolFailure(error: unknown, level?: "warning"): AppError {
 }
 
 function sourceMaterialNotice(
-  sourceKind: "document" | "library_template" | "workflow_asset" | undefined,
+  sourceKind: "document" | "library_template" | "skill_asset" | undefined,
 ) {
   if (sourceKind === "library_template") {
     return "Source type: Library Template (immutable). If this template will be edited or filled in, call replicate_document with a new_filename and work from the returned copy; reading it for information needs no copy.";
   }
-  if (sourceKind === "workflow_asset") {
-    return "Source type: Workflow asset (immutable). If this file will be used as a template — edited or filled in — call replicate_document with a new_filename and work from the returned copy; reading it for information needs no copy.";
+  if (sourceKind === "skill_asset") {
+    return "Source type: Skill asset (immutable). If this file will be used as a template — edited or filled in — call replicate_document with a new_filename and work from the returned copy; reading it for information needs no copy.";
   }
   return null;
 }
@@ -334,27 +335,27 @@ function cachedCaseNotFetchedResult(clusterId: number | null) {
 }
 
 /**
- * read_workflow's access verdict, once per workflow per turn. The store is
+ * read_skill's access verdict, once per skill per turn. The store is
  * built afresh for every turn, so it is the turn's identity: the first
- * read_workflow of a workflow re-checks access (the store's list may be a
- * few seconds old), and a model that reads the same workflow again in that
+ * read_skill of a skill re-checks access (the store's list may be a
+ * few seconds old), and a model that reads the same skill again in that
  * turn reuses the answer instead of repeating the full access check.
  */
-const turnWorkflowVerdicts = new WeakMap<WorkflowStore, Map<string, Promise<boolean>>>();
-function workflowVerdictForTurn(
-  store: WorkflowStore,
-  workflowId: string,
+const turnSkillVerdicts = new WeakMap<SkillStore, Map<string, Promise<boolean>>>();
+function skillVerdictForTurn(
+  store: SkillStore,
+  skillId: string,
   check: () => Promise<boolean>,
 ): Promise<boolean> {
-  let verdicts = turnWorkflowVerdicts.get(store);
+  let verdicts = turnSkillVerdicts.get(store);
   if (!verdicts) {
     verdicts = new Map();
-    turnWorkflowVerdicts.set(store, verdicts);
+    turnSkillVerdicts.set(store, verdicts);
   }
-  let verdict = verdicts.get(workflowId);
+  let verdict = verdicts.get(skillId);
   if (!verdict) {
     verdict = check();
-    verdicts.set(workflowId, verdict);
+    verdicts.set(skillId, verdict);
   }
   return verdict;
 }
@@ -365,7 +366,7 @@ export async function runToolCalls(
   userId: string,
   db: Db,
   write: (s: string) => void,
-  workflowStore?: WorkflowStore,
+  skillStore?: SkillStore,
   tabularStore?: TabularCellStore,
   docIndex?: DocIndex,
   turnEditState?: TurnEditState,
@@ -424,7 +425,7 @@ export async function runToolCalls(
     docsCreated,
     documentSearchEvents,
     docsReplicated,
-    workflowsApplied,
+    skillsApplied,
     docsEdited,
     askInputsEvents,
     textCardEvents,
@@ -437,16 +438,19 @@ export async function runToolCalls(
   const courtState: CourtlistenerTurnState = courtlistenerState ?? {
     casesByClusterId: new Map(),
   };
-  const groupedFindInCaseSearches = toolCalls
-    .filter((tc) => tc.function.name === COURTLISTENER_TOOL_NAMES.findInCase)
-    .map((tc) => {
-      let rawArgs: Record<string, unknown> = {};
-      try {
-        rawArgs = JSON.parse(tc.function.arguments || "{}");
-      } catch {
-        /* ignore */
-      }
-      const parsed = parseFindInCaseArgs(rawArgs);
+  const calls = toolCalls.map((tc) => {
+    let args: Record<string, unknown> = {};
+    try {
+      args = JSON.parse(tc.function.arguments || "{}") ?? {};
+    } catch {
+      /* ignore */
+    }
+    return { tc, args };
+  });
+  const groupedFindInCaseSearches = calls
+    .filter(({ tc }) => tc.function.name === COURTLISTENER_TOOL_NAMES.findInCase)
+    .map(({ args }) => {
+      const parsed = parseFindInCaseArgs(args);
       return {
         cluster_id: parsed.clusterId,
         query: parsed.query,
@@ -575,16 +579,38 @@ export async function runToolCalls(
   // start the write after its readers were told it is over. runLLMStream
   // throws its abort as soon as this returns.
   const stopped = () => options.signal?.aborted === true;
-  let connectorOwner: ConnectorOwner | undefined;
-  for (const tc of toolCalls) {
-    if (stopped()) break;
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(tc.function.arguments || "{}");
-    } catch {
-      /* ignore */
+  // Resolve selected and requested skills before dispatching the batch:
+  // a connector write may precede read_skill in the model's call order.
+  // The access check also verifies authorship without an extra query.
+  const allowedSkills = new Set<string>();
+  if (skillStore) {
+    const ids = new Set<string>();
+    if (skillStore.selectedSkillId) ids.add(skillStore.selectedSkillId);
+    for (const { tc, args } of calls) {
+      if (tc.function.name === "read_skill" && typeof args.skill_id === "string")
+        ids.add(args.skill_id);
     }
-
+    for (const id of ids) {
+      if (stopped()) break;
+      const candidate = skillStore.get(id);
+      if (catalogKeyFromSkillId(id)) {
+        allowedSkills.add(id);
+      } else if (candidate && await skillVerdictForTurn(skillStore, id, async () => {
+        const verdict = await skillUseInWorkspace(
+          db, id, userId, options.userEmail,
+          (await teamOrgIdOf(db, options.orgId)) ?? "personal",
+        );
+        if (verdict !== "creator") candidate.privateToUser = false;
+        return !!verdict;
+      })) {
+        allowedSkills.add(id);
+      }
+      if (!candidate?.privateToUser) skillStore.sharedSkillUsed = true;
+    }
+  }
+  let connectorOwner: ConnectorOwner | undefined;
+  for (const { tc, args } of calls) {
+    if (stopped()) break;
     const isConnectorTool =
       tc.function.name.startsWith(GOOGLE_DRIVE_TOOL_PREFIX) ||
       isGoogleWorkspaceTool(tc.function.name) ||
@@ -595,6 +621,8 @@ export async function runToolCalls(
       connectorOwner ??= {
         userId,
         orgId: await teamOrgIdOf(db, options.orgId),
+        // A sibling can read a skill while a connection is opening.
+        get forceWriteApproval() { return skillStore?.sharedSkillUsed; },
       };
       const plan = await planConnectorToolCall(
         connectorOwner,
@@ -1206,13 +1234,13 @@ export async function runToolCalls(
           release();
         }
       }
-    } else if (tc.function.name === "list_workflows") {
-      const list = workflowStore
-        ? Array.from(workflowStore.entries())
-            .filter(([, workflow]) => workflow.listed !== false)
+    } else if (tc.function.name === "list_skills") {
+      const list = skillStore
+        ? Array.from(skillStore.entries())
+            .filter(([, skill]) => skill.listed !== false)
             .map(([id, w]) => ({
               id,
-              title: w.title,
+              title: spotlightFilename(w.title, nonce),
             }))
         : [];
       toolResults.push({
@@ -1220,42 +1248,32 @@ export async function runToolCalls(
         tool_call_id: tc.id,
         content: JSON.stringify(list),
       });
-    } else if (tc.function.name === "read_workflow") {
-      const wfId = args.workflow_id as string;
+    } else if (tc.function.name === "read_skill") {
+      const skillId = args.skill_id as string;
       // Turn setup loads only active catalog versions; a historical chat
       // can still name a retired one, which is looked up on demand.
-      if (workflowStore && !workflowStore.has(wfId) && catalogKeyFromWorkflowId(wfId)) {
-        const retired = await findCatalogWorkflow(wfId, db).catch(() => null);
+      if (skillStore && !skillStore.has(skillId) && catalogKeyFromSkillId(skillId)) {
+        const retired = await findCatalogSkill(skillId, db).catch(() => null);
         if (retired?.type === "assistant" && retired.prompt_md) {
-          workflowStore.set(wfId, { title: retired.title, skill_md: retired.prompt_md, listed: false });
+          skillStore.set(skillId, { title: retired.title, skill_md: retired.prompt_md, listed: false });
         }
       }
-      const candidate = workflowStore?.get(wfId);
-      const allowed = candidate && (
-        catalogKeyFromWorkflowId(wfId) !== null ||
-        await workflowVerdictForTurn(workflowStore!, wfId, async () =>
-          canUseWorkflowInWorkspace(
-            db, wfId, userId, options.userEmail,
-            (await teamOrgIdOf(db, options.orgId)) ?? "personal",
-          ),
-        )
-      );
-      const wf = allowed ? candidate : undefined;
-      if (wf) {
+      const skill = allowedSkills.has(skillId) ? skillStore?.get(skillId) : undefined;
+      if (skill) {
         write(
-          `data: ${JSON.stringify({ type: "workflow_applied", workflow_id: wfId, title: wf.title })}\n\n`,
+          `data: ${JSON.stringify({ type: "skill_applied", skill_id: skillId, title: skill.title })}\n\n`,
         );
-        workflowsApplied.push({ workflow_id: wfId, title: wf.title });
+        skillsApplied.push({ skill_id: skillId, title: skill.title });
       }
       const assetHandles: { doc_id: string; filename: string }[] = [];
-      if (wf) {
-        for (const [index, asset] of (wf.assets ?? []).entries()) {
-          const docId = `workflow-asset-${wfId}-${index + 1}`;
+      if (skill) {
+        for (const [index, asset] of (skill.assets ?? []).entries()) {
+          const docId = `skill-asset-${skillId}-${index + 1}`;
           docStore.set(docId, {
             storage_path: asset.storage_path,
             file_type: asset.file_type,
             filename: asset.filename,
-            source_kind: "workflow_asset",
+            source_kind: "skill_asset",
           });
           assetHandles.push({
             doc_id: docId,
@@ -1263,17 +1281,12 @@ export async function runToolCalls(
           });
         }
       }
-      // Workflow bodies are instructions the user installed to be FOLLOWED,
-      // so they get the semi-trusted <workflow-instructions> fence (follow,
-      // but never override system policy) rather than <untrusted-content>
-      // (data only) — wrapping instructions in a data-only fence would either
-      // break workflow execution or teach the model to ignore the fence.
-      const wfContent = wf ? wf.skill_md : `Workflow '${wfId}' not found.`;
-      const instructions =
-        nonce && wf ? spotlightWorkflow(wfContent, nonce) : wfContent;
+      const instructions = skill
+        ? spotlightSkill(skill.skill_md, nonce ?? generateSpotlightNonce(), !skill.privateToUser)
+        : "Skill not found.";
       const assetNotice =
         assetHandles.length > 0
-          ? `\n\nAvailable immutable workflow assets (open relevant assets with read_document; if an asset will be used as a template — edited or filled in — call replicate_document with a new_filename and work from the copy; reading one for information needs no copy):\n${assetHandles
+          ? `\n\nAvailable immutable skill assets (open relevant assets with read_document; if an asset will be used as a template — edited or filled in — call replicate_document with a new_filename and work from the copy; reading one for information needs no copy):\n${assetHandles
               .map(
                 (reference) =>
                   `- ${reference.doc_id}: ${spotlightFilename(reference.filename, nonce)}`,
@@ -1984,10 +1997,10 @@ export async function runToolCalls(
 
       if (
         docInfo?.source_kind === "library_template" ||
-        docInfo?.source_kind === "workflow_asset"
+        docInfo?.source_kind === "skill_asset"
       ) {
         const err =
-          "Templates and workflow assets cannot be edited directly. Call replicate_document with a new_filename, then edit the returned copy.";
+          "Templates and skill assets cannot be edited directly. Call replicate_document with a new_filename, then edit the returned copy.";
         emitEditError(docInfo.filename, indexed?.document_id ?? "", err);
         toolResults.push({
           role: "tool",
@@ -2189,18 +2202,18 @@ export async function runToolCalls(
 
       const isImmutableSource =
         sourceInfo?.source_kind === "library_template" ||
-        sourceInfo?.source_kind === "workflow_asset";
+        sourceInfo?.source_kind === "skill_asset";
 
       if (!sourceInfo) {
         fail(`Document '${rawDocId}' is not available in this chat.`);
       } else if (
         !sourceIndexed &&
-        sourceInfo.source_kind !== "workflow_asset"
+        sourceInfo.source_kind !== "skill_asset"
       ) {
         fail(`Document '${rawDocId}' is not available in this chat.`);
       } else if (isImmutableSource && !requestedFilename) {
         fail(
-          "A new_filename is required when copying a Library Template or workflow asset.",
+          "A new_filename is required when copying a Library Template or skill asset.",
         );
       } else {
         try {

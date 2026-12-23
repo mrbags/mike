@@ -58,7 +58,7 @@ import {
   type DocStore,
   type DocIndex,
   type TabularCellStore,
-  type WorkflowStore,
+  type SkillStore,
   type ToolCall,
   resolveDocLabel,
   TOOL_ERROR_MESSAGE,
@@ -66,7 +66,7 @@ import {
 import {
   PLAYBOOK_TOOLS,
   TOOLS,
-  WORKFLOW_TOOLS,
+  SKILL_TOOLS,
   isDocumentMutatingTool,
   toolName,
   withoutDocumentMutatingTools,
@@ -357,7 +357,7 @@ export async function runLLMStream(params: {
    * thread would hand them edit_document over every document in the project.
    */
   allowDocumentMutation?: boolean;
-  workflowStore?: WorkflowStore;
+  skillStore?: SkillStore;
   tabularStore?: TabularCellStore;
   /** Tools executed by the connected client (Word add-in) instead of here. */
   clientTools?: ClientToolsAdapter;
@@ -382,6 +382,8 @@ export async function runLLMStream(params: {
    * the same organization's lists.
    */
   orgId?: string | null;
+  /** Which feature the turn's model usage is recorded under; chat by default. */
+  usageSurface?: import("../../../lib/llm").UsageSurface;
   signal?: AbortSignal;
   /** Let a route persist the completed turn before it signals stream success. */
   emitDone?: boolean;
@@ -441,13 +443,14 @@ export async function runLLMStream(params: {
     includeAskInputs = true,
     connectorApprovals = false,
     allowDocumentMutation = true,
-    workflowStore,
+    skillStore,
     tabularStore,
     clientTools,
     citationSources = "documents",
     model,
     apiKeys,
     orgId,
+    usageSurface = "chat",
     signal,
     projectId,
     includeMemory = false,
@@ -497,7 +500,7 @@ export async function runLLMStream(params: {
     ...researchTools,
     // SEC company lookup: its own switch (EDGAR_USER_AGENT), not CourtListener's.
     ...edgarTools(),
-    ...WORKFLOW_TOOLS,
+    ...SKILL_TOOLS,
     ...PLAYBOOK_TOOLS,
     ...webTools,
     ...(subagentRuns && chatModel
@@ -761,10 +764,11 @@ export async function runLLMStream(params: {
         userEmail,
         db,
         extraTools,
-        workflowStore,
+        skillStore,
         tabularStore,
         projectId,
         orgId,
+        usageSurface: "subagent",
         apiKeys,
         nonce,
         webSearch,
@@ -876,11 +880,12 @@ export async function runLLMStream(params: {
         copies: r.copies,
       });
     }
-    for (const wf of completed.workflowsApplied) {
+    for (const applied of completed.skillsApplied) {
       events.push({
-        type: "workflow_applied",
-        workflow_id: wf.workflow_id,
-        title: wf.title,
+        type: "skill_applied",
+        skill_id: applied.skill_id,
+        title: applied.title,
+        shared: !skillStore?.get(applied.skill_id)?.privateToUser,
       });
     }
     for (const e of completed.docsEdited) {
@@ -951,6 +956,7 @@ export async function runLLMStream(params: {
       // ever wanted the mock, which broke unrelated tests at random.
       maxIterations: params.maxIterations ?? 16,
       apiKeys,
+      usage: { userId, orgId: orgId ?? null, surface: usageSurface },
       reasoning: params.reasoning ?? "high",
       abortSignal: signal,
       conversationId,
@@ -1136,7 +1142,7 @@ export async function runLLMStream(params: {
               userId,
               db,
               write,
-              workflowStore,
+              skillStore,
               tabularStore,
               docIndex,
               turnEditState,
