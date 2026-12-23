@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { Readable } from "node:stream";
 import express from "express";
 import request from "supertest";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 const {
   from,
@@ -81,9 +82,9 @@ import { PlaybookRequestError } from "../../modules/playbooks/playbooks.service"
 // The preset catalog the web app offers; every preset must pass the API.
 const presetCatalog = JSON.parse(
   readFileSync(
-    new URL(
+    resolve(
+      __dirname,
       "../../../../frontend/src/app/components/playbooks/presetPlaybooks.json",
-      import.meta.url,
     ),
     "utf8",
   ),
@@ -307,7 +308,7 @@ describe("creating a playbook without a Word file", () => {
       .send({ name: "NC non-compete review", content });
 
     expect(response.status).toBe(201);
-    const inserted = query.insert.mock.calls[0][0];
+    const inserted = (query.insert as Mock).mock.calls[0][0];
     expect(inserted.name).toBe("NC non-compete review");
     // Details the caller did not send keep the supplied content's own.
     expect(inserted.description).toBe("Adapted from a CC BY 4.0 checklist.");
@@ -347,7 +348,7 @@ describe("creating a playbook without a Word file", () => {
         .send({ name: preset.content.name, content: preset.content });
 
       expect(response.status).toBe(201);
-      const inserted = query.insert.mock.calls[0][0];
+      const inserted = (query.insert as Mock).mock.calls[0][0];
       expect(
         inserted.content_json.topics.flatMap(
           (topic: { rules: unknown[] }) => topic.rules,
