@@ -23,7 +23,7 @@ splitting. You can encourage it:
 - Subagents use more of the model budget than answering directly.
 - A subagent has only your access and the chat's tools; it cannot ask you
   questions.
-- Not used in tabular review, workflows or the Word add-in.
+- Not used in tabular review, skills or the Word add-in.
 
 ## Related
 

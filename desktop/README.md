@@ -4,7 +4,7 @@
 
 The first launch opens the set-up screen, **Set up Mike on this Mac**;
 **Continue**, then **Continue on this Mac**, opens the full Mike workspace.
-The assistant, project and document views, model picker, workflows, tabular
+The assistant, project and document views, model picker, skills, tabular
 reviews and history use the same frontend as the server deployment. Existing
 local accounts, documents, settings and conversations use their original data
 paths. To use a Mike server that you or your firm runs instead, choose
@@ -22,7 +22,7 @@ it was interrupted and lets you continue.
 
 ### Build and test
 
-With Node 22.19 or newer, Go, and the macOS command line build tools installed,
+With Node 22.24 or newer, Go, and the macOS command line build tools installed,
 run from the repository root:
 
 ```sh
@@ -38,7 +38,7 @@ npm run e2e:pi-recovery --prefix desktop
 `dist` fetches the native services, builds the backend and frontend, stages
 them, and packages `desktop/dist/mac-arm64/MikeOSS.app`. The packaged tests use
 isolated workspaces. The Pi chat test selects a loopback model using the regular
-picker, calls Mike’s workflow tool, and reopens the saved answer.
+picker, calls Mike’s skill tool, and reopens the saved answer.
 `e2e:pi-recovery` kills the app while an answer is streaming and again after
 the answer exists but before the database has it, then checks what the reopened
 chat shows; it also covers Stop and provider refusals.
@@ -82,7 +82,7 @@ in that smaller package.
 ## Full local workspace on Apple Silicon
 
 The self-contained build includes the web app, backend, database, authentication,
-filesystem storage and a validated workflow catalog. **Continue** on the set-up
+filesystem storage and a validated skill catalog. **Continue** on the set-up
 screen, then **Continue on this Mac**, opens a persistent local workspace without
 creating an account on any server or filling out a practice questionnaire.
 Optional profile details remain in Settings. Self-hosted server connections
@@ -91,7 +91,7 @@ remain available from **Mike → Change Server…**.
 This build targets Apple Silicon. All local services bind to loopback; their
 environment excludes shell provider credentials and reporting configuration.
 Cookie-session requests go through the bundled frontend's same-origin API proxy.
-Workflow assets ship with the application, so the initial workspace requires no
+Skill assets ship with the application, so the initial workspace requires no
 runtime catalog download. Local Ollama models appear in the existing model picker
 when Ollama is running. Provider keys can be configured in Mike’s Settings.
 
@@ -105,8 +105,9 @@ workspace.
 `dist:local` produces an ad-hoc signed developer build. A public drag-to-Applications
 download must use `dist:local:signed` with an Apple Developer certificate and
 notarization credentials.
-LibreOffice-dependent document conversions still require LibreOffice; chat,
-PDF/text reading and basic workspace operations do not require it.
+Legacy `.doc` and `.ppt` previews and text extraction still require
+LibreOffice; chat, PDF/text reading, `.docx`/`.pptx` viewing and basic
+workspace operations do not require it.
 
 When hosting the Mike web workspace, the desktop shell provides native menus,
 window-state persistence, in-app downloads, OAuth popups, and a connection
@@ -158,7 +159,7 @@ integration test skips in the ordinary unit suite.
 | ⌘2       | Projects                        |
 | ⌘3       | Library                         |
 | ⌘4       | Tabular Review                  |
-| ⌘5       | Workflows                       |
+| ⌘5       | Skills                          |
 | ⌘6       | History                         |
 | ⌘,       | Settings (product settings page)|
 | ⌘⇧,      | Change Server… (connect screen) |
@@ -249,7 +250,7 @@ npm start -- --server-url=http://localhost:3100
 
 `src/local/supervisor.js` is docker-compose.yml reimplemented as a process
 tree: Postgres 17 → GoTrue (its own auth migrations) → product schema,
-migration ledger and bundled workflows → PostgREST → a server-only Node gateway
+migration ledger and bundled skills → PostgREST → a server-only Node gateway
 proxy → the backend → the Next standalone frontend. All services bind to
 loopback on fixed ports (42810–42815). The supervisor supplies service URLs at
 runtime; browser requests use the frontend's same-origin `/api` gateway.
@@ -268,7 +269,7 @@ in `userData/local/pgdata`; each service logs to `userData/local/logs/`.
 
 ```bash
 npm run local:fetch    # once: postgres + postgrest binaries, gotrue built from source (needs go)
-npm run local:build    # backend tsc + offline workflow bundle + frontend standalone
+npm run local:build    # backend tsc + offline skill bundle + frontend standalone
 npm run start:local    # dev-mode launch straight into local mode
 MIKE_E2E_DEV=1 npm run e2e:local   # fresh-userData first-run e2e, dev mode
 
@@ -280,8 +281,8 @@ node scripts/check-app-size.mjs   # the packaged app's size per part, against it
 
 Packaging ships bundles, not dependency trees. `local:stage` bundles the
 backend with esbuild (`scripts/bundle-backend.mjs`): `dist/` holds `main.js`
-(the API and its worker threads) and the parser children `process.js` and
-`googleDriveExtractChild.js`, and `node_modules/` keeps only `pdfjs-dist` and
+(the API and its worker threads) and the parser child `process.js`, and
+`node_modules/` keeps only `pdfjs-dist` and
 the root of `@earendil-works/pi-codemode`, which load files beside their own
 modules, with their dependencies. The license files of the bundled packages ship
 beside the bundle (`dist/THIRD_PARTY_NOTICES.txt` in the backend). The bundles are not
@@ -291,9 +292,9 @@ minified; a stack frame's line in `main.js` follows a `// node_modules/...` or
 Known limits (deliberate v1 scope): password reset by email needs an SMTP
 server, so it's unavailable in local mode (stated on the connect screen);
 LLM calls still need a per-user API key (Settings → API Keys) or a local
-Ollama; docx→pdf renditions activate only if LibreOffice is installed (the
-supervisor auto-detects `/Applications/LibreOffice.app`) — without it the
-product falls back to client-side docx preview, as designed.
+Ollama; legacy `.doc`/`.ppt`→PDF renditions activate only if LibreOffice is
+installed (the supervisor auto-detects `/Applications/LibreOffice.app`).
+`.docx` and `.pptx` are always rendered client-side and never need it.
 
 `local:fetch` also downloads the upstream license/copyright files for the exact
 PostgreSQL, native packager, PostgREST and GoTrue versions, even when their binaries

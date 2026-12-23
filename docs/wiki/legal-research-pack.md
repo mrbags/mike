@@ -2,15 +2,15 @@
 
 ## What it does
 
-The **Legal Research Pack** has two workflows for checking a position before
+The **Legal Research Pack** has two skills for checking a position before
 it goes to a court or a client.
 
-| Workflow | Command | What it does |
+| Skill | Command | What it does |
 | --- | --- | --- |
 | Adverse Authority Sweep | `/adverse-authority-sweep` | Searches on purpose for the cases against a proposition, sorts what it finds into supporting, limiting, distinguishing and adverse authority with each case's weight in your forum, and lists any directly adverse controlling authority you may have to disclose under Rule of Professional Conduct 3.3(a)(2) |
 | Citation and Quote Audit | `/citation-quote-audit` | Checks every case citation and quoted passage in a draft (yours or the other side's) against the opinion, word for word, says whether the words come from the majority, a concurrence or a dissent, and separately checks whether each case supports the sentence it is cited for |
 
-Both workflows use whichever research sources are switched on in your
+Both skills use whichever research sources are switched on in your
 workspace, say which ones they used, and keep anything they could not check
 visibly marked as unchecked.
 
@@ -20,8 +20,8 @@ visibly marked as unchecked.
    CourtListener, DingDuff, and Descrybe Legal Engine. See
    [Legal research](legal-research.md). The more sources are on, the more
    thorough the sweep can be.
-2. Go to **Workflows → Add-ons**, open the **Legal Research Pack**, and
-   **Import** both workflows.
+2. Go to **Skills → Add-ons**, open the **Legal Research Pack**, and
+   **Import** both skills.
 3. In a project or Assistant chat, type the command.
    - For a sweep, give the proposition, the court, and our side, for example
      "`/adverse-authority-sweep` A landlord's breach of the implied warranty of
@@ -33,7 +33,7 @@ visibly marked as unchecked.
    3.3(a)(2)** and **Adverse authority**. In an audit, start with
    **High-priority issues** and the count of unchecked quotes.
 
-The motion workflows in the [Pre-Trial Motions Pack](pre-trial-motions.md)
+The motion skills in the [Pre-Trial Motions Pack](pre-trial-motions.md)
 offer both checks when a draft is finished.
 
 ## How quotes are checked
@@ -73,4 +73,4 @@ and the report says so when that happens.
 
 - [Legal research](legal-research.md)
 - [Pre-trial motions](pre-trial-motions.md)
-- [Workflows](workflows.md)
+- [Skills](skills.md)

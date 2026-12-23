@@ -37,7 +37,7 @@ Organization workspaces also have **Private** and **Public** tabs.
 
 ### Access
 
-Access works as it does for workflows. Open the people button (beside the
+Access works as it does for skills. Open the people button (beside the
 **⋯** menu in the header) to see who can open a playbook and, as an owner, to
 change it. Each person has a role:
 
@@ -50,23 +50,27 @@ change it. Each person has a role:
 A personal playbook is shared with existing accounts by email; recipients find
 it under **Shared with me**. An organization's playbook is shared only with
 its members. A **Public** one (set in its details) can be viewed and run by
-every member; unlike a workflow, members do not get Editor by default, so
+every member; unlike a skill, members do not get Editor by default, so
 editing is granted person by person, and members can be put on a deny list.
 The organization's owners own every public playbook. A **Private** one is
 open only to the people it is shared with. Sharing sends no email
-notification. Unlike projects and workflows, an organization's owners do not
+notification. Unlike projects and skills, an organization's owners do not
 take over a private playbook whose creator has left.
 
 When a creator deletes their account, each of their public organization
 playbooks passes to an owner of that organization (the successor that receives
 the rest of their organization work), with its runs by other members and its
 files. Their private and personal playbooks, the reviews and imports they ran,
-and shares addressed to them are deleted with the account. The account export
-in **Settings > Privacy & Data** includes the playbooks they created and can
-still open, the reviews they ran on playbooks they can still open, the
-supplementary documents' details, and their import records. An
-organization's owners can delete all of its playbooks, public and private,
-from the organization's **Privacy & Data** settings.
+and shares addressed to them are deleted with the account. In
+**Settings > Privacy & Data**, **Export playbooks** (and **Export everything**)
+includes the playbooks they created and can still open, who those playbooks
+are shared with, the reviews they ran on playbooks they can still open, the
+supplementary documents' details, and their import records. **Delete all
+playbooks** deletes the playbooks they created in the active workspace, with
+their reviews and files, and the reviews they ran; in an organization,
+colleagues lose the ones that were shared with them. An organization's owners
+can delete all of its playbooks, public and private, from the organization's
+**Privacy & Data** settings.
 
 The editor has two flat glass panels: rules on the left, and the selected
 rule's form on the right. The rules sidebar uses the IDE Explorer's compact
@@ -103,7 +107,7 @@ description, and, in an organization, Private or Public. The dialog saves when
 **Update** is pressed, as other details dialogs do.
 
 The header shows **Saving…**, **Saved**, or **Couldn’t save** in its own button
-group. **Saved** disappears after two seconds, as in the workflow editor. Autosave accepts
+group. **Saved** disappears after two seconds, as in the skill editor. Autosave accepts
 unfinished fields; running a review requires complete rules. Pending changes
 are saved before returning to the table, replacing from a file, or starting a
 review. A failed save retains the current edits and offers a retry.
