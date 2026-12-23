@@ -3,7 +3,7 @@
 ## What it does
 
 An organization is the firm's shared workspace in Cochrane. Its members can
-share projects, workflows and playbooks, and use the firm's model keys and
+share projects, skills and playbooks, and use the firm's model keys and
 settings. Each member still has their own private chats, connectors and
 memory.
 
@@ -25,7 +25,7 @@ there belongs to that organization.
 **Share work**
 
 - **Projects**: from the project's details, choose **Share** and add people.
-- **Workflows**: open the workflow's access settings and set it to **Public**
+- **Skills**: open the skill's access settings and set it to **Public**
   (everyone in the organization) or **Private** (only the people you add).
 - **Playbooks**: use the people button in the playbook's header. Choose a role
   for each person: **Viewer** (view and run), **Editor** (also edit) or
@@ -42,6 +42,6 @@ there belongs to that organization.
 ## Related
 
 - [Projects (matters)](projects.md)
-- [Workflows](workflows.md)
+- [Skills](skills.md)
 - [Contract playbooks](playbooks.md)
 - [Settings](settings.md)

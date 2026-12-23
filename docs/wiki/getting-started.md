@@ -4,7 +4,7 @@
 
 Cochrane is the firm's AI workspace for legal work: chat with an assistant
 about your documents, keep each matter in its own project, draft from
-templates and workflows, review many documents at once, review contracts
+templates and skills, review many documents at once, review contracts
 against your playbook, and track court deadlines.
 
 ## How to use it
@@ -19,7 +19,7 @@ The left sidebar is how you move between features:
 | **Intake** | Take a new client's details and run a conflict check. See [Client intake](client-intake.md). |
 | **Library** | Your saved files and templates. See [Library and templates](library.md). |
 | **Tabular Review** | Build a table of answers across many documents. See [Tabular review](tabular-review.md). |
-| **Workflows** | Run or manage reusable workflows. See [Workflows](workflows.md). |
+| **Skills** | Run or manage reusable skills. See [Skills](skills.md). |
 | **Playbooks** | Review contracts against your positions. See [Contract playbooks](playbooks.md). |
 
 1. **Pick a workspace.** The switcher at the top of the sidebar chooses

@@ -2,7 +2,7 @@
 
 ## What it does
 
-Cochrane can research the law through three sources, each switched on
+Cochrane can research the law through several sources, each switched on
 separately:
 
 | Source | Covers |
@@ -10,6 +10,7 @@ separately:
 | **CourtListener** | US case law: finding opinions, fetching cases, and checking that the citations in an answer are real. Cited cases open in a panel. |
 | **DingDuff** | Federal and state statutes, regulations, court rules (including North Carolina's), rules of evidence, PACER federal dockets, and a citator for checking whether a case is still good law. |
 | **Descrybe Legal Engine** | US case law by concept, citing cases, a case status screen, and quote checks. A paid service: each attorney signs in with their own Descrybe account. |
+| **Midpage** | Case law research through Midpage's own service. Each attorney signs in with their own Midpage account (midpage.ai) under **Settings → Connectors → Discover**. |
 | **CourtListener dockets & judges** (optional) | Federal dockets from RECAP: docket entries, parties and attorneys of record, judge profiles, and appellate oral arguments. Available only if the firm's administrator has turned it on. |
 | **Web search** | General web search and reading web pages. |
 

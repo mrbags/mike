@@ -16,8 +16,8 @@ check them.
    files onto the chat. You can pick from your library or upload new files.
 4. **Choose a model** with the model selector beside the send button if you
    want something other than the default.
-5. **Run a workflow** by typing `/` and picking one from the list, for example
-   `/motion-to-dismiss-draft`. See [Workflows](workflows.md).
+5. **Run a skill** by typing `/` and picking one from the list, for example
+   `/motion-to-dismiss-draft`. See [Skills](skills.md).
 6. Press Enter to send. Cochrane may ask you a short question before it
    continues; answer it in the popup.
 7. **Check the sources.** Click a citation to open the document or case it

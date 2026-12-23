@@ -21,6 +21,7 @@ bottom of the sidebar.
 | **Features** | Show or hide quick actions, turn on web search, choose the details shown under each response, and switch on **Privacy → Redact client details**. See [Redacting client details](stella-anonymize.md). |
 | **Model Preferences** | Choose the models used for chat titles, reviews, memory and subagents. |
 | **API Keys** | Add your own keys for model providers such as Anthropic and OpenAI. |
+| **Usage** | See requests and tokens on your API keys by day, model, provider and feature (for example "Client intake summaries"), with cost estimates at list price. In a firm workspace, admins see the same under the organization's settings, with a per-member breakdown. |
 | **Privacy & Data** | Export your data, or delete it in bulk. |
 
 1. Open the account menu at the bottom of the sidebar and choose **Settings**.

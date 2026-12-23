@@ -18,7 +18,7 @@ agreements, and North Carolina notes on non-competes, fee clauses
 
 ## How to use it
 
-1. Go to **Workflows → Add-ons**, find **Contract Risk Review (CUAD)**, and
+1. Go to **Skills → Add-ons**, find **Contract Risk Review (CUAD)**, and
    **Import** it.
 2. In a chat or project chat, type `/cuad-contract-review` and attach the
    contract.
@@ -31,7 +31,7 @@ agreements, and North Carolina notes on non-competes, fee clauses
 ## Tips and limits
 
 - If your firm has a playbook for this kind of contract, use the playbook
-  review instead. This workflow uses general market benchmarks, not your
+  review instead. This skill uses general market benchmarks, not your
   firm's positions.
 - Benchmarks are rules of thumb and vary by industry and deal size.
 - North Carolina notes come from model knowledge and are tagged for
@@ -41,4 +41,4 @@ agreements, and North Carolina notes on non-competes, fee clauses
 
 - [Contract playbooks](playbooks.md)
 - [Reviewing Cochrane's edits](reviewing-edits.md)
-- [Workflows](workflows.md)
+- [Skills](skills.md)

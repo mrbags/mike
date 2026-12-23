@@ -2,13 +2,13 @@
 
 ## What it does
 
-The **Pre-Trial Motions Pack** is a set of four drafting workflows for the
+The **Pre-Trial Motions Pack** is a set of four drafting skills for the
 motions litigators file most often. Each one checks posture and deadlines
 first, drafts every section against the record you supply, marks anything
 unverified, says plainly when an argument is weak, and ends with drafting
 notes for the reviewing attorney.
 
-| Workflow | Command | Drafts |
+| Skill | Command | Drafts |
 | --- | --- | --- |
 | Motion to Dismiss Draft | `/motion-to-dismiss-draft` | A Rule 12(b) motion and memorandum from the complaint, with waiver checks and Twombly/Iqbal element testing |
 | Motion to Compel Draft | `/motion-to-compel-draft` | A Rule 37(a) motion from the requests, responses and meet-and-confer record, with a request-by-request triage and fee analysis |
@@ -17,8 +17,8 @@ notes for the reviewing attorney.
 
 ## How to use it
 
-1. If you have not already, go to **Workflows → Add-ons**, open the
-   **Pre-Trial Motions Pack**, and **Import** the workflows you want.
+1. If you have not already, go to **Skills → Add-ons**, open the
+   **Pre-Trial Motions Pack**, and **Import** the skills you want.
 2. Open the matter under **Projects** and start a chat there, so Cochrane can
    see the pleadings and discovery.
 3. Type the command, for example `/motion-to-compel-draft`.
@@ -33,7 +33,7 @@ notes for the reviewing attorney.
 
 ## Tips and limits
 
-- The workflows default to US federal practice. For North Carolina state
+- The skills default to US federal practice. For North Carolina state
   court, say so up front; Cochrane flags where state rules differ, but check
   the N.C. Rules of Civil Procedure and local rules yourself.
 - Quotes come only from the documents you supply. If a fact is not in the
@@ -47,7 +47,7 @@ notes for the reviewing attorney.
 
 ## Related
 
-- [Workflows](workflows.md)
+- [Skills](skills.md)
 - [Trial Prep Pack](trial-prep-pack.md)
 - [Legal research](legal-research.md)
 - [Legal Research Pack](legal-research-pack.md)

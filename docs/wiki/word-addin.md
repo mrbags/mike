@@ -4,7 +4,7 @@
 
 The Word add-in puts Cochrane in a task pane beside the document you are
 working on in Microsoft Word. It can read the open document, answer
-questions about it, run workflows and quick actions, and suggest revisions as
+questions about it, run skills and quick actions, and suggest revisions as
 real Word tracked changes that you accept or reject in Word.
 
 ## How to use it
@@ -17,7 +17,7 @@ real Word tracked changes that you accept or reject in Word.
    the pane's settings.
 4. Ask a question or give an instruction about the open document, for
    example "Flag every one-sided indemnity and suggest balanced language."
-5. Attach Library documents or a workflow if you need them, or run a quick
+5. Attach Library documents or a skill if you need them, or run a quick
    action such as **Proofread** or **Compare documents**.
 6. When Cochrane suggests edits, they appear as tracked changes. Accept or
    reject them in the pane or with Word's own Review tools.
@@ -34,4 +34,4 @@ real Word tracked changes that you accept or reject in Word.
 
 - [Reviewing Cochrane's edits](reviewing-edits.md)
 - [Quick actions](quick-actions.md)
-- [Workflows](workflows.md)
+- [Skills](skills.md)
