@@ -206,6 +206,7 @@ export async function summarizeIntake(
                 maxTokens: 1500,
                 apiKeys,
                 abortSignal: controller.signal,
+                usage: { userId: caller.userId, orgId: orgId ?? null, surface: "client_intake" },
             }),
             controller.signal,
         );

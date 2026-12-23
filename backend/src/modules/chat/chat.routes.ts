@@ -48,7 +48,7 @@ import {
 import { setOperation, isReported, reportError } from "../../lib/observability/sentry";
 import { normalizeEmail } from "../../lib/access";
 import { teamOrgIdOf } from "../../lib/personalOrgs";
-import { can } from "../../lib/permissions";
+import { can, canDeleteChat } from "../../lib/permissions";
 import { generateAssistantChatTitle, logChatTitleFailure } from "./chat.title";
 import { sendInternalError } from "../../lib/httpError";
 import { sendServiceFailure } from "../../lib/serviceResult";
@@ -494,13 +494,10 @@ chatRouter.delete("/:chatId", requireAuth, asyncRoute(async (req, res) => {
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId } = req.params;
     const db = createServerSupabase();
-    // Owners may delete any chat. An editor may delete a chat they started;
-    // authorship never restores write access after a downgrade to Viewer.
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
         return void res.status(404).json({ detail: "Chat not found" });
-    if (!can(access.projectRole, "container.delete") &&
-        !(access.isCreator && can(access.projectRole, "content.edit")))
+    if (!canDeleteChat(access))
         return void res
             .status(403)
             .json({ detail: "You do not have permission to delete this chat" });
@@ -604,7 +601,7 @@ chatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
         docIndex,
         docStore,
         apiMessages,
-        workflowStore,
+        skillStore,
         legalResearchUs,
         webSearch,
         apiKeys,
@@ -630,7 +627,7 @@ chatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
     devLog("[chat/stream] starting LLM stream", {
         apiMessageCount: apiMessages.length,
         docCount: Object.keys(docIndex).length,
-        workflowCount: Object.keys(workflowStore).length,
+        skillCount: Object.keys(skillStore).length,
     });
 
     let journal: Awaited<ReturnType<typeof beginDesktopChatTurn>> | undefined;
@@ -726,8 +723,8 @@ chatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
             const titleMessage = lastUser
                 ? [
                       lastUser.content,
-                      lastUser.workflow
-                          ? `Workflow: ${lastUser.workflow.title}`
+                      lastUser.skill
+                          ? `Skill: ${lastUser.skill.title}`
                           : "",
                       lastUser.playbook
                           ? `Playbook: ${lastUser.playbook.title}`
@@ -745,6 +742,7 @@ chatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
                       model: titleModelForChat(selectedModel, titleModel),
                       message: titleMessage,
                       apiKeys,
+                      usage: { userId, orgId: orgId ?? null },
                   })
                       .then(async (title) => {
                           if (stream.signal.aborted) return;
@@ -777,7 +775,7 @@ chatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
                 db,
                 write,
                 allowDocumentMutation,
-                workflowStore,
+                skillStore,
                 includeResearchTools: legalResearchUs,
                 webSearch,
                 subagentRuns,

@@ -20,6 +20,7 @@ export const CONNECTOR_PRESETS: ReadonlyArray<{
     // with their own Descrybe account. See docs/third-party-services.md
     // before distributing this app outside the firm.
     { name: "Descrybe Legal Engine", serverUrl: "https://mcp.descrybe.com/mcp" },
+    { name: "Midpage", serverUrl: "https://app.midpage.ai/mcp" },
 ];
 
 /**

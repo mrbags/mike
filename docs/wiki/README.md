@@ -34,7 +34,7 @@ steps), **Tips and limits**, and **Related** pages.
 
 | Page | What it covers |
 | --- | --- |
-| [Workflows](workflows.md) | Reusable instructions you run in a chat or a table, and how to add more |
+| [Skills](skills.md) | Reusable instructions you run in a chat or a table, and how to add more |
 | [Pre-trial motions](pre-trial-motions.md) | Motion to dismiss, motion to compel, summary judgment, motions in limine |
 | [Trial Prep Pack](trial-prep-pack.md) | Chronology, deposition outline, element proof chart, privilege review |
 | [Case Opening & Correspondence Pack](case-opening-correspondence.md) | Case assessment memo, pre-suit demand letter, client status letter, opposing counsel letter |
@@ -46,7 +46,7 @@ steps), **Tips and limits**, and **Related** pages.
 
 | Page | What it covers |
 | --- | --- |
-| [Legal research](legal-research.md) | CourtListener case law, DingDuff statutes and rules, Descrybe, federal dockets and judges, web search |
+| [Legal research](legal-research.md) | CourtListener case law, DingDuff statutes and rules, Descrybe, Midpage, federal dockets and judges, web search |
 | [Tabular review](tabular-review.md) | Ask the same questions of many documents and get a table of answers |
 | [Contract playbooks](playbooks.md) | Turn your negotiation guide into rules, or start from a preset such as the NC non-compete checklist, and review contracts against it |
 | [Contract Risk Review (CUAD)](contract-risk-review.md) | Risk-check any contract without a playbook: red flags, benchmarks, missing terms, negotiation priorities |
@@ -60,8 +60,8 @@ steps), **Tips and limits**, and **Related** pages.
 | --- | --- |
 | [Connectors](connectors.md) | Google Drive, Gmail, Google Calendar, Slack and other services |
 | [Memory](memory.md) | What Cochrane remembers about you and each matter |
-| [Organizations and sharing](organizations-and-sharing.md) | Firm workspaces, members, and sharing projects, workflows and playbooks |
-| [Settings](settings.md) | Personalisation, models, API keys, security, activity, privacy and data |
+| [Organizations and sharing](organizations-and-sharing.md) | Firm workspaces, members, and sharing projects, skills and playbooks |
+| [Settings](settings.md) | Personalisation, models, API keys and their usage, security, activity, privacy and data |
 
 ## Keeping this wiki current
 

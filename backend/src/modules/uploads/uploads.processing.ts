@@ -1,4 +1,5 @@
 import {
+  completeInlineDocumentCleanup,
   createDocumentVersion,
   updateDocumentVersion,
 } from "../documents/documents.service";
@@ -24,7 +25,8 @@ import { pathToFileURL } from "node:url";
 import { resolveContentOrgId } from "../../lib/access";
 import { AppError } from "../../lib/appError";
 import { recordAudit } from "../../lib/audit";
-import { enqueueStorageCleanup } from "../../lib/dbq/enqueue";
+import { loadCreatorProfiles } from "../../lib/userLookup";
+import { enqueueDbJob, enqueueStorageCleanup } from "../../lib/dbq/enqueue";
 import { runIsolated } from "../../lib/dbq/jobScope";
 import { convertedPdfKey, officeFileToPdf } from "../../lib/convert";
 import {
@@ -50,7 +52,8 @@ import {
 import { createServerSupabase, type Db } from "../../lib/supabase";
 import { ExtractionBusyError, ExtractionLimitError, withBackgroundExtraction } from "../../lib/extraction/isolated";
 import { isAllocationFailure } from "../../lib/extraction/limits";
-import { MAX_UPLOAD_SIZE_BYTES, UPLOAD_VERIFICATION_LEASE_SECONDS } from "./uploads.manifest";
+import { MAX_UPLOAD_SIZE_BYTES, UPLOAD_VERIFICATION_LEASE_SECONDS, type UploadSessionRequest } from "./uploads.manifest";
+import { validateDestinationAccess, validateSkillAssetAccess } from "./uploads.access";
 import { startClaimLoop } from "./uploads.claimLoop";
 import { notifyUploadJobDueAt, onUploadJobQueued } from "./uploads.wake";
 
@@ -58,12 +61,7 @@ type UploadSessionRow = {
   id: string;
   user_id: string;
   user_email: string | null;
-  purpose:
-    | "document_create"
-    | "document_version_create"
-    | "document_version_replace"
-    | "workflow_reference_create"
-    | "workflow_reference_replace";
+  purpose: UploadSessionRequest["purpose"];
   destination: Record<string, unknown>;
   status: string;
 };
@@ -98,7 +96,10 @@ type UploadJobRow = {
 };
 
 export const UPLOAD_JOB_MAX_ATTEMPTS = 3;
-export const UPLOAD_JOB_LEASE_SECONDS = 30 * 60;
+// A running job renews its lease every minute (UPLOAD_WORKER_HEARTBEAT_MS),
+// so the lease only has to outlast a few missed renewals. It is how long a
+// job whose worker died waits before another worker takes it over.
+export const UPLOAD_JOB_LEASE_SECONDS = 5 * 60;
 // Same bounds as the background text jobs (documents.textJobs.ts): wait up
 // to a minute for the parser, then try again later without spending one of
 // the job's attempts.
@@ -113,7 +114,14 @@ const UPLOAD_WORKER_MAX_IDLE_POLL_MS = 15_000;
 const UPLOAD_WORKER_MAX_BACKOFF_MS = 30_000;
 const UPLOAD_WORKER_HEARTBEAT_MS = 60_000;
 const UPLOAD_SESSION_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-const UPLOAD_TEMP_RETENTION_MS = 2 * UPLOAD_JOB_LEASE_SECONDS * 1000;
+// Outlasts the longest a job may run (UPLOAD_JOB_WALL_CLOCK_MS, at most an
+// hour), so a running job's files are never removed from under it.
+const UPLOAD_TEMP_RETENTION_MS = 60 * 60 * 1000;
+// A job that has not renewed its lease for this long lost its worker, or ran
+// past its wall-clock budget.
+const UPLOAD_JOB_SILENT_MS = 3 * UPLOAD_WORKER_HEARTBEAT_MS;
+/** Jobs this process has reported as abandoned, so each is reported once. */
+const reportedAbandonedJobs = new Set<string>();
 const TERMINAL_UPLOAD_ERROR_CODES = new Set([
   "direct_upload_failed",
   "size_mismatch",
@@ -125,6 +133,7 @@ const TERMINAL_UPLOAD_ERROR_CODES = new Set([
   // again — it can only put it back, which is the bug this code prevents.
   "document_deleted",
   "document_changed",
+  "upload_destination_changed",
 ]);
 
 /**
@@ -151,6 +160,48 @@ class ChangedDocumentError extends AppError {
   constructor(readonly orphanedKeys: string[] = []) {
     super("upload.document_changed", "document_changed");
   }
+}
+
+class UploadDestinationChangedError extends AppError {
+  constructor(readonly stagedKeys: string[] = []) {
+    super("upload.destination_changed", "upload_destination_changed");
+  }
+}
+
+// A retry can stage the same keys a previous attempt already committed.
+// Both the durable job and its inline fallback check live references.
+async function cleanupStagedFiles(db: Db, error: unknown) {
+  if (!(error instanceof UploadDestinationChangedError)) return;
+  const keys = error.stagedKeys;
+  if (!keys.length) return;
+  if (process.env.DB_JOBS_ENABLED !== "false") {
+    try {
+      await enqueueDbJob(db, { kind: "document.cleanup", payload: { keys } });
+      return;
+    } catch (cause) {
+      reportError(cause, { tags: { component: "upload-worker", stage: "enqueue-cleanup" } });
+    }
+  }
+  await completeInlineDocumentCleanup(db, keys);
+}
+
+// A signed session may wait in the queue while the skill is published or
+// an edit grant is revoked. Recheck before copying any bytes. A failed read
+// remains retryable, a refused destination must end this session's attempt.
+async function recheckDestination(
+  db: Db,
+  session: UploadSessionRow,
+  file: UploadFileRow,
+) {
+  const access = await validateDestinationAccess(
+    { purpose: session.purpose, destination: session.destination, files: [file] },
+    session.user_id,
+    session.user_email ?? undefined,
+    db,
+  );
+  if (access.ok) return access;
+  if (access.kind === "internal") throw access.error;
+  throw new UploadDestinationChangedError();
 }
 
 class InvalidPdfFileError extends Error {
@@ -341,6 +392,62 @@ async function buildPdfRendition(args: {
   }
 }
 
+/** All three writes finish slow file processing before the final permission
+ * check. Standalone uploads need no extra DB reads. */
+async function prepareVersionFiles(
+  db: Db,
+  args: {
+    session: UploadSessionRow;
+    file: UploadFileRow;
+    artifact: SealedFileArtifact;
+    documentId: string;
+    skillId?: string | null;
+  },
+) {
+  const { session, file, artifact, documentId, skillId } = args;
+  const versionSlug = session.purpose === "document_create"
+    ? undefined
+    : file.resource_id.replace(/-/g, "");
+  const sourcePath = versionSlug
+    ? versionStorageKey(session.user_id, documentId, versionSlug, file.filename)
+    : storageKey(session.user_id, documentId, file.filename);
+  await copyFile(file.sealed_storage_path, sourcePath);
+  // Editor saves may skip conversion. An uploaded PDF is its own rendition.
+  const skipPdf = session.purpose === "document_version_replace" &&
+    session.destination.generate_pdf === false && file.file_type !== "pdf";
+  const pdfPath = skipPdf ? null : await buildPdfRendition({
+    sourceFilePath: artifact.filePath,
+    workingDirectory: artifact.directory,
+    fileType: file.file_type,
+    userId: session.user_id,
+    documentId,
+    versionSlug,
+    sourceStoragePath: sourcePath,
+  });
+  const pageCount =
+    file.file_type === "pdf" ? await countPdfPages(artifact.filePath) : null;
+  const textlessPageCount =
+    file.file_type === "pdf"
+      ? await countTextlessPdfPages(artifact.filePath)
+      : null;
+  const keys = pdfPath && pdfPath !== sourcePath ? [sourcePath, pdfPath] : [sourcePath];
+  if (skillId) {
+    const access = await validateSkillAssetAccess(skillId, session.user_id, session.user_email ?? undefined, db);
+    if (!access.ok) throw new UploadDestinationChangedError(keys);
+  }
+  return {
+    keys,
+    metadata: {
+      storage_path: sourcePath,
+      pdf_storage_path: pdfPath,
+      file_type: file.file_type,
+      size_bytes: artifact.size,
+      page_count: pageCount,
+      textless_page_count: textlessPageCount,
+    },
+  };
+}
+
 async function removeTemporaryArtifact(directory: string): Promise<void> {
   await rm(directory, { recursive: true, force: true }).catch((error) => {
     console.error("[upload-worker] temporary file cleanup failed", {
@@ -433,7 +540,7 @@ async function processCreatedDocument(
     | "standalone"
     | "project"
     | "library"
-    | "workflow";
+    | "skill";
   const projectId =
     scope === "project" ? (destination.project_id as string) : null;
   const folderId =
@@ -449,13 +556,13 @@ async function processCreatedDocument(
         null)
       : null;
   const libraryKind =
-    scope === "workflow"
-      ? "workflow_asset"
+    scope === "skill"
+      ? "skill_asset"
       : scope === "library"
         ? (destination.library_kind as "file" | "template")
         : "file";
-  const workflowId =
-    scope === "workflow" ? (destination.workflow_id as string) : null;
+  const skillId =
+    scope === "skill" ? (destination.skill_id as string) : null;
   const documentId = file.resource_id;
   const versionId = file.id;
 
@@ -466,16 +573,8 @@ async function processCreatedDocument(
   const resolvedOrg = await resolveContentOrgId(db, { projectId });
   if (!resolvedOrg.ok) throw new Error(resolvedOrg.detail);
   let orgId = resolvedOrg.orgId;
-  if (!orgId && workflowId) {
-    // A workflow asset belongs to its workflow's tenant: an org workflow's
-    // assets must survive their uploader's account the way the workflow does.
-    const { data: workflowRow, error: workflowError } = await db
-      .from("workflows")
-      .select("org_id")
-      .eq("id", workflowId)
-      .maybeSingle();
-    if (workflowError) throw new Error(workflowError.message);
-    orgId = (workflowRow as { org_id?: string | null } | null)?.org_id ?? null;
+  if (scope === "skill") {
+    orgId = (await recheckDestination(db, session, file)).skillOrgId ?? null;
   }
   if (!orgId && (scope === "standalone" || scope === "library")) {
     // Uploaded on its own: the workspace the session named, which was
@@ -515,7 +614,7 @@ async function processCreatedDocument(
       folder_id: folderId,
       library_kind: libraryKind,
       library_folder_id: libraryFolderId,
-      workflow_id: workflowId,
+      skill_id: skillId,
     },
     { onConflict: "id" },
   );
@@ -534,41 +633,23 @@ async function processCreatedDocument(
     if (markerError) throw markerError;
   }
 
-  const sourcePath = storageKey(session.user_id, documentId, file.filename);
-  await copyFile(file.sealed_storage_path, sourcePath);
-  const pdfPath = await buildPdfRendition({
-    sourceFilePath: artifact.filePath,
-    workingDirectory: artifact.directory,
-    fileType: file.file_type,
-    userId: session.user_id,
-    documentId,
-    sourceStoragePath: sourcePath,
+  const { metadata, keys } = await prepareVersionFiles(db, {
+    session, file, artifact, documentId, skillId,
   });
-  const pageCount =
-    file.file_type === "pdf" ? await countPdfPages(artifact.filePath) : null;
-  const textlessPageCount =
-    file.file_type === "pdf"
-      ? await countTextlessPdfPages(artifact.filePath)
-      : null;
 
   const { error: versionError } = await createDocumentVersion(db, {
     id: versionId,
     document_id: documentId,
-    storage_path: sourcePath,
-    pdf_storage_path: pdfPath,
+    ...metadata,
     source: "upload",
     version_number: 1,
     filename: file.filename,
-    file_type: file.file_type,
-    size_bytes: artifact.size,
-    page_count: pageCount,
-    textless_page_count: textlessPageCount,
     content_sha256: artifact.sha256,
   });
   // The document went while we were converting: stop, and hand the bytes we
   // just uploaded to cleanup rather than leaving them for a retry to adopt.
   if (versionError && isMissingDocumentError(versionError))
-    throw new DeletedDocumentError(documentId, [sourcePath, pdfPath]);
+    throw new DeletedDocumentError(documentId, keys);
   if (versionError) throw versionError;
 
   const { data: document, error: updateError } = await db
@@ -596,19 +677,19 @@ async function processCreatedDocument(
     documentId,
   });
 
+  // The same uploader label document listings carry, so the new row names
+  // its uploader before the list is next reloaded.
+  const uploader = (await loadCreatorProfiles(db, [document])).get(session.user_id);
   return {
     ...document,
+    ...metadata,
+    owner_email: null,
+    owner_display_name: uploader?.display_name ?? null,
     filename: file.filename,
-    storage_path: sourcePath,
-    pdf_storage_path: pdfPath,
     folder_id:
       scope === "library"
         ? ((document.library_folder_id as string | null | undefined) ?? null)
         : ((document.folder_id as string | null | undefined) ?? null),
-    file_type: file.file_type,
-    size_bytes: artifact.size,
-    page_count: pageCount,
-    textless_page_count: textlessPageCount,
     active_version_number: 1,
   };
 }
@@ -619,53 +700,29 @@ async function processNewDocumentVersion(
   file: UploadFileRow,
   artifact: SealedFileArtifact,
 ) {
-  const documentId = session.destination.document_id as string;
+  const access = await recheckDestination(db, session, file);
+  const documentId = uploadedDocumentId(session, file);
+  if (!documentId) throw new UploadDestinationChangedError();
   const versionId = file.resource_id;
   const requestedFilename =
     (session.destination.filename as string | undefined)?.trim() ||
     file.filename;
-  const versionSlug = versionId.replace(/-/g, "");
-  const sourcePath = versionStorageKey(
-    session.user_id,
-    documentId,
-    versionSlug,
-    file.filename,
-  );
-  await copyFile(file.sealed_storage_path, sourcePath);
-  const pdfPath = await buildPdfRendition({
-    sourceFilePath: artifact.filePath,
-    workingDirectory: artifact.directory,
-    fileType: file.file_type,
-    userId: session.user_id,
-    documentId,
-    versionSlug,
-    sourceStoragePath: sourcePath,
+  const { metadata, keys } = await prepareVersionFiles(db, {
+    session, file, artifact, documentId, skillId: access.skillId,
   });
-  const pageCount =
-    file.file_type === "pdf" ? await countPdfPages(artifact.filePath) : null;
-  const textlessPageCount =
-    file.file_type === "pdf"
-      ? await countTextlessPdfPages(artifact.filePath)
-      : null;
 
   const { data: version, error } = await createDocumentVersion(db, {
     id: versionId,
     document_id: documentId,
-    storage_path: sourcePath,
-    pdf_storage_path: pdfPath,
+    ...metadata,
     source: "user_upload",
-
     filename: requestedFilename,
-    file_type: file.file_type,
-    size_bytes: artifact.size,
-    page_count: pageCount,
-    textless_page_count: textlessPageCount,
     content_sha256: artifact.sha256,
   });
   // Adding a version to a document that has been deleted is the same race as
   // the create path, with the same answer: stop, and clean up these bytes.
   if (error && isMissingDocumentError(error))
-    throw new DeletedDocumentError(documentId, [sourcePath, pdfPath]);
+    throw new DeletedDocumentError(documentId, keys);
   if (error || !version)
     throw error ?? new Error("version_insert_returned_no_data");
 
@@ -736,46 +793,18 @@ async function processReplacementDocumentVersion(
     if (currentHash !== expectedHash) throw new ChangedDocumentError();
   }
 
-  const versionSlug = file.resource_id.replace(/-/g, "");
-  const sourcePath = versionStorageKey(
-    session.user_id,
-    documentId,
-    versionSlug,
-    file.filename,
-  );
-  await copyFile(file.sealed_storage_path, sourcePath);
-  // Editor saves only persist the source. Clearing the previous rendition in
-  // the same update prevents serving stale PDF content; lifecycle cleanup
-  // retires that object. An uploaded PDF is already its own rendition.
-  const pdfPath = session.destination.generate_pdf === false && file.file_type !== "pdf"
-    ? null
-    : await buildPdfRendition({
-        sourceFilePath: artifact.filePath,
-        workingDirectory: artifact.directory,
-        fileType: file.file_type,
-        userId: session.user_id,
-        documentId,
-        versionSlug,
-        sourceStoragePath: sourcePath,
-      });
-  const pageCount =
-    file.file_type === "pdf" ? await countPdfPages(artifact.filePath) : null;
-  const textlessPageCount =
-    file.file_type === "pdf"
-      ? await countTextlessPdfPages(artifact.filePath)
-      : null;
+  const access = await recheckDestination(db, session, file);
+  const { metadata, keys } = await prepareVersionFiles(db, {
+    session, file, artifact, documentId, skillId: access.skillId,
+  });
+
   const { data: updated, error } = await updateDocumentVersion(
     db,
     documentId,
     versionId,
     {
-      storage_path: sourcePath,
-      pdf_storage_path: pdfPath,
+      ...metadata,
       filename: file.filename,
-      file_type: file.file_type,
-      size_bytes: artifact.size,
-      page_count: pageCount,
-      textless_page_count: textlessPageCount,
       content_sha256: artifact.sha256,
       created_at: new Date().toISOString(),
     },
@@ -785,11 +814,26 @@ async function processReplacementDocumentVersion(
     } : undefined,
   );
   if (!error && !updated && expectedHash)
-    throw new ChangedDocumentError([sourcePath, ...(pdfPath ? [pdfPath] : [])]);
+    throw new ChangedDocumentError(keys);
   if (error || !updated)
     throw error ?? new Error("version_update_returned_no_data");
 
   return updated;
+}
+
+/** The document an upload session file lands in, including legacy references. */
+function uploadedDocumentId(session: UploadSessionRow, file: UploadFileRow): string | null {
+  switch (session.purpose) {
+    case "document_create":
+    case "skill_reference_create":
+      return file.resource_id;
+    case "document_version_create":
+    case "document_version_replace":
+      return (session.destination.document_id as string | undefined) ?? null;
+    case "skill_reference_replace":
+      return (session.destination.reference_id as string | undefined) ?? null;
+  }
+  return null;
 }
 
 export async function processUploadFile(
@@ -805,6 +849,9 @@ export async function processUploadFile(
       case "document_create":
         return await processCreatedDocument(db, session, file, artifact);
       case "document_version_create":
+      case "skill_reference_replace":
+        // A legacy replacement is retained as a new version. Keep its
+        // original skill and reference IDs for the access check.
         return await processNewDocumentVersion(db, session, file, artifact);
       case "document_version_replace":
         return await processReplacementDocumentVersion(
@@ -813,33 +860,17 @@ export async function processUploadFile(
           file,
           artifact,
         );
-      case "workflow_reference_create":
+      case "skill_reference_create":
         // Complete upload sessions created by the previous release using the
-        // standard workflow-asset document path.
+        // standard skill-asset document path.
         return await processCreatedDocument(
           db,
           {
             ...session,
             purpose: "document_create",
             destination: {
-              scope: "workflow",
-              workflow_id: session.destination.workflow_id,
-            },
-          },
-          file,
-          artifact,
-        );
-      case "workflow_reference_replace":
-        // A former replacement is retained as a new version so history is not
-        // destroyed during a rolling deployment.
-        return await processNewDocumentVersion(
-          db,
-          {
-            ...session,
-            purpose: "document_version_create",
-            destination: {
-              document_id: session.destination.reference_id,
-              filename: file.filename,
+              scope: "skill",
+              skill_id: session.destination.skill_id,
             },
           },
           file,
@@ -891,7 +922,7 @@ async function markCreatedDocumentFailed(
   session: UploadSessionRow,
   file: UploadFileRow,
 ): Promise<void> {
-  if (session.purpose !== "document_create") return;
+  if (session.purpose !== "document_create" && session.purpose !== "skill_reference_create") return;
   const { error } = await db
     .from("documents")
     .update({ status: "error", updated_at: new Date().toISOString() })
@@ -906,7 +937,7 @@ async function removeFailedCreatedDocument(
   session: UploadSessionRow,
   file: UploadFileRow,
 ): Promise<void> {
-  if (session.purpose !== "document_create") return;
+  if (session.purpose !== "document_create" && session.purpose !== "skill_reference_create") return;
   markStage("failed-document-remove");
   // The row goes first, and the objects only if the row went. An earlier
   // attempt of this job may have committed a version (which sets
@@ -1073,10 +1104,12 @@ export async function processUploadJob(
         terminalProcessingFailure =
           error instanceof DeletedDocumentError ||
           error instanceof ChangedDocumentError ||
+          error instanceof UploadDestinationChangedError ||
           error instanceof InvalidPdfFileError ||
           (error instanceof DocxValidationError && error.code !== "processing_failed");
         if (
           !(error instanceof ChangedDocumentError) &&
+          !(error instanceof UploadDestinationChangedError) &&
           !(error instanceof InvalidPdfFileError) &&
           !(error instanceof DocxValidationError && error.code === "invalid_docx_package")
         ) {
@@ -1106,6 +1139,7 @@ export async function processUploadJob(
             status: "error",
             error_code: error instanceof ChangedDocumentError
               ? "document_changed"
+              : error instanceof UploadDestinationChangedError ? "upload_destination_changed"
               : error instanceof DeletedDocumentError ? "document_deleted"
               : error instanceof InvalidPdfFileError ? "invalid_pdf_file"
               : error instanceof DocxValidationError ? error.code
@@ -1119,6 +1153,8 @@ export async function processUploadJob(
           // Durable, best-effort: these objects have no row pointing at them
           // any more, so this job is the last place that knows their keys.
           await enqueueStorageCleanup(db, error.orphanedKeys);
+        } else {
+          await cleanupStagedFiles(db, error);
         }
         await markCreatedDocumentFailed(db, typedSession, file);
         await heartbeatJob(db, jobId, workerId);
@@ -1289,6 +1325,31 @@ export async function cleanupUploadSessions(db: Db): Promise<void> {
       .eq("status", "processing");
     if (fileError) throw fileError;
     await refreshUploadSessionStatus(db, job.session_id);
+  }
+
+  // Abandoned jobs are retried once their lease expires. Reported, so that
+  // how often a worker dies mid-job, and what it costs, can be seen.
+  const { data: abandonedJobs, error: abandonedError } = await db
+    .from("upload_processing_jobs")
+    .select("id, attempts, locked_at")
+    .eq("status", "running")
+    .lt("locked_at", new Date(now.getTime() - UPLOAD_JOB_SILENT_MS).toISOString())
+    .limit(20);
+  if (abandonedError) throw abandonedError;
+  if (reportedAbandonedJobs.size > 1000) reportedAbandonedJobs.clear();
+  for (const job of abandonedJobs ?? []) {
+    if (reportedAbandonedJobs.has(job.id)) continue;
+    reportedAbandonedJobs.add(job.id);
+    reportError(new AppError("upload.job_abandoned", "upload_job_stopped_renewing"), {
+      level: "warning",
+      fingerprint: ["upload-job-abandoned"],
+      tags: { component: "upload-worker", stage: "lease" },
+      extra: {
+        job_id: job.id,
+        attempts: job.attempts,
+        silent_seconds: Math.round((now.getTime() - Date.parse(job.locked_at)) / 1000),
+      },
+    });
   }
 
   const { data: sessions, error: sessionsError } = await db

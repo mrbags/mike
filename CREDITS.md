@@ -10,10 +10,10 @@ infrastructure, and development workflow, including optional local integrations.
 
 | Project | How Mike uses it |
 | --- | --- |
-| [LibreOffice](https://www.libreoffice.org/) | Server-side office-document conversion, including PDF renditions. |
-| [libreoffice-convert](https://github.com/elwerene/libreoffice-convert) | Node.js integration with LibreOffice's conversion tools. |
+| [LibreOffice](https://www.libreoffice.org/) | Server-side conversion of legacy `.doc` and `.ppt` files to PDF, and their text extraction. |
 | [PDF.js](https://github.com/mozilla/pdf.js) | PDF viewing in the browser and PDF text extraction on the backend through `pdfjs-dist`. |
 | [EigenPal DOCX Editor](https://github.com/eigenpal/docx-editor) | Browser-based Word document viewing and editing through `@docx-editor.dev/core`, `@docx-editor.dev/react`, and the packaged fonts. The backend runs the same core headlessly to record the assistant's document edits as tracked changes. |
+| [EigenPal PPTX Editor](https://github.com/eigenpal/pptx-editor) | Browser-based PowerPoint viewing through `@pptx-editor.dev/core` and `@pptx-editor.dev/react`. |
 | [Mammoth](https://github.com/mwilliamson/mammoth.js) | Extracting content from Word documents. |
 | [docx](https://github.com/dolanmiu/docx) | Creating Word documents. |
 | [FortuneSheet](https://github.com/ruilisi/fortune-sheet) | Interactive spreadsheet viewing and editing. |
@@ -58,7 +58,7 @@ infrastructure, and development workflow, including optional local integrations.
 | [stella](https://github.com/stella/stella) | The SEC EDGAR company lookup in `backend/src/lib/edgar.ts` is adapted from stella's business-registries EDGAR client (Apache-2.0). |
 | [Doctor](https://github.com/freelawproject/doctor) and [X-Ray](https://github.com/freelawproject/x-ray) | Free Law Project's document service, run unmodified as an optional container for OCR and failed-redaction checks (BSD-2-Clause; X-Ray uses PyMuPDF, AGPL-3.0). |
 | [eyecite](https://github.com/freelawproject/eyecite) and [reporters-db](https://github.com/freelawproject/reporters-db) | The case-citation finder in `backend/src/lib/caseCitations.ts` is modelled on eyecite, and `backend/src/lib/reporterAbbreviations.ts` is generated from reporters-db (BSD-2-Clause; license text below). |
-| [Descrybe Legal Research Workflows](https://github.com/descrybe-com/descrybe-legal-research-workflows) | The Legal Research Pack in `backend/workflows/assistant-workflows/legal-research-pack/` adapts Descrybe's `authority-finder` and `citation-quote-auditor` workflows (Apache-2.0, Copyright 2026 Descrybe). The workflows were rewritten to run on CourtListener, DingDuff and the optional Descrybe Legal Engine connector, the adverse sweep defaults to filing mode and adds a Rule 3.3 disclosure check, and the quote check never retries with a shortened quote. |
+| [Descrybe Legal Research Workflows](https://github.com/descrybe-com/descrybe-legal-research-workflows) | The Legal Research Pack in `backend/skills/assistant-workflows/legal-research-pack/` adapts Descrybe's `authority-finder` and `citation-quote-auditor` workflows (Apache-2.0, Copyright 2026 Descrybe). The workflows were rewritten to run on CourtListener, DingDuff and the optional Descrybe Legal Engine connector, the adverse sweep defaults to filing mode and adds a Rule 3.3 disclosure check, and the quote check never retries with a shortened quote. |
 | [Ollama](https://github.com/ollama/ollama) | Optional local language-model inference. |
 | [Zod](https://github.com/colinhacks/zod) | Runtime schema validation. |
 | [PostgreSQL](https://www.postgresql.org/) | Persistent application data. |
@@ -76,10 +76,10 @@ infrastructure, and development workflow, including optional local integrations.
 
 | Project | How Mike uses it |
 | --- | --- |
-| [claude-for-legal](https://github.com/anthropics/claude-for-legal) | The Pre-Trial Motions Pack, Trial Prep Pack and first-pass privilege review in `backend/workflows/` are adapted from its `litigation-legal` skills (Apache-2.0). |
+| [claude-for-legal](https://github.com/anthropics/claude-for-legal) | The Pre-Trial Motions Pack, Trial Prep Pack and first-pass privilege review in `backend/skills/` are adapted from its `litigation-legal` skills (Apache-2.0). |
 | [CaseMark skills](https://github.com/CaseMark/skills) | The case assessment memo and pre-suit demand letter workflows are adapted from its `case-intake-initial-fact-memo` and `demand-letter` skills (Apache-2.0). |
 | [LegalQuants lq-plugin-oss](https://github.com/LegalQuants/lq-plugin-oss) | The client status letter and opposing counsel letter workflows are adapted from its `client-update` and `correspondence` litigation skills (Apache-2.0). |
-| [claude-legal-skill](https://github.com/evolsb/claude-legal-skill) | The CUAD contract risk review workflow is adapted from its `contract-review` skill (MIT; notice in `backend/workflows/README.md`). |
+| [claude-legal-skill](https://github.com/evolsb/claude-legal-skill) | The CUAD contract risk review workflow is adapted from its `contract-review` skill (MIT; notice in `backend/skills/README.md`). |
 
 ## Development and testing
 
