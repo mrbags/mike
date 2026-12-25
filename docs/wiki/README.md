@@ -24,6 +24,7 @@ steps), **Tips and limits**, and **Related** pages.
 | Page | What it covers |
 | --- | --- |
 | [Projects (matters)](projects.md) | One place per matter: documents, chats, reviews, deadlines, memory |
+| [Privileged projects](privileged-projects.md) | Keeping a matter on local or approved zero-retention AI models |
 | [Library and templates](library.md) | Your files, your templates, and the preset template catalog |
 | [Scanned PDFs and redaction checks](scans-and-redactions.md) | Reading scans, and finding redactions that only cover the text |
 | [Client intake and conflict checks](client-intake.md) | Conflict check before the client's story, emergency flags, an AI summary, and opening the matter |

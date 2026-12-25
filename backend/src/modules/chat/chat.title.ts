@@ -1,3 +1,4 @@
+import type { UsageContext } from "../../lib/llm/types";
 import { abortable } from "../../lib/abortable";
 import { completeText, type UserApiKeys } from "../../lib/llm";
 import {
@@ -126,7 +127,7 @@ export async function generateAssistantChatTitle(args: {
     apiKeys?: UserApiKeys;
     abortSignal?: AbortSignal;
     /** Whose usage the title is: the person and the chat's workspace. */
-    usage: { userId: string; orgId: string | null };
+    usage: Omit<UsageContext, "surface">;
 }): Promise<string> {
     const controller = new AbortController();
     const abort = () => controller.abort(args.abortSignal?.reason);

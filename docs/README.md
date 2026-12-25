@@ -29,6 +29,8 @@
   redactions
 - [CourtListener integration](courtlistener.md) — live US case-law tools and
   optional bulk data
+- [Privileged projects](privileged-projects.md) — keeping a project on local or
+  approved zero-retention models, and what that does not cover
 - [Web search](web-search.md) — provider search and search services, page
   reading, keys, and safety
 - [Subagents](subagents.md) — delegated tasks, what they may do, approvals,

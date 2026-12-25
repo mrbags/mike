@@ -23,7 +23,7 @@ import { usageTokensOf } from "./modelPrices";
 import type {
   ApiKeyName,
   TokenUsage,
-  UsageContext,
+  UsageRecordContext,
   UserApiKeys,
 } from "./types";
 
@@ -88,7 +88,7 @@ export function usageKeySource(model: string, apiKeys?: UserApiKeys): UsageKeySo
  * totals are written later.
  */
 export function recordModelUsage(args: {
-  context: UsageContext;
+  context: UsageRecordContext;
   model: string;
   apiKeys?: UserApiKeys;
   usage: TokenUsage;

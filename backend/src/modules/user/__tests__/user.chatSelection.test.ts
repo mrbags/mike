@@ -27,7 +27,7 @@ describe("cross-surface chat selection", () => {
     "selects request, then chat, then profile: %j",
     async (args, selectedModel) => {
       expect(
-        await resolveUserChatSelection(db, { userId: "actor", ...args }),
+        await resolveUserChatSelection(db, { matter: {}, userId: "actor", ...args }),
       ).toMatchObject({ ok: true, selectedModel, modelSettings: profile });
       expect(settings).toHaveBeenCalledExactlyOnceWith("actor", db, {
         orgId: undefined,
@@ -37,6 +37,7 @@ describe("cross-surface chat selection", () => {
 
   it("resolves against the keys of the chat's organization", async () => {
     await resolveUserChatSelection(db, {
+      matter: {},
       userId: "actor",
       chatModel: "claude-fable-5-1",
       orgId: "org-1",
@@ -55,7 +56,7 @@ describe("cross-surface chat selection", () => {
     "selects and normalizes reasoning: %j",
     async (args, selectedReasoningLevel) => {
       expect(
-        await resolveUserChatSelection(db, { userId: "actor", ...args }),
+        await resolveUserChatSelection(db, { matter: {}, userId: "actor", ...args }),
       ).toMatchObject({ ok: true, selectedReasoningLevel });
     },
   );
@@ -63,6 +64,7 @@ describe("cross-surface chat selection", () => {
   it("keeps explicit invalid requests as failures instead of falling back", async () => {
     expect(
       await resolveUserChatSelection(db, {
+      matter: {},
         userId: "actor",
         requestedModel: "not-a-model",
       }),
@@ -72,6 +74,7 @@ describe("cross-surface chat selection", () => {
     settings.mockResolvedValue({ ...profile, api_keys: {} });
     expect(
       await resolveUserChatSelection(db, {
+      matter: {},
         userId: "actor",
         requestedModel: "gpt-6-luna",
       }),
@@ -80,7 +83,7 @@ describe("cross-surface chat selection", () => {
   it("does not invent a model for a user without a selection", async () => {
     settings.mockResolvedValue({ ...profile, last_selected_chat_model: null });
     expect(
-      await resolveUserChatSelection(db, { userId: "actor" }),
+      await resolveUserChatSelection(db, { matter: {}, userId: "actor" }),
     ).toMatchObject({ ok: false, status: 400, code: "model_required" });
   });
 });

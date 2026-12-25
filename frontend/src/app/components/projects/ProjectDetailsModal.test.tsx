@@ -1,13 +1,20 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { MikeApiError, listOrgs } from "@/app/lib/mikeApi";
+import {
+    MikeApiError,
+    getMatterPrivilege,
+    listOrgs,
+    setMatterPrivilege,
+} from "@/app/lib/mikeApi";
 import type { Project } from "@/app/components/shared/types";
 import { ProjectDetailsModal } from "./ProjectDetailsModal";
 
 vi.mock("@/app/lib/mikeApi", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/app/lib/mikeApi")>()),
     listOrgs: vi.fn(),
+    getMatterPrivilege: vi.fn(),
+    setMatterPrivilege: vi.fn(),
 }));
 
 vi.mock("./ProjectPracticeField", () => ({
@@ -38,12 +45,19 @@ const project = {
     updated_at: "2026-01-01T00:00:00Z",
 } satisfies Project;
 
+const NOT_PRIVILEGED = {
+    privileged: false,
+    can_edit: true,
+    allowed_models: null,
+};
+
 describe("ProjectDetailsModal", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         vi.mocked(listOrgs).mockResolvedValue([
             { id: "org-1", name: "Elite Law LLP" } as never,
         ]);
+        vi.mocked(getMatterPrivilege).mockResolvedValue(NOT_PRIVILEGED);
     });
 
     it("shows the current organisation in project details", async () => {
@@ -236,6 +250,72 @@ describe("ProjectDetailsModal", () => {
             expect(
                 screen.queryByRole("group", { name: "Organisational Access" }),
             ).not.toBeInTheDocument();
+        });
+    });
+
+    describe("the privileged switch", () => {
+        const privilegedSwitch = () =>
+            screen.findByRole("switch", {
+                name: "Only use local or approved AI models",
+            });
+
+        it("marks the project without rewriting its other details", async () => {
+            const onSave = vi.fn();
+            vi.mocked(setMatterPrivilege).mockResolvedValue({
+                privileged: true,
+                can_edit: true,
+                allowed_models: { approved: [], ollama_local: true },
+            });
+            render(
+                <ProjectDetailsModal
+                    open
+                    project={{ ...project, id: "project-mark" }}
+                    canEdit
+                    onClose={vi.fn()}
+                    onSave={onSave}
+                />,
+            );
+            const toggle = await privilegedSwitch();
+            await vi.waitFor(() => expect(toggle).toBeEnabled());
+            await userEvent.click(toggle);
+            expect(setMatterPrivilege).not.toHaveBeenCalled();
+            await userEvent.click(
+                screen.getByRole("button", { name: "Update" }),
+            );
+            expect(await screen.findByText("Updated")).toBeInTheDocument();
+            expect(setMatterPrivilege).toHaveBeenCalledWith("project-mark", true);
+            expect(onSave).not.toHaveBeenCalled();
+            expect(toggle).toBeChecked();
+        });
+
+        it("cannot be moved without permission to manage the project", async () => {
+            render(
+                <ProjectDetailsModal
+                    open
+                    project={{ ...project, id: "project-view" }}
+                    canEdit={false}
+                    onClose={vi.fn()}
+                    onSave={vi.fn()}
+                />,
+            );
+            expect(await privilegedSwitch()).toBeDisabled();
+        });
+
+        it("cannot be moved while the saved answer is unknown", async () => {
+            vi.mocked(getMatterPrivilege).mockRejectedValue(new Error("down"));
+            render(
+                <ProjectDetailsModal
+                    open
+                    project={{ ...project, id: "project-unknown" }}
+                    canEdit
+                    onClose={vi.fn()}
+                    onSave={vi.fn()}
+                />,
+            );
+            expect(
+                await screen.findByText(/Could not load whether/),
+            ).toBeInTheDocument();
+            expect(await privilegedSwitch()).toBeDisabled();
         });
     });
 });

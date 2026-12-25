@@ -1,3 +1,8 @@
+import {
+  loadMatterModelPolicy,
+  modelAllowedByPolicy,
+  type MatterModelPolicy,
+} from "../../lib/llm/matterPrivilege";
 import { randomUUID } from "node:crypto";
 import { checkProjectAccess, creatorCanReachWorkspace, ensureChatAccess, ensureReviewAccess, projectHasSharedAudience } from "../../lib/access";
 import { hasDirectContentGrants } from "../../lib/contentAccess";
@@ -69,6 +74,8 @@ type CuratorConversation = {
   appOrgId: string | null;
   actorEmail: string | null;
   messages: MemoryCuratorStoredMessage[];
+  /** What a privileged matter in the conversation allows, or null. */
+  matterPolicy: MatterModelPolicy | null;
 };
 
 type CuratorPersonalisation = NonNullable<
@@ -121,6 +128,8 @@ export function memoryCuratorModelForChat(args: {
    * model is already verified against these keys by the caller.
    */
   apiKeys?: UserApiKeys;
+  /** A privileged matter's rule; a preference it excludes gives way too. */
+  matterPolicy?: MatterModelPolicy | null;
 }): string {
   const preferred =
     args.environmentOverride?.trim() ||
@@ -128,7 +137,11 @@ export function memoryCuratorModelForChat(args: {
     args.chatModel;
   if (!args.apiKeys || preferred === args.chatModel) return preferred;
   const canonical = resolveModel(preferred, "");
-  if (canonical && hasApiKeyForModel(canonical, args.apiKeys)) {
+  if (
+    canonical &&
+    hasApiKeyForModel(canonical, args.apiKeys) &&
+    modelAllowedByPolicy(args.matterPolicy, canonical)
+  ) {
     return canonical;
   }
   log.warn("memory", "curator model unavailable; using the chat model", {
@@ -631,6 +644,16 @@ export async function loadConversation(
     );
   }
 
+  // What a privileged matter's conversation says stays with the matter: it is
+  // not learned into the person's own memory, which every chat they start
+  // reads, whatever model that chat runs on.
+  const matterPolicy = await loadMatterModelPolicy(
+    db,
+    { conversations: [{ surface: state.surface, id: state.conversation_id }] },
+    state.actor_user_id,
+  );
+  if (matterPolicy) appMemoryEligible = false;
+
   // The container is derived again from the canonical conversation row. A
   // stale or forged queued payload can never redirect a project memory write.
   if (projectId !== state.project_id) projectWritable = false;
@@ -643,6 +666,7 @@ export async function loadConversation(
     appOrgId,
     actorEmail: email,
     messages,
+    matterPolicy,
   };
 }
 
@@ -910,7 +934,15 @@ export async function runMemoryCuratorScope(
     await services.stream({
       model: args.model,
       apiKeys: args.apiKeys,
-      usage: { userId: args.actorUserId, orgId: args.orgId, surface: "memory" },
+      usage: {
+        userId: args.actorUserId,
+        orgId: args.orgId,
+        surface: "memory",
+        matter: {
+          projectIds: [args.file.project_id],
+          conversations: [{ surface: args.surface, id: args.conversationId }],
+        },
+      },
       maxIterations: 3,
       requireTools: true,
       tools: [MEMORY_CURATOR_WRITE_TOOL],
@@ -1519,6 +1551,7 @@ export async function handleMemoryConsolidation(
     userId: state.actor_user_id,
     db,
     orgId: conversation.orgId,
+    matterPolicy: conversation.matterPolicy,
   });
   if (!resolved.ok) {
     // The actor has no model this curator may use (no key, every provider
@@ -1540,6 +1573,7 @@ export async function handleMemoryConsolidation(
     memoryCuratorModel: settings.memory_curator_model,
     environmentOverride: process.env.MEMORY_CURATOR_MODEL,
     apiKeys: settings.api_keys,
+    matterPolicy: conversation.matterPolicy,
   });
 
   const scopeFailures: unknown[] = [];

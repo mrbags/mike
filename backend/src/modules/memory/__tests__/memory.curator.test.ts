@@ -1070,6 +1070,8 @@ describe("memory curator Word conversation", () => {
       { table: "word_chat_messages", data: [] },
       // loadEligibleMemoryMessages: no eligible turns yet.
       { table: "word_chat_messages", data: [] },
+      // Attachments from a privileged matter: none.
+      { table: "word_chat_messages", data: [] },
     ]);
     const conversation = await loadConversation(withActor(fake.db), state);
     expect(conversation).toMatchObject({

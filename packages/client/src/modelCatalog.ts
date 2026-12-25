@@ -552,7 +552,8 @@ export type NoModelsReason =
   | "providers-disabled"
   | "org-api-keys"
   | "org-router-models"
-  | "org-providers-disabled";
+  | "org-providers-disabled"
+  | "privileged-project";
 
 /**
  * Why the model list is empty, so the warning can point at the fix:
@@ -572,6 +573,9 @@ export type NoModelsReason =
  *   keys are never used in its place.
  * A cause that sits with a key that is not the organization's keeps its
  * personal reason.
+ *
+ * "privileged-project" is the picker's own finding: there are models, but
+ * none that the privileged project it is in may use.
  */
 export function noModelsReason(
   keys: ProviderKeyStates | null | undefined,
@@ -614,6 +618,8 @@ export const NO_MODELS_MESSAGES: Record<NoModelsReason, string> = {
     "Your organization has turned its model providers off. Ask an organization admin to turn one back on in Organization.",
   "org-api-keys":
     "Your organization has not set up a model provider yet. Ask an organization admin to add one in Organization.",
+  "privileged-project":
+    "This project is marked privileged, and none of your models are local or from a provider approved as zero-retention. Approve a provider in Settings → Model Preferences. In an organization, its owners and admins approve providers.",
 };
 
 /** Whether the fix for an empty picker sits with the organization's admins. */

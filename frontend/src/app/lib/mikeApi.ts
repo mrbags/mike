@@ -4898,6 +4898,77 @@ export interface DeadlineTriggerPayload {
     label?: string | null;
 }
 
+/** Which models a privileged project may use. */
+export interface AllowedMatterModels {
+    /** Approved providers, and deployment models by their own id. */
+    approved: string[];
+    /** Whether Ollama runs on the deployment's own machines. */
+    ollama_local: boolean;
+}
+
+export interface MatterPrivilege {
+    privileged: boolean;
+    can_edit: boolean;
+    /** Null when the project is not privileged. */
+    allowed_models: AllowedMatterModels | null;
+}
+
+export interface ZeroRetentionProviders {
+    providers: { id: string; label: string; approved: boolean }[];
+    can_edit: boolean;
+}
+
+export async function getMatterPrivilege(
+    projectId: string,
+): Promise<MatterPrivilege> {
+    return apiRequest<MatterPrivilege>(
+        "projects.privilege",
+        `/projects/${encodeURIComponent(projectId)}/privilege`,
+    );
+}
+
+export async function setMatterPrivilege(
+    projectId: string,
+    privileged: boolean,
+): Promise<MatterPrivilege> {
+    return apiRequest<MatterPrivilege>(
+        "projects.privilege_update",
+        `/projects/${encodeURIComponent(projectId)}/privilege`,
+        {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ privileged }),
+        },
+    );
+}
+
+/** `workspace` is "personal" or an organization's id. */
+export async function getZeroRetentionProviders(
+    workspace: string,
+    signal?: AbortSignal,
+): Promise<ZeroRetentionProviders> {
+    return apiRequest<ZeroRetentionProviders>(
+        "zero_retention.list",
+        `/zero-retention-providers?workspace=${encodeURIComponent(workspace)}`,
+        { signal },
+    );
+}
+
+export async function setZeroRetentionProviders(
+    workspace: string,
+    approved: string[],
+): Promise<ZeroRetentionProviders> {
+    return apiRequest<ZeroRetentionProviders>(
+        "zero_retention.update",
+        `/zero-retention-providers?workspace=${encodeURIComponent(workspace)}`,
+        {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ approved }),
+        },
+    );
+}
+
 function deadlinesPath(projectId: string, rest = ""): string {
     return `/projects/${encodeURIComponent(projectId)}/deadlines${rest}`;
 }

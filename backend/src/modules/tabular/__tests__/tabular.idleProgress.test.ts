@@ -93,7 +93,7 @@ it.each([
       ],
       cellMap: new Map(),
       model: "m",
-      apiKeys: {}, usage: { userId: "user-1", orgId: null, surface: "tabular_extract" },
+      apiKeys: {}, usage: { userId: "user-1", orgId: null, surface: "tabular_extract", matter: {} },
       generationId: "g",
       abortSignal: run.signal,
       onActivity: run.touch,

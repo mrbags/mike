@@ -164,6 +164,7 @@ interface Props {
     placement?: "inline" | "sheet";
     reviewTitle?: string | null;
     projectName?: string | null;
+    projectId?: string | null;
     onCitationClick: (colIdx: number, rowIdx: number) => void;
     initialChatId?: string | null;
     onChatIdChange?: (chatId: string | null) => void;
@@ -478,6 +479,7 @@ export function TRChatPanel({
     placement = "inline",
     reviewTitle,
     projectName,
+    projectId,
     onCitationClick,
     initialChatId,
     onChatIdChange,
@@ -2417,6 +2419,7 @@ export function TRChatPanel({
                     isLoading={isLoading}
                     canSend={canSend}
                     hideAddDocButton
+                    matterProjectId={projectId}
                     hideSkillButton
                     chatModel={currentChatModel}
                     chatReasoningLevel={currentChatReasoningLevel}

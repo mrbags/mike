@@ -3,6 +3,7 @@
 // behind POST /tabular-review/prompt that drafts a column's prompt from its
 // title.
 
+import { NO_MATTER } from "../../lib/llm/matterPrivilege";
 import { completeText } from "../../lib/llm";
 import { AppError } from "../../lib/appError";
 import { reportError } from "../../lib/observability/sentry";
@@ -133,7 +134,12 @@ export async function draftColumnPrompt(
             user: userMessage,
             maxTokens: 512,
             apiKeys: api_keys,
-            usage: { userId, orgId: orgId ?? null, surface: "tabular_prompt" },
+            usage: {
+                userId,
+                orgId: orgId ?? null,
+                surface: "tabular_prompt",
+                matter: NO_MATTER,
+            },
         });
         const parsed = JSON.parse(
             raw

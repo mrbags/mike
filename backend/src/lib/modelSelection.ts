@@ -30,6 +30,12 @@ import {
     getConfiguredModel,
 } from "./llm/registry";
 import {
+    modelAllowedByPolicy,
+    PRIVILEGED_MODEL_REFUSED_DETAIL,
+    PRIVILEGED_MODEL_REQUIRED_DETAIL,
+    type MatterModelPolicy,
+} from "./llm/matterPrivilege";
+import {
     isRouterModelSelected,
     type RouterModelSelections,
 } from "./routerModels";
@@ -145,6 +151,8 @@ export async function resolveEffectiveChatModel(args: {
     db: Db;
     /** The organization the work belongs to: its lists govern its keys. */
     orgId?: string | null;
+    /** What a privileged matter in the work allows (loadMatterModelPolicy). */
+    matterPolicy?: MatterModelPolicy | null;
 }): Promise<EffectiveChatModelResult> {
     const requestedText = args.requested?.trim() ?? "";
     if (requestedText) {
@@ -182,6 +190,14 @@ export async function resolveEffectiveChatModel(args: {
                     detail: `An API key is required to use ${model}. Add the key or select another model.`,
                 };
             }
+            if (!modelAllowedByPolicy(args.matterPolicy, model)) {
+                return {
+                    ok: false,
+                    status: 422,
+                    code: "model_unavailable",
+                    detail: PRIVILEGED_MODEL_REFUSED_DETAIL,
+                };
+            }
             return { ok: true, model, source: "request" };
         } catch (error) {
             if (error instanceof UserFacingError) {
@@ -211,7 +227,11 @@ export async function resolveEffectiveChatModel(args: {
             "fallback",
             args.orgId,
         );
-        if (selected && hasApiKeyForModel(selected, args.apiKeys)) {
+        if (
+            selected &&
+            hasApiKeyForModel(selected, args.apiKeys) &&
+            modelAllowedByPolicy(args.matterPolicy, selected)
+        ) {
             return { ok: true, model: selected, source: candidate.source };
         }
     }
@@ -220,7 +240,9 @@ export async function resolveEffectiveChatModel(args: {
         ok: false,
         status: 400,
         code: "model_required",
-        detail: MODEL_REQUIRED_DETAIL,
+        detail: args.matterPolicy
+            ? PRIVILEGED_MODEL_REQUIRED_DETAIL
+            : MODEL_REQUIRED_DETAIL,
     };
 }
 

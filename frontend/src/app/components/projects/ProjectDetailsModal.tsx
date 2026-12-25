@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Users } from "lucide-react";
+import { ToggleSwitchUI } from "@mike/ui";
 import { Modal } from "@/app/components/modals/Modal";
 import { ModalSelect } from "@/app/components/modals/ModalSelect";
 import {
@@ -14,6 +15,8 @@ import type {
     Project,
 } from "@/app/components/shared/types";
 import { listOrgs, type Org } from "@/app/lib/mikeApi";
+import { BRAND_NAME } from "@/app/lib/brand";
+import { useMatterPrivilege } from "@/app/hooks/useMatterPrivilege";
 import { userFacingApiError } from "@/app/lib/userFacingError";
 import { ProjectPracticeField } from "./ProjectPracticeField";
 
@@ -47,6 +50,18 @@ export function ProjectDetailsModal({
     const [practiceDraft, setPracticeDraft] = useState("");
     const [visibilityDraft, setVisibilityDraft] =
         useState<ContentVisibility>("private");
+    const {
+        privilege,
+        loadError: privilegeLoadError,
+        save: savePrivilege,
+    } = useMatterPrivilege(open ? project?.id : null);
+    const savedPrivileged = privilege?.privileged ?? false;
+    // Null until the switch is moved, so it follows the saved answer.
+    const [privilegedDraft, setPrivilegedDraft] = useState<boolean | null>(
+        null,
+    );
+    const privileged = privilegedDraft ?? savedPrivileged;
+    const privilegeChanged = privilege !== null && privileged !== savedPrivileged;
     const [orgs, setOrgs] = useState<Org[]>([]);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -64,6 +79,7 @@ export function ProjectDetailsModal({
         setCmDraft(projectCmNumber);
         setPracticeDraft(projectPractice);
         setVisibilityDraft(projectVisibility);
+        setPrivilegedDraft(null);
         setSaved(false);
         setError(null);
     }, [
@@ -93,7 +109,7 @@ export function ProjectDetailsModal({
     const trimmedName = nameDraft.trim();
     const trimmedCm = cmDraft.trim();
     const trimmedPractice = practiceDraft.trim();
-    const hasChanges = useMemo(() => {
+    const detailsChanged = useMemo(() => {
         if (!project) return false;
         return (
             trimmedName !== project.name ||
@@ -103,6 +119,7 @@ export function ProjectDetailsModal({
                 visibilityDraft !== (project.visibility ?? "private"))
         );
     }, [project, trimmedCm, trimmedName, trimmedPractice, visibilityDraft]);
+    const hasChanges = detailsChanged || privilegeChanged;
 
     // The select falls back to rendering its raw value when no option matches,
     // so a failed (or still pending) listOrgs used to show the organization's
@@ -132,18 +149,24 @@ export function ProjectDetailsModal({
         setSaved(false);
         setError(null);
         try {
-            await onSave({
-                name: trimmedName,
-                cmNumber: trimmedCm,
-                practice:
-                    trimmedPractice && trimmedPractice !== "Other"
-                        ? trimmedPractice
-                        : "",
-                ...(project?.org_id &&
-                visibilityDraft !== (project.visibility ?? "private")
-                    ? { visibility: visibilityDraft }
-                    : {}),
-            });
+            if (privilegeChanged) {
+                await savePrivilege(privileged);
+                setPrivilegedDraft(null);
+            }
+            if (detailsChanged) {
+                await onSave({
+                    name: trimmedName,
+                    cmNumber: trimmedCm,
+                    practice:
+                        trimmedPractice && trimmedPractice !== "Other"
+                            ? trimmedPractice
+                            : "",
+                    ...(project?.org_id &&
+                    visibilityDraft !== (project.visibility ?? "private")
+                        ? { visibility: visibilityDraft }
+                        : {}),
+                });
+            }
             setSaved(true);
         } catch (err: unknown) {
             // An intentional 4xx (a name conflict, a refusal) says something
@@ -268,6 +291,30 @@ export function ProjectDetailsModal({
                         disabled={!canEdit || saving}
                     />
                 ) : null}
+
+                <div className="space-y-2">
+                    <FieldLabel as="p">Privileged</FieldLabel>
+                    <ToggleSwitchUI
+                        checked={privileged}
+                        onCheckedChange={(next) => {
+                            setPrivilegedDraft(next);
+                            setSaved(false);
+                            setError(null);
+                        }}
+                        disabled={!canEdit || saving || !privilege}
+                        aria-describedby="project-details-privileged-help"
+                    >
+                        Only use local or approved AI models
+                    </ToggleSwitchUI>
+                    <p
+                        id="project-details-privileged-help"
+                        className="text-sm text-gray-500"
+                    >
+                        {privilegeLoadError
+                            ? "Could not load whether this project is privileged. Close this window and open it again to retry."
+                            : `${BRAND_NAME} keeps this project's chats, reviews and documents to models that run locally and to providers approved as zero-retention in Settings → Model Preferences. Web search and connected services are not affected.`}
+                    </p>
+                </div>
             </div>
         </Modal>
     );
