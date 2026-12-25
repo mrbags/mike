@@ -73,6 +73,16 @@ function renderAs(next: ProjectRole | null) {
     return render(<ProjectDocumentsView projectId="p1" />);
 }
 
+describe("ProjectDocumentsView exhibit binder", () => {
+    it("is offered to editors, who can add documents, and not to viewers", () => {
+        const { unmount } = renderAs("editor");
+        expect(screen.getByRole("button", { name: "Exhibit binder" })).toBeEnabled();
+        unmount();
+        renderAs("viewer");
+        expect(screen.queryByRole("button", { name: "Exhibit binder" })).not.toBeInTheDocument();
+    });
+});
+
 describe("ProjectDocumentsView folder affordances", () => {
     it("offers folder operations to members", () => {
         // Will's review: member is the normal collaborator and organizes

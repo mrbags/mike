@@ -10,7 +10,7 @@ import {
     useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { BookMarked, Plus } from "lucide-react";
 import {
     createProjectFolder,
     deleteProjectFolder,
@@ -32,6 +32,12 @@ import {
     type DocTableFolder,
 } from "@/app/components/documents/DocTable";
 import { TabPillButtonUI } from "@mike/ui";
+import {
+    addSelectedDocuments,
+    emptyBinderDraft,
+    type ExhibitBinderDraft,
+} from "@/app/lib/exhibitBinder";
+import { ExhibitBinderModal } from "./ExhibitBinderModal";
 import { ProjectSectionToolbar, useProjectWorkspace } from "./ProjectWorkspace";
 
 interface Props {
@@ -72,6 +78,12 @@ export function ProjectDocumentsView({ projectId, folderId = null }: Props) {
     const [selectionActions, setSelectionActions] =
         useState<DocTableSelectionActions | null>(null);
     const [actionsOpen, setActionsOpen] = useState(false);
+    // Kept while the page is open, so closing the dialog to look at a
+    // document does not lose the exhibits already labeled and dated.
+    const [binderDraft, setBinderDraft] = useState<ExhibitBinderDraft | null>(
+        null,
+    );
+    const [binderOpen, setBinderOpen] = useState(false);
     const [directoryPagination, setDirectoryPagination] = useState<{
         projectId: string;
         limits: Record<string, number>;
@@ -284,6 +296,17 @@ export function ProjectDocumentsView({ projectId, folderId = null }: Props) {
         [],
     );
 
+    const openBinder = () => {
+        const selected = new Set(selectionActions?.documentIds);
+        setBinderDraft((current) =>
+            addSelectedDocuments(
+                current ?? emptyBinderDraft(project?.name ?? ""),
+                documents.filter((document) => selected.has(document.id)),
+            ),
+        );
+        setBinderOpen(true);
+    };
+
     const toolbarActions = (
         <div className="flex items-center gap-1.5">
             {selectionActions && (
@@ -292,6 +315,16 @@ export function ProjectDocumentsView({ projectId, folderId = null }: Props) {
                     onOpenChange={setActionsOpen}
                     renderItems={selectionActions.renderMenuItems}
                 />
+            )}
+            {(!roleKnown || canDo("content.edit")) && (
+                <TabPillButtonUI
+                    onClick={openBinder}
+                    aria-label="Exhibit binder"
+                    disabled={!roleKnown || projectLoading}
+                >
+                    <BookMarked className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Exhibit binder</span>
+                </TabPillButtonUI>
             )}
             {(!roleKnown || canDo("docs.organize")) && (
                 <TabPillButtonUI
@@ -393,6 +426,17 @@ export function ProjectDocumentsView({ projectId, folderId = null }: Props) {
                 onOwnerOnlyAction={setOwnerOnlyAction}
                 canDo={canDo}
             />
+            {binderDraft && (
+                <ExhibitBinderModal
+                    open={binderOpen}
+                    projectId={projectId}
+                    documents={documents}
+                    draft={binderDraft}
+                    onDraftChange={setBinderDraft}
+                    onClose={() => setBinderOpen(false)}
+                    onBuilt={refreshCollection}
+                />
+            )}
         </>
     );
 }
