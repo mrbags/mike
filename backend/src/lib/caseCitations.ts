@@ -6,6 +6,7 @@
 // full citations ("531 U.S. 98, 99"), hyphenated public-domain citations
 // ("2021-NCSC-12") and short forms ("531 U.S. at 99"). It does not resolve
 // "id." or "supra". It runs in this process: the draft's text goes nowhere.
+import { impossibleCitation } from "./impossibleCitations";
 import { REPORTER_ABBREVIATIONS } from "./reporterAbbreviations";
 
 export type CaseCitation = {
@@ -21,6 +22,8 @@ export type CaseCitation = {
   occurrences: number;
   /** Westlaw and Lexis numbers, which public case-law databases do not index. */
   commercialDatabase: boolean;
+  /** Set when no such volume, page or year can exist (impossibleCitations.ts). */
+  impossible?: string;
 };
 
 export type CaseCitationReport = {
@@ -127,8 +130,22 @@ function caseNameBefore(text: string, start: number): string | null {
     .trim() || null;
 }
 
-const yearAfter = (text: string, end: number) =>
-  /^[^()]{0,80}\((?:[^()]*?\s)?((?:1[6-9]|20)\d{2})\)/.exec(text.slice(end, end + 160))?.[1] ?? null;
+/**
+ * What may stand between a citation and its date parenthetical: pin cites and
+ * parallel citations. Anything else means the next year is another case's.
+ */
+const BEFORE_DATE =
+  /^(?:,\s*(?:at\s+)?\*?\d+(?:\s*[-–]\s*\*?\d+)?(?:\s*n\.\s*\d+)?|,\s*\d{1,4}(?:\s+[A-Z][A-Za-z.'’ \d]{0,18}?\s+|-[A-Z][A-Za-z. ]{0,14}-)\d{1,7})*\s*\(([^()]{0,60})\)/;
+/** Court abbreviations, a month and a day: "(4th Cir. Mar. 3, 2020)". */
+const DATE_WORD = /^(?:[A-Z][A-Za-z.'’&]*|\d{1,2}(?:st|nd|rd|th|d)\.?|\d{1,2},)$/;
+
+/** The year of a court-and-date parenthetical, so "(applying § 1983)" is not one. */
+function yearAfter(text: string, end: number): string | null {
+  const inside = BEFORE_DATE.exec(text.slice(end, end + 200))?.[1].trim().split(/\s+/);
+  const year = inside?.pop();
+  if (!inside || !year || !/^(?:1[6-9]|20)\d{2}$/.test(year)) return null;
+  return inside.every((word) => DATE_WORD.test(word) && word !== "No.") ? year : null;
+}
 
 export function extractCaseCitations(text: string): CaseCitationReport {
   const markers = [...text.matchAll(PAGE_MARKER)].map((m) => ({ at: m.index, page: Number(m[1]) }));
@@ -169,6 +186,10 @@ export function extractCaseCitations(text: string): CaseCitationReport {
     entry.caseName ??= name;
     entry.year ??= yearAfter(text, cite.end);
     note(entry);
+    if (!hyphenated && !entry.impossible) {
+      const impossible = impossibleCitation(cite.volume, cite.reporter, cite.page, yearAfter(text, cite.end));
+      if (impossible) entry.impossible = impossible;
+    }
     byVolume.set(volumeKey, entry);
     previous = { end: cite.end, name };
   }

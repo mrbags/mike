@@ -1,3 +1,4 @@
+import { OCR_NOTICE } from "../../../lib/extraction/ocr";
 import { describe, it, expect, vi } from "vitest";
 
 // verifyCitations only reuses the pure normalizeWithMap matcher from
@@ -525,5 +526,44 @@ describe("shared quote normalization", () => {
     const current = await verifyCitations([annotation], async () => "NEW WORDS", async () => []);
     expect(old[0]).toMatchObject({ verified: false });
     expect(current[0]).toMatchObject({ verified: true, quote: "NEW WORDS" });
+  });
+});
+
+describe("the cited page", () => {
+  const source = "[Page 1]\nCover sheet\n\n[Page 2]\nRent is due monthly.\n\n[Page 3]\nLate fees apply. Rent is due monthly.";
+  const cite = async (quote: string, page: number | string) =>
+    (await verifyDocumentCitationAnnotation(
+      { kind: "document", doc_id: "doc-0", page, quote, document: { quote: { quote, target: { page } } } },
+      async () => source,
+    )) as Record<string, any>;
+
+  it("is corrected when the quote is on another page", async () => {
+    const moved = await cite("Late fees apply.", 1);
+    expect(moved).toMatchObject({
+      page: 3, verified: true, verification: { cited_page: 1 },
+      document: { quote: { target: { page: 3 }, verification: { verified: true } } },
+    });
+  });
+
+  it("is kept when the quote is there, even if it is elsewhere too", async () => {
+    expect((await cite("Rent is due monthly.", 3)).page).toBe(3);
+    expect((await cite("Rent is due monthly.", "2-3")).verification.cited_page).toBeUndefined();
+  });
+
+  it("is kept when the quote is not found", async () => {
+    expect(await cite("Rent is waived.", 2)).toMatchObject({ page: 2, verified: false });
+  });
+});
+
+describe("how a quote matched", () => {
+  it("grades differences of wording, not of line wrapping", () => {
+    expect(verifyQuoteAgainstSource("Rent is\ndue monthly.", "Rent is due monthly.").match).toBeUndefined();
+    expect(verifyQuoteAgainstSource("Rent is due monthly.", "rent is due, monthly").match).toBe("close");
+  });
+
+  it("allows for misreads only in scanned text", () => {
+    expect(verifyQuoteAgainstSource(`${OCR_NOTICE}\nDecernber 1O`, "December 10"))
+      .toMatchObject({ verified: true, match: "scan", source_excerpt: "Decernber 1O" });
+    expect(verifyQuoteAgainstSource("Decernber 1O", "December 10").verified).toBe(false);
   });
 });

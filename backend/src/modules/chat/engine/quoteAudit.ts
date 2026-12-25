@@ -46,8 +46,8 @@ export type QuoteAuditResult = {
   warnings: string[];
 };
 
-type Boundary = "start" | "omission" | "alteration";
-type Fragment = { text: string; boundary: Boundary };
+export type Boundary = "start" | "omission" | "alteration";
+export type Fragment = { text: string; boundary: Boundary };
 type Location = { start: number; end: number; excerpt: string };
 type Locate = (fragment: string, from: number) => Location | null;
 
@@ -98,7 +98,7 @@ function canonicalChar(char: string): string {
 }
 
 /** Whitespace collapsed and quote marks unified, with a map back to `text`. */
-function canonicalWithMap(text: string): { canon: string; origIdx: number[] } {
+export function canonicalWithMap(text: string): { canon: string; origIdx: number[] } {
   let canon = "";
   const origIdx: number[] = [];
   let inSpace = false;
@@ -162,7 +162,7 @@ export function quoteFragments(quote: string): {
 }
 
 /** Locate every fragment in order, each within its boundary's gap. */
-function locateChain(fragments: Fragment[], locate: Locate): Location[] | null {
+function locateChain(fragments: Fragment[], locate: Locate, start = 0): Location[] | null {
   let attempts = 0;
   const search = (
     index: number,
@@ -187,7 +187,7 @@ function locateChain(fragments: Fragment[], locate: Locate): Location[] | null {
     }
     return null;
   };
-  return search(0, 0, null);
+  return search(0, start, null);
 }
 
 /** Exact wording: only whitespace and curly-versus-straight quotes may differ. */
@@ -215,24 +215,62 @@ function excerptOf(chain: Location[]): string {
   return chain.map((location) => location.excerpt.replace(/\s+/g, " ").trim()).join(" ... ");
 }
 
+export type QuoteMatch = { wording: "same" | "differs"; excerpt: string; start: number; end: number };
+
+/**
+ * The quote matcher both audits share, over one source text. Same wording
+ * wins; otherwise the passage found by tolerant matching, whose words differ.
+ * `from` finds later occurrences.
+ */
+export function createQuoteMatcher(source: string, scanned = false) {
+  const exactLocate = exactLocator(source);
+  const tolerantLocate = createQuoteLocator(source, scanned);
+  const spanOf = (chain: Location[]) => ({
+    excerpt: excerptOf(chain), start: chain[0].start, end: chain[chain.length - 1].end,
+  });
+  return (fragments: Fragment[], from = 0): QuoteMatch | null => {
+    const exact = locateChain(fragments, exactLocate, from);
+    if (exact) return { wording: "same", ...spanOf(exact) };
+    const tolerant = locateChain(fragments, tolerantLocate, from);
+    return tolerant && { wording: "differs", ...spanOf(tolerant) };
+  };
+}
+
+export const trimQuoteMarks = (quote: string) => quote.trim().replace(QUOTE_MARKS, "").trim();
+
+/** What to read again when a quote omits or alters words, or is very short. */
+export function quoteCautions(
+  quote: string,
+  { hasOmissions, hasAlterations }: { hasOmissions: boolean; hasAlterations: boolean },
+): string[] {
+  const warnings: string[] = [];
+  if (hasOmissions) {
+    warnings.push(
+      "The quote omits text (ellipsis). Read the omitted words and confirm the omission does not change the meaning.",
+    );
+  }
+  if (hasAlterations) {
+    warnings.push(
+      "The quote has bracketed alterations. Compare each bracket with the source's words.",
+    );
+  }
+  if (quote.split(/\s+/).filter(Boolean).length < SHORT_QUOTE_WORDS) {
+    warnings.push(
+      "The quote is very short, so a match says little about context. Read the surrounding passage.",
+    );
+  }
+  return warnings;
+}
+
 function auditOpinion(
   opinion: CachedCaseOpinionText,
   fragments: Fragment[],
   edited: boolean,
 ): { status: QuoteAuditStatus; excerpt: string | null } {
-  const exact = locateChain(fragments, exactLocator(opinion.text));
-  if (exact) {
-    return {
-      status: edited ? "exact_with_omissions_or_alterations" : "exact",
-      excerpt: excerptOf(exact),
-    };
-  }
-  const tolerantLocate = createQuoteLocator(opinion.text);
-  const tolerant = locateChain(fragments, (fragment, from) =>
-    tolerantLocate(fragment, from),
-  );
-  if (tolerant) return { status: "wording_differs", excerpt: excerptOf(tolerant) };
-  return { status: "not_found", excerpt: null };
+  const match = createQuoteMatcher(opinion.text)(fragments);
+  if (!match) return { status: "not_found", excerpt: null };
+  if (match.wording === "differs") return { status: "wording_differs", excerpt: match.excerpt };
+  return { status: edited ? "exact_with_omissions_or_alterations" : "exact", excerpt: match.excerpt };
 }
 
 /**
@@ -244,7 +282,7 @@ export function auditCaseQuote(
   opinions: CachedCaseOpinionText[],
   rawQuote: string,
 ): QuoteAuditResult {
-  const quote = rawQuote.trim().replace(QUOTE_MARKS, "").trim();
+  const quote = trimQuoteMarks(rawQuote);
   const withText = opinions.filter((opinion) => opinion.text.trim());
   const warnings: string[] = [];
   const base = {
@@ -296,21 +334,7 @@ export function auditCaseQuote(
     }
   }
 
-  if (hasOmissions) {
-    warnings.push(
-      "The quote omits text (ellipsis). Read the omitted words and confirm the omission does not change the meaning.",
-    );
-  }
-  if (hasAlterations) {
-    warnings.push(
-      "The quote has bracketed alterations. Compare each bracket with the opinion's words.",
-    );
-  }
-  if (quote.split(/\s+/).filter(Boolean).length < SHORT_QUOTE_WORDS) {
-    warnings.push(
-      "The quote is very short, so a match says little about context. Read the surrounding passage.",
-    );
-  }
+  warnings.push(...quoteCautions(quote, { hasOmissions, hasAlterations }));
   if (matched.length) {
     const roles = new Set(matched.map((opinion) => opinion.role));
     const separateOnly = [...roles].every(

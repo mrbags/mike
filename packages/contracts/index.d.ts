@@ -85,6 +85,14 @@ export type SourceDocument = {
  */
 export type QuoteVerification = {
   verified: boolean;
+  /**
+   * How a found quote differed from the source, whose words are then shown:
+   * "close" in capitals, punctuation or hyphenation; "scan" in letters that
+   * text recognition may have misread. Absent when the words are the same.
+   */
+  match?: "close" | "scan";
+  /** The page first cited, when the quote was found on another one. */
+  cited_page?: number | string;
   start_char?: number;
   end_char?: number;
   source_excerpt?: string;

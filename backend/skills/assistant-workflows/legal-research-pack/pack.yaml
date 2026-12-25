@@ -1,11 +1,11 @@
 id: "legal-research"
 title: "Legal Research Pack"
-description: "Two research workflows for checking a position before it goes to a court or a client: an adverse authority sweep that deliberately looks for the cases against a proposition and sorts what it finds into supporting, limiting, distinguishing and adverse authority, with a duty-of-candor check for directly adverse controlling law; and a citation and quote audit that checks every case citation and quoted passage in a draft against the opinion text, reporting quote accuracy separately from whether the case supports the sentence. Both use the research sources connected in this workspace (CourtListener, DingDuff, Descrybe Legal Engine, web search), say plainly what could not be checked, and produce research support for attorney review, not legal advice."
+description: "Two research workflows for checking a position before it goes to a court or a client: an adverse authority sweep that deliberately looks for the cases against a proposition and sorts what it finds into supporting, limiting, distinguishing and adverse authority, with a duty-of-candor check for directly adverse controlling law; and a citation and quote audit that checks every case citation and quoted passage in a draft against the opinion text or, for quotations from the record, the document and page cited, reporting quote accuracy separately from whether the case supports the sentence. Both use the research sources connected in this workspace (CourtListener, DingDuff, Descrybe Legal Engine, web search), say plainly what could not be checked, and produce research support for attorney review, not legal advice."
 publisher:
   name: "Native Thought Legal"
   url: null
 license: "Apache-2.0"
-version: "1.0.0"
+version: "1.1.0"
 practice: "Litigation"
 jurisdiction: "United States (Federal), North Carolina"
 source:

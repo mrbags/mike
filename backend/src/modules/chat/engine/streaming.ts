@@ -29,6 +29,7 @@ import { buildUserMcpTools } from "../../../lib/mcpConnectors";
 import { buildGoogleDriveTools } from "../../../lib/integrations/googleDrive";
 import { COURTLISTENER_TOOLS } from "./tools/courtlistenerTools";
 import { edgarTools } from "./tools/edgarTools";
+import { RECORD_QUOTE_TOOLS } from "./tools/recordQuoteTools";
 import { LIST_CASE_CITATIONS_TOOL, filingCheckTools } from "./tools/filingCheckTools";
 import { createProviderWebSearchTracker } from "./tools/providerWebSearch";
 import {
@@ -503,6 +504,7 @@ export async function runLLMStream(params: {
     ...researchTools,
     // SEC company lookup: its own switch (EDGAR_USER_AGENT), not CourtListener's.
     ...edgarTools(),
+    ...RECORD_QUOTE_TOOLS,
     ...filingCheckTools(),
     ...SKILL_TOOLS,
     ...PLAYBOOK_TOOLS,

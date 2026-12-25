@@ -476,12 +476,22 @@ export function createCitationRecorder(kind: CitationKind) {
     }
     for (const citation of verified) byRef.set(citation.ref, citation);
 
+    const movedPages = verified.flatMap(({ ref, page, verification }) => {
+      const cited = (verification as { cited_page?: unknown } | undefined)?.cited_page;
+      return cited === undefined ? [] : [{ ref, cited_page: cited, found_page: page }];
+    });
+
     const refs = [...byRef.keys()].sort((a, b) => a - b);
     const gapless = refs.every((ref, index) => ref === index + 1);
     const notes: string[] = [];
     if (notFound.length) {
       notes.push(
         "Some quotes were not found in their source. Call cite_sources again with the same ref and a quote copied exactly from the source, or drop the claim and remove its ref with drop_refs.",
+      );
+    }
+    if (movedPages.length) {
+      notes.push(
+        "Some quotes are on another page than the one cited; the recorded page was corrected. Use found_page wherever the answer or a draft names the page.",
       );
     }
     if (rejected.length) {
@@ -501,6 +511,7 @@ export function createCitationRecorder(kind: CitationKind) {
       content: JSON.stringify({
         recorded_refs: refs,
         ...(notFound.length ? { quotes_not_found: notFound } : {}),
+        ...(movedPages.length ? { wrong_pages: movedPages } : {}),
         ...(rejected.length ? { rejected } : {}),
         next: notes.join(" "),
       }),
