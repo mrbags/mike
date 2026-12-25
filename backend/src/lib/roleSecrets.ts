@@ -116,6 +116,7 @@ export const SECRET_GRANTS: Readonly<Record<string, readonly BackendRole[]>> = {
   GOOGLE_WORKSPACE_OAUTH_CLIENT_SECRET: SERVING,
   GOOGLE_MCP_OAUTH_CLIENT_SECRET: SERVING,
   SLACK_MCP_OAUTH_CLIENT_SECRET: SERVING,
+  CLIO_MCP_OAUTH_CLIENT_SECRET: SERVING,
 
   // The skill catalog's GitHub token.
   MIKE_SKILLS_GITHUB_TOKEN: ["skill-sync"],

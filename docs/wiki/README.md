@@ -59,6 +59,7 @@ steps), **Tips and limits**, and **Related** pages.
 | Page | What it covers |
 | --- | --- |
 | [Connectors](connectors.md) | Google Drive, Gmail, Google Calendar, Slack and other services |
+| [Clio](clio.md) | Matters, tasks, calendar, time and bills from Clio Manage, with a read-only option |
 | [Memory](memory.md) | What Cochrane remembers about you and each matter |
 | [Organizations and sharing](organizations-and-sharing.md) | Firm workspaces, members, and sharing projects, skills and playbooks |
 | [Settings](settings.md) | Personalisation, models, API keys and their usage, security, activity, privacy and data |
