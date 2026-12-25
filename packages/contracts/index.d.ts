@@ -1024,6 +1024,118 @@ export interface DeadlineSyncResult {
 }
 
 // ---------------------------------------------------------------------------
+// Contract obligations register (GET /projects/:projectId/obligations).
+// Dates are calendar dates, "YYYY-MM-DD".
+
+export type ObligationCategory =
+    | "payment"
+    | "delivery"
+    | "notice"
+    | "reporting"
+    | "renewal"
+    | "termination"
+    | "insurance"
+    | "compliance"
+    | "confidentiality"
+    | "data"
+    | "ip"
+    | "other";
+export type ObligationStatus = "proposed" | "verified" | "done" | "dismissed";
+export type ObligationFrequency = "weekly" | "monthly" | "quarterly" | "annual";
+/** federal: weekdays that are not US federal holidays. weekdays: Mon to Fri. */
+export type BusinessDayCalendar = "federal" | "weekdays";
+
+/** What sets an obligation's date. */
+export type ObligationTrigger =
+    | { kind: "fixed"; date: string }
+    | {
+          kind: "relative";
+          /**
+           * "effective_date", "expiry", "event:<name>" or the key of another
+           * obligation in the same register.
+           */
+          anchor: string;
+          amount: number;
+          unit: "days" | "business_days" | "months";
+          direction: "after" | "before";
+      }
+    | { kind: "event"; event: string }
+    | {
+          kind: "recurring";
+          frequency: ObligationFrequency;
+          start: string | null;
+          until: string | null;
+          dayOfMonth: number | null;
+          businessDayOfMonth: number | null;
+      }
+    /** A standing duty with no date, such as keeping insurance in force. */
+    | { kind: "ongoing" };
+
+export interface ContractObligation {
+    id: string;
+    registerId: string;
+    obligor: string;
+    obligee: string | null;
+    category: ObligationCategory;
+    description: string;
+    clauseRef: string | null;
+    quote: string;
+    /** The quoted words were found in the contract's text. */
+    quoteFound: boolean;
+    kind: ObligationTrigger["kind"];
+    condition: string | null;
+    consequence: string | null;
+    leadDays: number;
+    note: string | null;
+    /** What the clause works out to; null until its event has a date. */
+    computedDate: string | null;
+    overrideDate: string | null;
+    overrideReason: string | null;
+    /** The date to act on: for a repeating obligation, the next one. */
+    dueDate: string | null;
+    /** The last business day on or before a "before X" date that is not one. */
+    actBy: string | null;
+    frequency: ObligationFrequency | null;
+    /** The next dates of a repeating obligation, soonest first. */
+    upcoming: string[];
+    explanation: string[];
+    /** Why there is no date, for an obligation that has none. */
+    waitingFor: string | null;
+    status: ObligationStatus;
+    verifiedAt: string | null;
+}
+
+export interface ContractRegister {
+    id: string;
+    documentId: string | null;
+    title: string;
+    state: "reading" | "ready" | "failed";
+    error: string | null;
+    parties: string[];
+    effectiveDate: string | null;
+    expiryDate: string | null;
+    /** How long the contract renews for by itself, or null if it does not. */
+    renewalMonths: number | null;
+    /** The last day of the next term, when the contract renews by itself. */
+    nextExpiryDate: string | null;
+    termQuote: string | null;
+    governingLaw: string | null;
+    /** Every event an obligation runs from, with its date once known. */
+    events: { name: string; label: string; date: string | null }[];
+    businessDayCalendar: BusinessDayCalendar;
+    usesBusinessDays: boolean;
+    businessDayQuote: string | null;
+    noticeQuote: string | null;
+    warnings: string[];
+    obligations: ContractObligation[];
+}
+
+export interface MatterObligationsResponse {
+    registers: ContractRegister[];
+    canEdit: boolean;
+}
+
+// ---------------------------------------------------------------------------
 // Client intake and conflict checks (/intakes and
 // /projects/:projectId/parties).
 

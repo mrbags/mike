@@ -58,6 +58,7 @@ infrastructure, and development workflow, including optional local integrations.
 | [stella](https://github.com/stella/stella) | The SEC EDGAR company lookup in `backend/src/lib/edgar.ts` is adapted from stella's business-registries EDGAR client (Apache-2.0). |
 | [Doctor](https://github.com/freelawproject/doctor) and [X-Ray](https://github.com/freelawproject/x-ray) | Free Law Project's document service, run unmodified as an optional container for OCR and failed-redaction checks (BSD-2-Clause; X-Ray uses PyMuPDF, AGPL-3.0). |
 | [eyecite](https://github.com/freelawproject/eyecite) and [reporters-db](https://github.com/freelawproject/reporters-db) | The case-citation finder in `backend/src/lib/caseCitations.ts` is modelled on eyecite, and `backend/src/lib/reporterAbbreviations.ts` is generated from reporters-db (BSD-2-Clause; license text below). |
+| [oblig-register](https://github.com/kevanwee/oblig-register) | The contract obligations register in `backend/src/modules/obligations/` adapts its obligation model, date-resolution order and extraction rules (MIT, Copyright (c) 2026 kevanwee; license text below). It was rewritten in TypeScript with US federal holidays in place of the Singapore calendar. |
 | [Descrybe Legal Research Workflows](https://github.com/descrybe-com/descrybe-legal-research-workflows) | The Legal Research Pack in `backend/skills/assistant-workflows/legal-research-pack/` adapts Descrybe's `authority-finder` and `citation-quote-auditor` workflows (Apache-2.0, Copyright 2026 Descrybe). The workflows were rewritten to run on CourtListener, DingDuff and the optional Descrybe Legal Engine connector, the adverse sweep defaults to filing mode and adds a Rule 3.3 disclosure check, and the quote check never retries with a shortened quote. |
 | [Ollama](https://github.com/ollama/ollama) | Optional local language-model inference. |
 | [Zod](https://github.com/colinhacks/zod) | Runtime schema validation. |
@@ -145,3 +146,29 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 reporters-db carries the same terms, Copyright (c) 2014, Free Law Project.
+
+### oblig-register
+
+```text
+MIT License
+
+Copyright (c) 2026 kevanwee
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

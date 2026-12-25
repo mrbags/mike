@@ -21,7 +21,7 @@ project assistant can see every document in the project.
 
 **Work inside a project**
 
-The project has five tabs:
+The project has six tabs:
 
 - **Documents**: upload files, make folders, and open a document in the side
   panel. Drag a document from the Explorer into the chat to discuss it.
@@ -31,6 +31,8 @@ The project has five tabs:
   [Tabular review](tabular-review.md).
 - **Deadlines**: court-rule deadlines for the matter. See
   [Deadline calendaring](deadline-calendaring.md).
+- **Obligations**: what the matter's signed contracts require and by when. See
+  [Contract obligations](contract-obligations.md).
 - **Parties**: the client, the other side and anyone else involved. New
   client intakes are conflict-checked against them. See
   [Client intake and conflict checks](client-intake.md).
