@@ -12,6 +12,7 @@
 // its ordering is delicate. Only the NON-streaming logic and the pre-stream
 // DB preparation live here. `prepareChatStream` returns the prepared data the
 // route needs to run the stream; it does not stream.
+import { loadMatterModelPolicy } from "../../lib/llm/matterPrivilege";
 import { type Db } from "../../lib/supabase";
 import { getUserModelSettings, persistLastSelectedChatModel, persistLastSelectedReasoningLevel } from "../user/user.service";
 import { resolveEffectiveChatModel, resolveEffectiveReasoningLevel } from "../../lib/modelSelection";
@@ -67,6 +68,11 @@ export async function updateChatSettings(
             userId: args.userId,
             db,
             orgId: args.orgId,
+            matterPolicy: await loadMatterModelPolicy(
+                db,
+                { conversations: [{ surface: "chat", id: args.chatId }] },
+                args.userId,
+            ),
         });
         if (!resolution.ok) {
             return {

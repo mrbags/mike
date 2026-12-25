@@ -63,13 +63,21 @@ function VisibleNoModelsWarning({
                       }
                     : organizationFix
                       ? undefined
-                      : {
-                            label: "Open API Keys",
-                            onClick: () => {
-                                onClose();
-                                router.push("/settings/byok");
-                            },
-                        }
+                      : reason === "privileged-project"
+                        ? {
+                              label: "Open Model Preferences",
+                              onClick: () => {
+                                  onClose();
+                                  router.push("/settings/models");
+                              },
+                          }
+                        : {
+                              label: "Open API Keys",
+                              onClick: () => {
+                                  onClose();
+                                  router.push("/settings/byok");
+                              },
+                          }
             }
         />
     );

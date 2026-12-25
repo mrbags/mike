@@ -48,6 +48,19 @@ describe("useSelectedModel", () => {
         expect(result.current[0]).toBe("gpt-6-luna");
     });
 
+    it("passes over saved models that a privileged project may not use", () => {
+        const modelAllowed = (id: string) => id.startsWith("claude-");
+        const { result } = renderHook(() =>
+            useSelectedModel({
+                chatModel: "gpt-6-luna",
+                lastSelectedModel: "claude-fable-5-1",
+                apiKeys: keys,
+                modelAllowed,
+            }),
+        );
+        expect(result.current[0]).toBe("claude-fable-5-1");
+    });
+
     it("uses the saved chat model before the shared last-selected model", () => {
         const { result } = renderHook(() =>
             useSelectedModel({

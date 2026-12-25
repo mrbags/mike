@@ -8,6 +8,7 @@
 // handling, assistant-message persistence) stays in the route — its ordering
 // is delicate. Only the pre-stream preparation lives here.
 
+import { chatMatterScope } from "../../lib/llm/matterPrivilege";
 import type { Db } from "../../lib/supabase";
 import {
     webSearchPlanFor,
@@ -331,6 +332,15 @@ export async function prepareProjectChatStream(
         requestedReasoning: args.requestedReasoning,
         // The project's organization pays for its chats.
         orgId: projectAccess.project.org_id ?? null,
+        matter: chatMatterScope({
+            projectId,
+            messages,
+            chatId,
+            documentIds: [
+                ...(displayed_doc ? [displayed_doc.document_id] : []),
+                ...(attached_documents ?? []).map((doc) => doc.document_id),
+            ],
+        }),
     });
     if (!selection.ok) return selection;
     const { modelSettings, selectedModel, selectedReasoningLevel } = selection;

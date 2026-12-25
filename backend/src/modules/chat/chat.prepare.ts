@@ -12,6 +12,7 @@
 // its ordering is delicate. Only the NON-streaming logic and the pre-stream
 // DB preparation live here. `prepareChatStream` returns the prepared data the
 // route needs to run the stream; it does not stream.
+import { chatMatterScope } from "../../lib/llm/matterPrivilege";
 import { AppError } from "../../lib/appError";
 import { getActiveAssistantTurn } from "../../lib/assistantTurnRuns";
 import { reportError } from "../../lib/observability/sentry";
@@ -317,6 +318,7 @@ export async function prepareChatStream(
         requestedModel: args.requestedModel,
         requestedReasoning: args.requestedReasoning,
         orgId: contentOrgId,
+        matter: chatMatterScope({ projectId: resolvedProjectId, messages, chatId }),
     });
     if (!selection.ok) return selection;
     const { modelSettings, selectedModel, selectedReasoningLevel } = selection;

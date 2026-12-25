@@ -659,7 +659,7 @@ describe("prepareTabularChat", () => {
 
 describe("titleTabularChat", () => {
     const args = {
-        usage: { userId: "user-1", orgId: null },
+        usage: { userId: "user-1", orgId: null, matter: {} },
         chatId: "chat-1",
         titleModel: "claude-haiku-5",
         userContent: "hi",

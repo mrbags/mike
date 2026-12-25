@@ -11,6 +11,7 @@
 //   - names the story mentions that were not conflict-checked are listed, so
 //     the conflict check can be run again with them
 
+import { NO_MATTER } from "../../lib/llm/matterPrivilege";
 import type { ClientIntake, IntakeSummary } from "@mike/contracts";
 import { abortable } from "../../lib/abortable";
 import { recordAudit } from "../../lib/audit";
@@ -206,7 +207,13 @@ export async function summarizeIntake(
                 maxTokens: 1500,
                 apiKeys,
                 abortSignal: controller.signal,
-                usage: { userId: caller.userId, orgId: orgId ?? null, surface: "client_intake" },
+                usage: {
+                    userId: caller.userId,
+                    orgId: orgId ?? null,
+                    surface: "client_intake",
+                    // An intake comes before there is a matter.
+                    matter: NO_MATTER,
+                },
             }),
             controller.signal,
         );

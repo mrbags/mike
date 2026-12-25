@@ -17,6 +17,7 @@ import {
 import { FileTypeIcon } from "@/app/components/shared/FileTypeIcon";
 import type { Project } from "@/app/components/shared/types";
 import type { DocumentVersion } from "@/app/lib/mikeApi";
+import { useMatterPrivilege } from "@/app/hooks/useMatterPrivilege";
 import { RowActions } from "@/app/components/shared/RowActions";
 import { HeaderActionsMenu } from "@/app/components/shared/HeaderActionsMenu";
 import { DocumentUploadMenu } from "@/app/components/shared/DocumentUploadMenu";
@@ -444,6 +445,7 @@ export function ProjectPageHeader({
         onClick: () => void;
     }>;
 }) {
+    const { privilege } = useMatterPrivilege(project?.id);
     const sectionAction: PageHeaderAction | null =
         activeSection === "documents"
             ? {
@@ -510,6 +512,17 @@ export function ProjectPageHeader({
             ]}
             actionGroups={[
                 [
+                    privilege?.privileged && {
+                        type: "custom",
+                        render: (
+                            <span
+                                className="whitespace-nowrap px-2 text-sm text-gray-600"
+                                title="Only local models and approved zero-retention providers are used in this project"
+                            >
+                                Privileged
+                            </span>
+                        ),
+                    },
                     {
                         type: "search",
                         value: search,

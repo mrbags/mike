@@ -358,6 +358,13 @@ function mockSupabase() {
     };
 }
 
+// These suites' database fake answers every read with one canned row; the
+// privileged-matter lookup has tests of its own (matterPrivilege.test.ts).
+vi.mock("../../lib/llm/matterPrivilege", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../lib/llm/matterPrivilege")>()),
+    loadMatterModelPolicy: vi.fn(async () => null),
+}));
+
 vi.mock("../../lib/supabase", () => ({
     createServerSupabase: vi.fn(() => mockSupabase()),
 }));

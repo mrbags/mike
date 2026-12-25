@@ -740,6 +740,10 @@ export async function createTabularReview(
         userId,
         db,
         project_id ? projectOrgId : standaloneOrgId,
+        {
+            projectIds: [project_id],
+            documentIds: Array.isArray(document_ids) ? document_ids : [],
+        },
     );
     if (!selectedModel.ok) return modelFailure(selectedModel);
     let allowedDocumentIds: string[];
@@ -1214,6 +1218,7 @@ export async function updateTabularReview(
             userId,
             db,
             existingReview.org_id ?? null,
+            { reviewIds: [reviewId] },
         );
         if (!selectedModel.ok) return modelFailure(selectedModel);
         updates.model = selectedModel.model;

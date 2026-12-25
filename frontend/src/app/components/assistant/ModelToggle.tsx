@@ -25,6 +25,7 @@ import {
 } from "@/app/contexts/WorkspaceContext";
 import { useOllamaModels } from "@/app/hooks/useOllamaModels";
 import { useConfiguredModels } from "@/app/hooks/useConfiguredModels";
+import { useMatterModelFilter } from "@/app/hooks/useMatterPrivilege";
 
 export type { ReasoningLevel };
 
@@ -42,17 +43,26 @@ export function mergeConfiguredModelOptions(
 
 /**
  * The models the picker offers, in the order it lists them, plus every model
- * it knows (for a label while keys load).
+ * it knows (for a label while keys load). In a privileged project
+ * (`projectId`) only the models it may use are offered.
  */
 export function useOfferedModels({
   apiKeys,
   apiKeysLoading = false,
   routerSelections = {},
+  projectId,
 }: {
   apiKeys?: ApiKeyState;
   apiKeysLoading?: boolean;
   routerSelections?: Partial<RouterSelections>;
-}): { models: ModelOption[]; availableModels: ModelOption[] } {
+  projectId?: string | null;
+}): {
+  models: ModelOption[];
+  availableModels: ModelOption[];
+  /** The project being privileged is what leaves nothing to offer. */
+  emptyForPrivilege: boolean;
+} {
+  const matterAllows = useMatterModelFilter(projectId);
   const ollamaModels = useOllamaModels();
   const configuredModels = useConfiguredModels();
   const models = mergeConfiguredModelOptions(configuredModels, [
@@ -64,14 +74,21 @@ export function useOfferedModels({
       source: "Local",
     })),
   ]);
-  const availableModels = models.filter((model) => {
+  const usableModels = models.filter((model) => {
     if (model.source === "Configured") return true;
     if (model.group === "Local") return true;
     if (apiKeysLoading) return false; // nothing offered until known
     if (!apiKeys) return true; // unknown after a failed load → fail open
     return isModelAvailable(model.id, apiKeys);
   });
-  return { models, availableModels };
+  const availableModels = usableModels.filter((model) =>
+    matterAllows(model.id),
+  );
+  return {
+    models,
+    availableModels,
+    emptyForPrivilege: usableModels.length > 0 && availableModels.length === 0,
+  };
 }
 
 /** The model the picker lists first: the first of its first group. */
@@ -96,6 +113,8 @@ interface Props {
   apiKeysLoading?: boolean;
   /** Each router's saved Model Selections; omitted while none are known. */
   routerSelections?: Partial<RouterSelections>;
+  /** The project the work is in, whose privilege can narrow the choice. */
+  projectId?: string | null;
   compact?: boolean;
   tone?: "muted" | "default";
   /** A full-width form field: liquid glass, or "flat" grey like a flat select. */
@@ -114,6 +133,7 @@ export function ModelToggle({
   apiKeys,
   apiKeysLoading = false,
   routerSelections = {},
+  projectId,
   compact = false,
   tone,
   modalInput = false,
@@ -123,10 +143,11 @@ export function ModelToggle({
   reasoningLevel,
   onReasoningChange,
 }: Props) {
-  const { models, availableModels } = useOfferedModels({
+  const { models, availableModels, emptyForPrivilege } = useOfferedModels({
     apiKeys,
     apiKeysLoading,
     routerSelections,
+    projectId,
   });
   const selected = availableModels.find((model) => model.id === value);
   const supportedReasoningLevels = reasoningLevelsForModel(value);
@@ -152,7 +173,9 @@ export function ModelToggle({
   const { workspaceId } = useWorkspace();
   const inOrganization =
     workspaceId !== null && workspaceId !== PERSONAL_WORKSPACE;
-  const emptyReason = noModelsReason(apiKeys, routerSelections, inOrganization);
+  const emptyReason = emptyForPrivilege
+    ? "privileged-project"
+    : noModelsReason(apiKeys, routerSelections, inOrganization);
   return (
     <ModelToggleUI
       value={value}

@@ -121,6 +121,31 @@ export type UsageContext = {
      */
     orgId: string | null;
     surface: UsageSurface;
+    /**
+     * The matters whose content the call carries. A privileged one limits
+     * the call to approved models (./matterPrivilege.ts). Required, so a new
+     * call site has to say; NO_MATTER where there is none.
+     */
+    matter: MatterScope;
+};
+
+/** The part of it the usage rows record. */
+export type UsageRecordContext = Omit<UsageContext, "matter">;
+
+/**
+ * Where the content of a model call comes from, named by whatever ids the
+ * caller has; the projects behind them are looked up.
+ */
+export type MatterScope = {
+    projectIds?: readonly (string | null | undefined)[];
+    documentIds?: readonly string[];
+    /** Tabular reviews: their project and their source documents. */
+    reviewIds?: readonly string[];
+    /** Stored conversations: their project and everything attached to them. */
+    conversations?: readonly {
+        surface: "chat" | "word" | "tabular";
+        id: string;
+    }[];
 };
 
 export type TokenUsage = {
@@ -273,7 +298,7 @@ export type StreamChatParams = {
      */
     followUp?: (answer: string) => StreamFollowUp | null;
     /** Records the call's tokens against this person and workspace. */
-    usage?: UsageContext;
+    usage?: UsageRecordContext;
 };
 
 export type StreamFollowUp = { instruction: string; tool: string };
@@ -287,7 +312,7 @@ export type CompleteProviderParams = {
     abortSignal?: AbortSignal;
     apiKeys?: UserApiKeys;
     /** Records the call's tokens against this person and workspace. */
-    usage?: UsageContext;
+    usage?: UsageRecordContext;
     /** The completion's tokens, when the provider reports them. */
     onUsage?: (usage: TokenUsage) => void;
 };
