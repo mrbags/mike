@@ -6,7 +6,7 @@ Connectors let Cochrane use other services on your behalf: read and create
 files in Google Drive, search and draft in Gmail, read and add Google
 Calendar events, and work with Slack, Notion, Airtable, Linear and others.
 Research services ([CourtListener, DingDuff, Descrybe and
-Midpage](legal-research.md)) are added the same way. Anything that sends, edits or deletes needs your approval of
+Midpage](legal-research.md)) and [Clio](clio.md) are added the same way. Anything that sends, edits or deletes needs your approval of
 the exact contents first.
 
 ## How to use it

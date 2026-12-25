@@ -70,6 +70,7 @@ OAuth client with the provider and configure its credentials in
 
 - [Slack](#slack)
 - [Google-hosted MCP servers](#google-hosted-mcp-servers)
+- [Clio](clio.md), through an optional container beside the backend
 
 If the deployment is not configured, Mike rejects the connector before saving
 it. The warning links to this guide rather than assuming a callback URI for the

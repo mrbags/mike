@@ -24,6 +24,7 @@ updates:
       # Electron is a devDependency of the desktop app, yet it is the runtime
       # the packaged app ships: review an Electron bump as a production change.
       - "/desktop"
+      - "/docker/clio-mcp"
     schedule:
       interval: "weekly"
       day: "monday"

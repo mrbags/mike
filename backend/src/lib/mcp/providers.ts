@@ -72,6 +72,24 @@ export type McpOAuthProviderQuirks = {
     endpointHint?: (url: URL, httpStatus: number) => string | null;
 };
 
+/** Clio's regional hosts. A firm's account lives in exactly one of them. */
+const CLIO_REGION_ORIGINS: Record<string, string> = {
+    us: "https://app.clio.com",
+    eu: "https://eu.app.clio.com",
+    au: "https://au.app.clio.com",
+    ca: "https://ca.app.clio.com",
+};
+
+/**
+ * CLIO_REGION is also what the clio-mcp container starts with, and it refuses
+ * to start on a value it does not know. An unknown value here pins the US
+ * endpoints, which then match no other region's discovery.
+ */
+function clioOrigin(): string {
+    const region = (process.env.CLIO_REGION ?? "").trim().toLowerCase();
+    return CLIO_REGION_ORIGINS[region] ?? CLIO_REGION_ORIGINS.us;
+}
+
 export const MCP_OAUTH_PROVIDERS: readonly McpOAuthProviderQuirks[] = [
     {
         id: "google",
@@ -151,6 +169,34 @@ export const MCP_OAUTH_PROVIDERS: readonly McpOAuthProviderQuirks[] = [
                 ? "Slack's hosted MCP endpoint is https://mcp.slack.com/mcp — " +
                   "other slack.com URLs answer with redirects or HTML error pages."
                 : null,
+    },
+    {
+        id: "clio",
+        displayName: "Clio",
+        // The optional clio-mcp container beside the backend (docs/clio.md),
+        // not a Clio host: a single-label name no public server can have, and
+        // reachable only when MCP_TRUSTED_INTERNAL_ORIGINS lists it. Its
+        // discovery names Clio's own endpoints, so users sign in to Clio
+        // itself and the client secret goes only to Clio.
+        hosts: ["clio-mcp"],
+        hintDomain: "clio-mcp",
+        // Read per use, because the endpoints follow CLIO_REGION.
+        get authorizationServer() {
+            const clio = clioOrigin();
+            return {
+                issuer: "http://clio-mcp:3020",
+                authorizationEndpoint: `${clio}/oauth/authorize`,
+                tokenEndpoint: `${clio}/oauth/token`,
+            };
+        },
+        envPrefix: "CLIO_MCP_OAUTH",
+        requiresClientSecret: true,
+        // Without this, declining leaves the user on a Clio page and the
+        // connector waiting for an answer that never comes.
+        authorizationParams: { redirect_on_decline: "true" },
+        setupInstructions: () =>
+            "Clio requires administrator setup because each firm connects " +
+            "through its own Clio developer application.",
     },
 ];
 
