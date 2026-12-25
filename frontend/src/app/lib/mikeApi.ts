@@ -5221,3 +5221,115 @@ export async function removeMatterParty(
         { method: "DELETE" },
     );
 }
+
+// ---------------------------------------------------------------------------
+// Contract obligations
+
+export type ContractObligation = import("@mike/contracts").ContractObligation;
+export type ContractRegister = import("@mike/contracts").ContractRegister;
+export type MatterObligationsResponse =
+    import("@mike/contracts").MatterObligationsResponse;
+export type ObligationStatus = import("@mike/contracts").ObligationStatus;
+export type ObligationCategory = import("@mike/contracts").ObligationCategory;
+export type ObligationFrequency = import("@mike/contracts").ObligationFrequency;
+export type BusinessDayCalendar = import("@mike/contracts").BusinessDayCalendar;
+
+export interface ContractTermsPayload {
+    title?: string;
+    effectiveDate?: string | null;
+    expiryDate?: string | null;
+    /** Event name to its date, or null to clear it. */
+    events?: Record<string, string | null>;
+    businessDayCalendar?: BusinessDayCalendar;
+}
+
+function obligationsPath(projectId: string, rest = ""): string {
+    return `/projects/${encodeURIComponent(projectId)}/obligations${rest}`;
+}
+
+/** `today` is the reader's own calendar day, which decides what comes next. */
+export async function getMatterObligations(
+    projectId: string,
+    today: string,
+    signal?: AbortSignal,
+): Promise<MatterObligationsResponse> {
+    return apiRequest<MatterObligationsResponse>(
+        "obligations.list",
+        obligationsPath(projectId, `?today=${encodeURIComponent(today)}`),
+        { signal },
+    );
+}
+
+/** Start reading a contract, or read one that failed again. */
+export async function readContractObligations(
+    projectId: string,
+    documentId: string,
+): Promise<{ registerId: string }> {
+    return apiRequest<{ registerId: string }>(
+        "obligations.read_start",
+        obligationsPath(projectId, "/registers"),
+        {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ documentId }),
+        },
+    );
+}
+
+export async function updateContractRegister(
+    projectId: string,
+    registerId: string,
+    payload: ContractTermsPayload,
+): Promise<{ reopened: number }> {
+    return apiRequest<{ reopened: number }>(
+        "obligations.register_update",
+        obligationsPath(projectId, `/registers/${encodeURIComponent(registerId)}`),
+        {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        },
+    );
+}
+
+export async function deleteContractRegister(
+    projectId: string,
+    registerId: string,
+): Promise<void> {
+    await apiRequest<void>(
+        "obligations.register_delete",
+        obligationsPath(projectId, `/registers/${encodeURIComponent(registerId)}`),
+        { method: "DELETE" },
+    );
+}
+
+export async function updateContractObligation(
+    projectId: string,
+    obligationId: string,
+    payload: {
+        status?: ObligationStatus;
+        overrideDate?: string | null;
+        overrideReason?: string;
+    },
+): Promise<void> {
+    await apiRequest<void>(
+        "obligations.update",
+        obligationsPath(projectId, `/${encodeURIComponent(obligationId)}`),
+        {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+        },
+    );
+}
+
+export async function getObligationsCalendar(
+    projectId: string,
+    today: string,
+): Promise<Blob> {
+    const { blob } = await apiBlobRequest(
+        "obligations.calendar_export",
+        obligationsPath(projectId, `/calendar.ics?today=${encodeURIComponent(today)}`),
+    );
+    return blob;
+}
