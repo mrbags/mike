@@ -50,6 +50,8 @@ information (Rule 4.4(b)) before reading further.
 
 ## Related
 
+- [Exhibit binders](exhibit-binders.md), which run the redaction check on every
+  exhibit
 - [Projects (matters)](projects.md)
 - [Library and templates](library.md)
 - [Redacting client details](stella-anonymize.md), which hides names from the

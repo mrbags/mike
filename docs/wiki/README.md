@@ -36,6 +36,7 @@ steps), **Tips and limits**, and **Related** pages.
 | --- | --- |
 | [Skills](skills.md) | Reusable instructions you run in a chat or a table, and how to add more |
 | [Pre-trial motions](pre-trial-motions.md) | Motion to dismiss, motion to compel, summary judgment, motions in limine |
+| [Exhibit binders](exhibit-binders.md) | Checks your exhibits, then makes one numbered PDF with a linked index |
 | [Trial Prep Pack](trial-prep-pack.md) | Chronology, deposition outline, element proof chart, privilege review |
 | [Case Opening & Correspondence Pack](case-opening-correspondence.md) | Case assessment memo, pre-suit demand letter, client status letter, opposing counsel letter |
 | [Legal Research Pack](legal-research-pack.md) | Adverse authority sweep and citation and quote audit |

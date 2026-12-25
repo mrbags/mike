@@ -34,6 +34,7 @@ first-pass privilege review table:
 
 ## Related
 
+- [Exhibit binders](exhibit-binders.md)
 - [Pre-trial motions](pre-trial-motions.md)
 - [Skills](skills.md)
 - [Tabular review](tabular-review.md)
