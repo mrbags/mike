@@ -65,6 +65,22 @@ and only the clean citations go to CourtListener. The reporter table is
 generated from Free Law Project's reporters-db; refresh it with
 `backend/scripts/generate-reporters.mjs`.
 
+A citation that cannot exist as written (a volume the reporter never reached, a
+page 0, a year outside the reporter's run) comes back with an `impossible`
+reason before any lookup. The table is in
+`backend/src/lib/impossibleCitations.ts`. It covers the federal reporters and
+West's regional ones, gives no answer for any other, and gives way to a
+CourtListener match.
+
+## Quotations from the record
+
+`list_quotations` and `check_record_quotes` need no connector and are offered in
+every chat. The first lists a draft's quotations by their quotation marks. The
+second checks quotations against one of the matter's documents: same words,
+different words, or not there, and whether they are on the cited page. Pages
+are the PDF's own, counted from 1; Word files have none, so only the words are
+checked. See `backend/src/modules/chat/engine/recordQuotes.ts`.
+
 ## Optional: dockets, judges and alerts (official MCP server)
 
 Free Law Project hosts its own MCP server at `https://mcp.courtlistener.com/`.
