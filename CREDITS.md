@@ -56,6 +56,8 @@ infrastructure, and development workflow, including optional local integrations.
 | [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) | Connections to MCP tools and servers. |
 | [stella anonymize](https://github.com/stella/anonymize) | Local detection and placeholder replacement of names and identifiers before text is sent to a model, through `@stll/anonymize` (Apache-2.0). |
 | [stella](https://github.com/stella/stella) | The SEC EDGAR company lookup in `backend/src/lib/edgar.ts` is adapted from stella's business-registries EDGAR client (Apache-2.0). |
+| [Doctor](https://github.com/freelawproject/doctor) and [X-Ray](https://github.com/freelawproject/x-ray) | Free Law Project's document service, run unmodified as an optional container for OCR and failed-redaction checks (BSD-2-Clause; X-Ray uses PyMuPDF, AGPL-3.0). |
+| [eyecite](https://github.com/freelawproject/eyecite) and [reporters-db](https://github.com/freelawproject/reporters-db) | The case-citation finder in `backend/src/lib/caseCitations.ts` is modelled on eyecite, and `backend/src/lib/reporterAbbreviations.ts` is generated from reporters-db (BSD-2-Clause; license text below). |
 | [Descrybe Legal Research Workflows](https://github.com/descrybe-com/descrybe-legal-research-workflows) | The Legal Research Pack in `backend/skills/assistant-workflows/legal-research-pack/` adapts Descrybe's `authority-finder` and `citation-quote-auditor` workflows (Apache-2.0, Copyright 2026 Descrybe). The workflows were rewritten to run on CourtListener, DingDuff and the optional Descrybe Legal Engine connector, the adverse sweep defaults to filing mode and adds a Rule 3.3 disclosure check, and the quote check never retries with a shortened quote. |
 | [Ollama](https://github.com/ollama/ollama) | Optional local language-model inference. |
 | [Zod](https://github.com/colinhacks/zod) | Runtime schema validation. |
@@ -109,3 +111,37 @@ system and service dependencies.
 Each third-party project retains its own license and copyright notices. Refer
 to the license and notice files distributed with the versions in use. Please
 keep this page current when adding or replacing a significant dependency.
+
+## License texts
+
+### reporters-db and eyecite
+
+```text
+BSD 2-Clause License
+
+Copyright (c) 2020, Free Law Project
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+reporters-db carries the same terms, Copyright (c) 2014, Free Law Project.

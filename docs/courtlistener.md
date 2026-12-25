@@ -55,6 +55,30 @@ If bulk data has not been imported, leave
 `COURTLISTENER_BULK_DATA_ENABLED=false`. Live CourtListener tools still work
 with a user's or organization's token.
 
+## Citation inventory
+
+With the case-law tools the assistant also gets `list_case_citations`, which
+finds every full case citation in a document by pattern matching, so a cite
+check does not depend on the model noticing each one. It runs inside the
+backend (`backend/src/lib/caseCitations.ts`): the draft is not sent anywhere,
+and only the clean citations go to CourtListener. The reporter table is
+generated from Free Law Project's reporters-db; refresh it with
+`backend/scripts/generate-reporters.mjs`.
+
+## Optional: dockets, judges and alerts (official MCP server)
+
+Free Law Project hosts its own MCP server at `https://mcp.courtlistener.com/`.
+It is listed as **CourtListener Dockets** under **Settings > Connectors >
+Discover** and adds PACER filings, judges, oral arguments, the citation network
+and alerts. Each user signs in with their own CourtListener account and uses
+that account's rate limit. It is a separate connector from the built-in
+CourtListener one, which is still what verifies quotes and opens cited cases in
+the panel.
+
+It covers what the container below does without a shared token or anything to
+run. Use one or the other: with both on, the assistant sees two sets of the
+same tools.
+
 ## Optional: dockets, judges and oral arguments (MCP container)
 
 Mike's built-in CourtListener tools cover case law. The optional

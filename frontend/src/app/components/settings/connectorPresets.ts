@@ -8,6 +8,9 @@ export const CONNECTOR_PRESETS: ReadonlyArray<{
     { name: "Linear", serverUrl: "https://mcp.linear.app/mcp" },
     { name: "Lawve", serverUrl: "https://mcp.lawve.ai" },
     { name: "Legal Data Hunter", serverUrl: "https://legaldatahunter.com/mcp" },
+    // Free Law Project's own server. Separate from the built-in CourtListener
+    // connector, which covers case law only. The server answers at the root.
+    { name: "CourtListener Dockets", serverUrl: "https://mcp.courtlistener.com/" },
     // Third-party service, free for licensed attorneys. Its terms may not
     // allow offering it to other firms: see docs/third-party-services.md
     // before distributing this app outside the firm. Keep the trailing slash:

@@ -36,6 +36,7 @@ import {
   ExtractionBusyError,
   withExtractionRequest,
 } from "../../../../lib/extraction/isolated";
+import { doctorConfigured } from "../../../../lib/doctor";
 import { brandName } from "../../../../lib/brand";
 
 
@@ -1052,6 +1053,42 @@ export async function generatePpt(
 // Tool dispatch
 // ---------------------------------------------------------------------------
 
+/**
+ * The stored PDF behind a document handle, or why there is none. A handle from
+ * a search is rechecked for access and revision first, as read_document does.
+ */
+export async function loadPdfForTool(params: {
+  docLabel: string;
+  docStore: DocStore;
+  docIndex?: DocIndex;
+  db: Db;
+}): Promise<{ pdf: Uint8Array<ArrayBuffer> } | { error: string }> {
+  const { docLabel, docStore, docIndex, db } = params;
+  const docInfo = docStore.get(docLabel);
+  if (!docInfo) return { error: "Document not found." };
+  if (docInfo.file_type?.toLowerCase() !== "pdf" || docInfo.external_source || docInfo.inline_text !== undefined)
+    return { error: "Only stored PDFs can be checked. Ask for the PDF that will be filed or sent." };
+  const indexed = docIndex?.[docLabel];
+  if (docInfo.search_source) {
+    const allowed = indexed?.document_id && indexed.version_id
+      ? await storedDocumentTextCurrent(db, {
+          userId: docInfo.search_source.userId, userEmail: docInfo.search_source.userEmail,
+          documentId: indexed.document_id, versionId: indexed.version_id,
+          revision: docInfo.search_source.revision,
+        })
+      : false;
+    if (!allowed) return { error: "Document could not be read." };
+  }
+  const current = indexed?.document_id
+    ? await loadCurrentVersionBytes(indexed.document_id, db, indexed.version_id)
+    : null;
+  const bytes = current?.bytes ?? (docInfo.search_source ? null : await downloadFileIfAvailable(docInfo.storage_path));
+  return bytes ? { pdf: Uint8Array.from(Buffer.from(bytes as ArrayBuffer)) } : { error: "Document could not be read." };
+}
+
+const OCR_PENDING_NOTICE =
+  "[Text recognition (OCR) runs in the background after a scanned PDF is uploaded and may not have finished for this one. If pages below are unreadable, tell the user to ask again in a minute or two.]";
+
 export async function getTurnReadIdentity(params: {
   docLabel: string;
   docStore: DocStore;
@@ -1343,6 +1380,10 @@ export async function readDocumentContent(
       ) => extract(op, source);
       if (fileType === "pdf") {
         text = await readIsolated("pdfForModel");
+        // Finished OCR is served from the stored text above, so a scan that
+        // gets this far is still waiting for it.
+        if (doctorConfigured() && versionId && text.slice(0, 200).includes("no text layer"))
+          text = `${OCR_PENDING_NOTICE}\n\n${text}`;
         devLog(
           `[read_document] pdf extracted length=${text.length} for filename="${docInfo.filename}"`,
         );

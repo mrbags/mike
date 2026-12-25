@@ -14,6 +14,8 @@ vi.mock("../../../lib/convert", () => ({ docxToPdf: mocks.convert }));
 vi.mock("../../../lib/spreadsheet", () => ({ spreadsheetToLLMText: mocks.sheet }));
 vi.mock("../../../lib/officeText", () => ({ extractPresentationText: mocks.slides }));
 vi.mock("mammoth", () => ({ extractRawText: mocks.mammoth }));
+const ocr = vi.hoisted(() => ({ scanned: vi.fn() }));
+vi.mock("../../../lib/extraction/ocr", () => ({ ocrScannedPages: ocr.scanned }));
 import { NonRetryableJobError, processClaimedJob } from "../../../lib/dbq/runner";
 import { ExtractionLimitError, withBackgroundExtraction } from "../../../lib/extraction/isolated";
 const sentry = vi.hoisted(() => ({ reportError: vi.fn(), setOperation: vi.fn(), setDiagnosticTags: vi.fn() }));
@@ -95,6 +97,25 @@ describe("version text extraction", () => {
     const fake = scriptedDb([{ table: "document_versions", data: { ...version, file_type: "pdf" } }, { table: "document_version_texts", op: "update", data: { version_id: "v1" } }, { rpc: "publish_document_text", data: true }]);
     await handleDocumentExtractText(fake.db, job);
     expect(fake.calls[2].args).toMatchObject({ p_text: "", p_textless_pages: 4 }); fake.done();
+  });
+  it("publishes OCR text and corrects the version's unread page count", async () => {
+    mocks.pdf.mockResolvedValue({ text: "", textlessPageCount: 4 });
+    ocr.scanned.mockResolvedValue({ text: "[Page 1]\nscanned words", textlessPageCount: 1 });
+    const fake = scriptedDb([{ table: "document_versions", data: { ...version, file_type: "pdf" } }, { table: "document_version_texts", op: "update", data: { version_id: "v1" } }, { rpc: "publish_document_text", data: true }, { table: "document_versions", op: "update" }]);
+    await handleDocumentExtractText(fake.db, job);
+    expect(fake.calls[2].args).toMatchObject({ p_text: "[Page 1]\nscanned words", p_textless_pages: 1 });
+    expect(fake.calls[3].payload).toEqual({ textless_page_count: 1 });
+    expect(fake.calls[3].filters).toContainEqual(["eq", "text_revision", "r1"]); fake.done();
+  });
+  it("retries failed OCR, then publishes without it on the last attempt", async () => {
+    mocks.pdf.mockResolvedValue({ text: "typed", textlessPageCount: 1 });
+    ocr.scanned.mockRejectedValue(new Error("service down"));
+    const steps = [{ table: "document_versions", data: { ...version, file_type: "pdf" } }, { table: "document_version_texts", op: "update" as const, data: { version_id: "v1" } }];
+    const first = scriptedDb(steps);
+    await expect(handleDocumentExtractText(first.db, { ...job, status: "running", attempts: 1, max_attempts: 3 })).rejects.toThrow("service down"); first.done();
+    const last = scriptedDb([...steps, { rpc: "publish_document_text", data: true }]);
+    await handleDocumentExtractText(last.db, { ...job, status: "running", attempts: 3, max_attempts: 3 });
+    expect(last.calls[2].args).toMatchObject({ p_text: "typed", p_textless_pages: 1 }); last.done();
   });
   it("leaves a newer revision unchanged on terminal failure", async () => {
     const fake = scriptedDb([{ table: "document_version_texts", op: "update" }]);

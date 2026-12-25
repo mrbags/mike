@@ -30,6 +30,8 @@ Before sending any of it to an outside research connector, remind the user to ma
 
 ## Step 2: Extract
 
+If `list_case_citations` is available and the draft is a document, call it first. It finds every full case citation by pattern, so use its list as the checklist and account for each entry in the report. Read the draft as well: the tool does not list *id.*, *supra* or incomplete citations.
+
 List, in the order they appear:
 
 - every case citation, including short cites, *id.* and *supra* (resolve them from nearby context);
@@ -44,7 +46,8 @@ Assess each citation separately when a sentence has several. Citations that appe
 
 1. Pass the clean reporter citations, without case names, to `courtlistener_verify_citations`.
 2. For a citation it cannot match, try the Descrybe Legal Engine connector's `find_case_from_reference` if it is connected, with nearby draft text as context.
-3. If a citation still does not resolve, or resolves to a case whose name does not match the draft, that is an audit finding. Never pick a case yourself because it looks close.
+3. Westlaw and Lexis numbers are not in CourtListener. Report them as unchecked, not as wrong.
+4. If a citation still does not resolve, or resolves to a case whose name does not match the draft, that is an audit finding. Never pick a case yourself because it looks close.
 
 ## Step 4: Check every quote word for word
 

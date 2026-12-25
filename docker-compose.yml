@@ -501,6 +501,24 @@ services:
     mem_limit: 512m
     restart: unless-stopped
 
+  # --- Optional: Doctor, Free Law Project's document service: OCR for scanned
+  # PDFs and the failed-redaction check. Off unless the `doctor` profile is on,
+  # and used only when DOCTOR_URL=http://doctor:5050 is set. No published port
+  # and no auth: only containers on this network reach it. The image is run
+  # unmodified, pinned by digest because upstream publishes only `latest`
+  # (this is 2026-12-17). About 3.8 GB on disk. See docs/doctor.md.
+  doctor:
+    image: freelawproject/doctor@sha256:5bf0e7f2b4f768fb237d43f5364733d72165024762f3bf0c92153966422b3f3d
+    profiles: ["doctor"]
+    environment:
+      # Two, so a long OCR run does not hold up a redaction check.
+      - DOCTOR_WORKERS=${DOCTOR_WORKERS:-2}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 2g
+    restart: unless-stopped
+
   # --- Optional: dedicated worker process ("async computer" mode).
   # Same image as the backend, different command: it runs ONLY the queue
   # workers and maintenance sweeps against the same Postgres/Redis. To use:

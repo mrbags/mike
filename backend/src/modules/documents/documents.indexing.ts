@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { downloadFile, storageBackendKind, storageFailureClass } from "../../lib/storage";
-import { EXTRACTION_MAX_BYTES, ExtractionLimitError, ExtractionBusyError, ExtractionParseError, withBackgroundExtraction } from "../../lib/extraction/isolated";
+import { EXTRACTION_MAX_BYTES, ExtractionLimitError, ExtractionBusyError, ExtractionParseError, withBackgroundExtraction, type ExtractInSlot } from "../../lib/extraction/isolated";
+import { ocrScannedPages } from "../../lib/extraction/ocr";
 import { DbJobDeferredError, type Db, type DbJob } from "../../lib/dbq/types";
 import { NonRetryableJobError } from "../../lib/dbq/runner";
 import { AppError } from "../../lib/appError";
@@ -78,13 +79,22 @@ export async function handleDocumentExtractText(db: Db, job: DbJob): Promise<voi
         await markTextFailed(db, job, "too_large");
         return;
       }
-      const { text, textlessPageCount } = extracted;
+      const recognised = extracted.textlessPageCount && fileType.toLowerCase() === "pdf"
+        ? await recogniseScannedPages(raw, extract, job) : null;
+      const { text, textlessPageCount } = recognised ?? extracted;
       const { error: publishError } = await db.rpc("publish_document_text", {
         p_version_id: versionId, p_revision: revision,
         // PostgreSQL text cannot contain NUL; do not truncate otherwise.
         p_text: text.replaceAll("\0", ""), p_sha256: hash, p_textless_pages: textlessPageCount,
       });
       if (publishError) throw publishError;
+      if (recognised) {
+        // The document list warns from this count, set at upload before OCR ran.
+        const { error: countError } = await db.from("document_versions")
+          .update({ textless_page_count: recognised.textlessPageCount })
+          .eq("id", versionId).eq("text_revision", revision);
+        if (countError) throw countError;
+      }
     });
   } catch (error) {
     if (error instanceof ExtractionBusyError) {
@@ -92,6 +102,23 @@ export async function handleDocumentExtractText(db: Db, job: DbJob): Promise<voi
       throw new DbJobDeferredError(new Date(Date.now() + 30_000).toISOString(), "document_extraction_busy");
     }
     throw error;
+  }
+}
+
+/**
+ * OCR is an improvement on the text already in hand, so its failure never
+ * fails the document: the job retries, and its last attempt publishes the text
+ * without the scanned pages, which stay counted as unread.
+ */
+async function recogniseScannedPages(raw: ArrayBuffer, extract: ExtractInSlot, job: DbJob) {
+  try {
+    return await ocrScannedPages(raw, extract);
+  } catch (error) {
+    if (error instanceof ExtractionBusyError) throw error;
+    const retries = job.status === "running" && job.attempts < job.max_attempts;
+    if (retries && !(error instanceof ExtractionLimitError) && !(error instanceof ExtractionParseError)) throw error;
+    reportError(error, { level: "warning", tags: { component: "document-text", stage: "ocr" } });
+    return null;
   }
 }
 
