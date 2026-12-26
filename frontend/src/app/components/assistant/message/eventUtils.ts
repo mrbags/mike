@@ -75,6 +75,8 @@ export function toolCallLabel(name: string): string {
     if (name === "list_quotations") return "Listing quotations...";
     if (name === "check_record_quotes") return "Checking quotes...";
     if (name === "check_pdf_redactions") return "Checking redactions...";
+    if (name === "reconcile_trust_account")
+        return "Reconciling trust account...";
     if (name === "sec_edgar_lookup") return "Looking up SEC EDGAR...";
     if (name === "web_search") return "Searching the web...";
     if (name === "read_webpage") return "Reading web page...";

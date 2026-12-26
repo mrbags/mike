@@ -34,6 +34,7 @@ import { buildUserMcpTools } from "../../../lib/mcpConnectors";
 import { buildGoogleDriveTools } from "../../../lib/integrations/googleDrive";
 import { COURTLISTENER_TOOLS } from "./tools/courtlistenerTools";
 import { edgarTools } from "./tools/edgarTools";
+import { RECONCILE_TRUST_ACCOUNT_TOOL } from "./tools/trustReconciliationTools";
 import { RECORD_QUOTE_TOOLS } from "./tools/recordQuoteTools";
 import { LIST_CASE_CITATIONS_TOOL, filingCheckTools } from "./tools/filingCheckTools";
 import { createProviderWebSearchTracker } from "./tools/providerWebSearch";
@@ -521,6 +522,7 @@ export async function runLLMStream(params: {
     ...edgarTools(),
     ...RECORD_QUOTE_TOOLS,
     ...filingCheckTools(),
+    RECONCILE_TRUST_ACCOUNT_TOOL,
     ...SKILL_TOOLS,
     ...PLAYBOOK_TOOLS,
     ...webTools,

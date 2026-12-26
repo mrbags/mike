@@ -920,6 +920,18 @@ workflows:
           practice: "Commercial",
         });
         expect(contractReview?.prompt_md).toContain("Christopher Sheehan");
+
+        const trustReconciliation = document.skills.find(
+          (skill) => skill.skill_key === "trust-account-reconciliation",
+        );
+        expect(trustReconciliation).toMatchObject({
+          distribution: "addon",
+          type: "assistant",
+          pack_key: null,
+          title: "Trust Account Reconciliation (NC)",
+          jurisdictions: ["North Carolina"],
+        });
+        expect(trustReconciliation?.prompt_md).toContain("`reconcile_trust_account`");
       } finally {
         await removePreparedSkillCatalog(prepared);
       }
