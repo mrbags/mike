@@ -1,0 +1,23 @@
+{
+  "name": "mike-clio-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stateless HTTP host for @oktopeak/clio-mcp, run beside the backend",
+  "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "start": "node main.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@oktopeak/clio-mcp": "2.5.0",
+    "zod": "4.6.6"
+  },
+  "overrides": {
+    "@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk",
+    "zod": "$zod"
+  }
+}
