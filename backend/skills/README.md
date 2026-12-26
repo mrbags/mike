@@ -36,6 +36,10 @@ the local workflow instead of overriding an upstream one.
   plugin of [`LegalQuants/lq-plugin-oss`](https://github.com/LegalQuants/lq-plugin-oss).
   Both sources are licensed under the Apache License 2.0, and these workflows
   are distributed under the same license.
+- `assistant-workflows/trust-account-reconciliation/`: North Carolina monthly
+  and quarterly three-way trust account reconciliation, laid out like the State
+  Bar's Reconciliation Report form. Written for this repository; the arithmetic
+  is the `reconcile_trust_account` tool (`src/lib/trustReconciliation.ts`).
 - `assistant-workflows/cuad-contract-review/`: general contract risk review
   against the CUAD categories, with market benchmarks, contract-type
   checklists, and North Carolina notes. Adapted from the `contract-review`

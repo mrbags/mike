@@ -28,6 +28,7 @@ steps), **Tips and limits**, and **Related** pages.
 | [Scanned PDFs and redaction checks](scans-and-redactions.md) | Reading scans, and finding redactions that only cover the text |
 | [Client intake and conflict checks](client-intake.md) | Conflict check before the client's story, emergency flags, an AI summary, and opening the matter |
 | [Client questionnaires](client-questionnaires.md) | Guided questions that fill a template and produce a Word document |
+| [Trust account reconciliation](trust-account-reconciliation.md) | Monthly and quarterly three-way reconciliation of the firm's IOLTA account, with a report to sign |
 | [Deadline calendaring](deadline-calendaring.md) | Court-rule deadlines from a triggering event, verified and synced to Google Calendar |
 
 ## Drafting and litigation

@@ -84,6 +84,7 @@ infrastructure, and development workflow, including optional local integrations.
 | [claude-for-legal](https://github.com/anthropics/claude-for-legal) | The Pre-Trial Motions Pack, Trial Prep Pack and first-pass privilege review in `backend/skills/` are adapted from its `litigation-legal` skills (Apache-2.0). |
 | [CaseMark skills](https://github.com/CaseMark/skills) | The case assessment memo and pre-suit demand letter workflows are adapted from its `case-intake-initial-fact-memo` and `demand-letter` skills (Apache-2.0). |
 | [LegalQuants lq-plugin-oss](https://github.com/LegalQuants/lq-plugin-oss) | The client status letter and opposing counsel letter workflows are adapted from its `client-update` and `correspondence` litigation skills (Apache-2.0). |
+| [iolta-three-way-trust-recon](https://github.com/shihaowei49-cloud/iolta-three-way-trust-recon) | The trust account reconciliation in `backend/src/lib/trustReconciliation.ts` and its tests are ported from commit `7aa42aa` (MIT; license text below), with the North Carolina positive-balance total added. |
 | [claude-legal-skill](https://github.com/evolsb/claude-legal-skill) | The CUAD contract risk review workflow is adapted from its `contract-review` skill (MIT; notice in `backend/skills/README.md`). |
 
 ## Development and testing
@@ -150,3 +151,29 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 reporters-db carries the same terms, Copyright (c) 2014, Free Law Project.
+
+### iolta-three-way-trust-recon
+
+```text
+MIT License
+
+Copyright (c) 2026 shihaowei49-cloud contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```

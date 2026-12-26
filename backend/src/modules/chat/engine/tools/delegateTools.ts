@@ -39,6 +39,8 @@ export const SUBAGENT_EXCLUDED_TOOL_NAMES: ReadonlySet<string> = new Set([
     DELEGATE_TOOL_NAME,
     "ask_inputs",
     "create_text_card",
+    // Its figures come from documents a continuation could not recheck access to.
+    "reconcile_trust_account",
 ]);
 
 export const MAX_SUBAGENTS_PER_ANSWER = 8;

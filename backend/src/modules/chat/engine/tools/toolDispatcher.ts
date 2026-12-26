@@ -1,6 +1,7 @@
 import type { ConnectorApprovalItem, DocumentSearchEvent } from "@mike/contracts";
 import { textCardEvent } from "./textCard";
 import { EDGAR_TOOL_NAME, runEdgarTool } from "./edgarTools";
+import { RECONCILE_TRUST_ACCOUNT_TOOL_NAME, runTrustReconciliation } from "./trustReconciliationTools";
 import {
   CHECK_PDF_REDACTIONS_TOOL_NAME,
   LIST_CASE_CITATIONS_TOOL_NAME,
@@ -1115,6 +1116,14 @@ export async function runToolCalls(
         });
       }
       // Names and recovered text come from the document: data, not instructions.
+      toolResults.push({
+        role: "tool",
+        tool_call_id: tc.id,
+        content: nonce ? spotlight(content, nonce) : content,
+      });
+    } else if (tc.function.name === RECONCILE_TRUST_ACCOUNT_TOOL_NAME) {
+      const content = runTrustReconciliation(args);
+      // References and client names come from the documents: data, not instructions.
       toolResults.push({
         role: "tool",
         tool_call_id: tc.id,
