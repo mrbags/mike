@@ -48,6 +48,29 @@ describe("exhibit binder draft", () => {
         });
     });
 
+    it("numbers exhibits plainly or for the defendant", () => {
+        expect(automaticLabel("numbers", 2)).toBe("3");
+        expect(automaticLabel("defendant", 2)).toBe("DX-3");
+    });
+
+    it("sends every detail that was filled in, and starts at page 1", () => {
+        const draft = {
+            ...addSelectedDocuments(emptyBinderDraft(""), documents.slice(0, 1)),
+            court: " Superior Court ",
+            caseNumber: " 24 CVS 118 ",
+            startPage: " ",
+        };
+        Object.assign(draft.rows[0], { date: " 2026-03-02 ", pages: " 1-3 " });
+        expect(binderRequest(draft)).toMatchObject({
+            court: "Superior Court",
+            caseCaption: null,
+            caseNumber: "24 CVS 118",
+            stampPrefix: null,
+            startPage: 1,
+            exhibits: [{ date: "2026-03-02", pages: "1-3" }],
+        });
+    });
+
     it("reads a title from a filename", () => {
         expect(titleFromFilename("2026-03-02_Lease_agreement.v2.pdf")).toBe("2026-03-02 Lease agreement.v2");
         expect(titleFromFilename(".pdf")).toBe(".pdf");

@@ -12974,6 +12974,19 @@ alter table public.contract_obligations enable row level security;
 revoke all on public.contract_registers from anon, authenticated;
 revoke all on public.contract_obligations from anon, authenticated;
 
+-- The deadline, intake, party and obligation tables above come after the
+-- one-time `grant ... on all tables` to service_role, so they need their own.
+grant select, insert, update, delete
+  on public.matter_deadline_triggers,
+     public.matter_deadlines,
+     public.matter_deadline_calendar_events,
+     public.client_intakes,
+     public.client_intake_parties,
+     public.matter_parties,
+     public.contract_registers,
+     public.contract_obligations
+  to service_role;
+
 insert into public.schema_migrations (filename) values
   ('20260419_tabular_chat_jsonb.sql'),
   ('20260421_01_docx_editing.sql'),
@@ -13198,5 +13211,6 @@ insert into public.schema_migrations (filename) values
   ('20261215_07_stored_credential_last_used.sql'),
   ('20261222_01_retain_audit_actor.sql'),
   ('20261225_01_contract_obligations.sql'),
-  ('20261225_02_privileged_matters.sql')
+  ('20261225_02_privileged_matters.sql'),
+  ('20261226_01_matter_table_grants.sql')
 on conflict (filename) do nothing;
