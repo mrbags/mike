@@ -918,7 +918,7 @@ export async function buildUserProjectsExport(
         loadSharedProjects(db, userId, userEmail, orgId),
     ]);
     const projectIds = idsFrom(projects);
-    const [folders, grants, projectDocuments, deadlines, deadlineTriggers, parties] =
+    const [folders, grants, projectDocuments, deadlines, deadlineTriggers, parties, contractRegisters, contractObligations] =
         await Promise.all([
             selectByIds(db, "project_subfolders", "project_id", projectIds),
             selectByIds(db, "project_access_grants", "project_id", projectIds),
@@ -926,6 +926,8 @@ export async function buildUserProjectsExport(
             selectByIds(db, "matter_deadlines", "project_id", projectIds),
             selectByIds(db, "matter_deadline_triggers", "project_id", projectIds),
             selectByIds(db, "matter_parties", "project_id", projectIds),
+            selectByIds(db, "contract_registers", "project_id", projectIds),
+            selectByIds(db, "contract_obligations", "project_id", projectIds),
         ]);
     const documents = await loadDocumentRecords(
         db,
@@ -942,6 +944,8 @@ export async function buildUserProjectsExport(
         matter_deadlines: deadlines,
         matter_deadline_triggers: deadlineTriggers,
         matter_parties: parties,
+        contract_registers: contractRegisters,
+        contract_obligations: contractObligations,
         ...documents,
         shared_projects: sharedProjects,
     };

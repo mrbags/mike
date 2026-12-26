@@ -208,6 +208,17 @@ export const USER_DATA_INVENTORY: InventoryEntry[] = [
         exported: { in: ["projects"] },
         deleted: { cascadeFrom: "public.projects" },
     },
+    // Contract obligations (this fork's feature)
+    {
+        table: "public.contract_registers",
+        exported: { in: ["projects"] },
+        deleted: { cascadeFrom: "public.projects" },
+    },
+    {
+        table: "public.contract_obligations",
+        exported: { in: ["projects"] },
+        deleted: { cascadeFrom: "public.projects" },
+    },
     // Client intake (this fork's feature)
     {
         table: "public.client_intakes",

@@ -37,6 +37,7 @@ import {
   deadlineRulesRouter,
   projectDeadlinesRouter,
 } from "./modules/deadlines/deadlines.routes";
+import { projectObligationsRouter } from "./modules/obligations/obligations.routes";
 import { projectBindersRouter } from "./modules/binders/binders.routes";
 import { intakeRouter, projectPartiesRouter } from "./modules/intake/intake.routes";
 import { manifestPublicKey } from "./lib/manifestSigning";
@@ -336,6 +337,7 @@ app.post("/tabular-review/:reviewId/generate", chatLimiter);
 // A playbook review is one large model call (or a tool loop when the playbook
 // has supplementary documents), so it shares the chat lane's budget.
 app.post("/playbooks/:playbookId/review", chatLimiter);
+app.post("/projects/:projectId/obligations/registers", chatLimiter);
 app.post("/chat/create", chatCreateLimiter);
 app.post("/skill-addons/:addonId/import", skillImportLimiter);
 app.post(
@@ -399,6 +401,7 @@ app.use("/projects/:projectId/memory", projectMemoryRouter);
 app.use("/projects/:projectId/deadlines", projectDeadlinesRouter);
 app.use("/projects/:projectId/binders", projectBindersRouter);
 app.use("/deadline-rules", deadlineRulesRouter);
+app.use("/projects/:projectId/obligations", projectObligationsRouter);
 app.use("/projects/:projectId/parties", projectPartiesRouter);
 app.use("/intakes", intakeRouter);
 app.use("/projects", projectsRouter);

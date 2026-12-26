@@ -159,6 +159,7 @@ function activeSectionFromSegments(
     if (segments[0] === "assistant") return "assistant";
     if (segments[0] === "tabular-reviews") return "reviews";
     if (segments[0] === "deadlines") return "deadlines";
+    if (segments[0] === "obligations") return "obligations";
     if (segments[0] === "parties") return "parties";
     return "documents";
 }
@@ -171,6 +172,7 @@ function shouldShowWorkspaceShell(segments: string[]) {
         segments[0] === "assistant" ||
         segments[0] === "tabular-reviews" ||
         segments[0] === "deadlines" ||
+        segments[0] === "obligations" ||
         segments[0] === "parties"
     );
 }
@@ -187,7 +189,14 @@ export function ProjectWorkspaceProvider({
     const [projectLoading, setProjectLoading] = useState(true);
     const [searchBySection, setSearchBySection] = useState<
         Record<ProjectWorkspaceSection, string>
-    >({ documents: "", assistant: "", reviews: "", deadlines: "", parties: "" });
+    >({
+        documents: "",
+        assistant: "",
+        reviews: "",
+        deadlines: "",
+        obligations: "",
+        parties: "",
+    });
     const [projectChats, setProjectChats] = useState<Chat[] | null>(null);
     const [projectChatsLoading, setProjectChatsLoading] = useState(false);
     const [accessModalOpen, setAccessModalOpen] = useState(false);
@@ -760,6 +769,7 @@ export function ProjectSectionToolbar({
                           { id: "assistant", label: "Chats" },
                           { id: "reviews", label: "Tabular Reviews" },
                           { id: "deadlines", label: "Deadlines" },
+                          { id: "obligations", label: "Obligations" },
                           { id: "parties", label: "Parties" },
                       ]
             }
@@ -772,9 +782,11 @@ export function ProjectSectionToolbar({
                           ? `/projects/${projectId}/tabular-reviews`
                           : next === "deadlines"
                             ? `/projects/${projectId}/deadlines`
-                            : next === "parties"
-                              ? `/projects/${projectId}/parties`
-                              : `/projects/${projectId}`;
+                            : next === "obligations"
+                              ? `/projects/${projectId}/obligations`
+                              : next === "parties"
+                                ? `/projects/${projectId}/parties`
+                                : `/projects/${projectId}`;
                 router.push(href);
             }}
             leading={

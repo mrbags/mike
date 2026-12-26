@@ -103,6 +103,7 @@ export const USAGE_SURFACES = [
     "memory",
     "chat_title",
     "client_intake",
+    "contract_obligations",
 ] as const;
 
 export type UsageSurface = (typeof USAGE_SURFACES)[number];
