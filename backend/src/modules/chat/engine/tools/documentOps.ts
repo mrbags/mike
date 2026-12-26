@@ -1503,6 +1503,8 @@ function isPunctuation(ch: string): boolean {
 export type NormalizeOptions = {
   stripPunctuation?: boolean;
   joinLineEndHyphens?: "keep" | "drop";
+  /** Fold the letter shapes text recognition confuses. Scanned text only. */
+  foldScanMisreads?: boolean;
 };
 
 /**
@@ -1521,6 +1523,11 @@ export type NormalizeOptions = {
  * "indem-", newline, "nification") is joined with the next line: "keep" keeps
  * the hyphen ("1998-", newline, "2001" -> "1998-2001"), "drop" removes it
  * ("indemnification"). See `lineEndHyphenJoin` for exactly what counts.
+ *
+ * With `foldScanMisreads`, "rn" inside a word becomes "m", and O, l and I
+ * next to a digit become 0 and 1, so "Decernber 1O" matches "December 10".
+ * The rules are LQ.AI's (https://github.com/LegalQuants/lq-ai, Apache-2.0).
+ * Apply them to both sides, and only to text recognised from a scan.
  */
 export function normalizeWithMap(
   text: string,
@@ -1534,7 +1541,16 @@ export function normalizeWithMap(
   const origIdx: number[] = [];
   let prevSpace = false;
   for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+    let ch = text[i];
+    if (opts.foldScanMisreads) {
+      if (ch === "r" && text[i + 1] === "n" && LETTER.test(text[i - 1] ?? "")) {
+        // Mapped to the "n", so an excerpt ending here keeps both letters.
+        ch = "m";
+        i++;
+      } else {
+        ch = scanDigit(text, i, norm) ?? ch;
+      }
+    }
     const joinTo = join ? lineEndHyphenJoin(text, i, hyphenVanishes) : null;
     if (joinTo !== null) {
       if (!hyphenVanishes) {
@@ -1609,6 +1625,19 @@ function lineEndHyphenJoin(
   else return null;
   while (j < text.length && HORIZONTAL_SPACE.test(text[j])) j++;
   return j < text.length && wordChar.test(text[j]) ? j : null;
+}
+
+const SCAN_DIGITS: Record<string, string> = { O: "0", l: "1", I: "1" };
+
+/** The digit a letter at `text[i]` was misread from, when it touches a digit. */
+function scanDigit(text: string, i: number, before: string[]): string | null {
+  const digit = SCAN_DIGITS[text[i]];
+  if (!digit) return null;
+  if (/\S/.test(text[i - 1] ?? " ") && /\d/.test(before[before.length - 1] ?? "")) return digit;
+  // A run of misread letters ("lOO5") counts when it reaches a digit.
+  let next = i + 1;
+  while (next < i + 8 && SCAN_DIGITS[text[next]]) next++;
+  return /\d/.test(text[next] ?? "") ? digit : null;
 }
 
 type NormalizedText = ReturnType<typeof normalizeWithMap>;

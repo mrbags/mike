@@ -62,7 +62,7 @@ jobs:
       # the remaining audits and hide other updates that need attention.
       fail-fast: false
       # npm throttles concurrent advisory requests from one runner egress IP.
-      # Serialize the five lockfile scans so one workspace cannot force the
+      # Serialize the six lockfile scans so one workspace cannot force the
       # others onto the retired quick-audit endpoint or into a timeout.
       max-parallel: 1
       matrix:
@@ -70,7 +70,7 @@ jobs:
         # including the repo root (Playwright e2e tooling), word-addin and
         # desktop, which are just as much shipped-to-developers code as the
         # two server/web workspaces. `find . -name package-lock.json -not
-        # -path '*/node_modules/*'` must return exactly these five; a sixth
+        # -path '*/node_modules/*'` must return exactly these six; a seventh
         # tree arriving without a row here is the failure mode this comment
         # exists to prevent (desktop was that tree for a while: it had no
         # row, and 56 high/critical advisories by the time it got one).
@@ -85,6 +85,8 @@ jobs:
             dir: word-addin
           - workspace: desktop
             dir: desktop
+          - workspace: clio-mcp
+            dir: docker/clio-mcp
     name: dependency-audit (${{ matrix.workspace }})
     defaults:
       run:

@@ -519,6 +519,30 @@ services:
     mem_limit: 2g
     restart: unless-stopped
 
+  # --- Optional: Clio MCP server (matters, contacts, tasks, calendar, time
+  # entries and bills from the firm's Clio Manage account). Off unless the
+  # `clio-mcp` profile is on. It holds no credential: the backend signs each
+  # user in to Clio and sends that user's token with every request, so nobody
+  # can read more here than their own Clio login allows. No published port; the
+  # backend reaches it only when MCP_TRUSTED_INTERNAL_ORIGINS lists
+  # http://clio-mcp:3020, a name and port the backend also pins
+  # (backend/src/lib/mcp/providers.ts). CLIO_READ_ONLY=true removes every tool
+  # that writes to Clio, for everyone. See docs/clio.md.
+  clio-mcp:
+    build:
+      context: .
+      dockerfile: docker/clio-mcp/Dockerfile
+    image: mike-clio-mcp:local
+    profiles: ["clio-mcp"]
+    environment:
+      - CLIO_REGION=${CLIO_REGION:-us}
+      - CLIO_READ_ONLY=${CLIO_READ_ONLY:-false}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 512m
+    restart: unless-stopped
+
   # --- Optional: dedicated worker process ("async computer" mode).
   # Same image as the backend, different command: it runs ONLY the queue
   # workers and maintenance sweeps against the same Postgres/Redis. To use:

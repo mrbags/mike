@@ -12,6 +12,8 @@ infrastructure, and development workflow, including optional local integrations.
 | --- | --- |
 | [LibreOffice](https://www.libreoffice.org/) | Server-side conversion of legacy `.doc` and `.ppt` files to PDF, and their text extraction. |
 | [PDF.js](https://github.com/mozilla/pdf.js) | PDF viewing in the browser and PDF text extraction on the backend through `pdfjs-dist`. |
+| [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) | Assembling exhibit binders: copying, numbering, indexing and linking PDF pages (MIT). |
+| [bundlebuild](https://github.com/kevanwee/bundlebuild) | The exhibit binder follows its approach: check the files, then number, stamp and index them. Reimplemented in TypeScript, no code copied (MIT). |
 | [EigenPal DOCX Editor](https://github.com/eigenpal/docx-editor) | Browser-based Word document viewing and editing through `@docx-editor.dev/core`, `@docx-editor.dev/react`, and the packaged fonts. The backend runs the same core headlessly to record the assistant's document edits as tracked changes. |
 | [EigenPal PPTX Editor](https://github.com/eigenpal/pptx-editor) | Browser-based PowerPoint viewing through `@pptx-editor.dev/core` and `@pptx-editor.dev/react`. |
 | [Mammoth](https://github.com/mwilliamson/mammoth.js) | Extracting content from Word documents. |
@@ -59,7 +61,10 @@ infrastructure, and development workflow, including optional local integrations.
 | [Doctor](https://github.com/freelawproject/doctor) and [X-Ray](https://github.com/freelawproject/x-ray) | Free Law Project's document service, run unmodified as an optional container for OCR and failed-redaction checks (BSD-2-Clause; X-Ray uses PyMuPDF, AGPL-3.0). |
 | [eyecite](https://github.com/freelawproject/eyecite) and [reporters-db](https://github.com/freelawproject/reporters-db) | The case-citation finder in `backend/src/lib/caseCitations.ts` is modelled on eyecite, and `backend/src/lib/reporterAbbreviations.ts` is generated from reporters-db (BSD-2-Clause; license text below). |
 | [oblig-register](https://github.com/kevanwee/oblig-register) | The contract obligations register in `backend/src/modules/obligations/` adapts its obligation model, date-resolution order and extraction rules (MIT, Copyright (c) 2026 kevanwee; license text below). It was rewritten in TypeScript with US federal holidays in place of the Singapore calendar. |
+| [Corpus Open](https://github.com/teakesdev/corpus-open) | The table and rules in `backend/src/lib/impossibleCitations.ts`, which flag case citations that cannot exist, are adapted from its citation screen, and the record quote check in `backend/src/modules/chat/engine/recordQuotes.ts` follows its idea (Apache-2.0). |
+| [LQ.AI](https://github.com/LegalQuants/lq-ai) | The rules for matching quotes to scanned text despite text-recognition misreads, in `normalizeWithMap`, come from its citation engine (Apache-2.0). |
 | [Descrybe Legal Research Workflows](https://github.com/descrybe-com/descrybe-legal-research-workflows) | The Legal Research Pack in `backend/skills/assistant-workflows/legal-research-pack/` adapts Descrybe's `authority-finder` and `citation-quote-auditor` workflows (Apache-2.0, Copyright 2026 Descrybe). The workflows were rewritten to run on CourtListener, DingDuff and the optional Descrybe Legal Engine connector, the adverse sweep defaults to filing mode and adds a Rule 3.3 disclosure check, and the quote check never retries with a shortened quote. |
+| [Clio MCP](https://github.com/oktopeak/clio-mcp) | Oktopeak's Clio tools (MIT), run unmodified from `@oktopeak/clio-mcp` inside the optional container in `docker/clio-mcp/`. |
 | [Ollama](https://github.com/ollama/ollama) | Optional local language-model inference. |
 | [Zod](https://github.com/colinhacks/zod) | Runtime schema validation. |
 | [PostgreSQL](https://www.postgresql.org/) | Persistent application data. |

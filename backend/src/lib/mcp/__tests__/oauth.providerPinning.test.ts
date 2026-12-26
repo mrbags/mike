@@ -32,10 +32,13 @@ const OPERATOR_SECRETS = {
     GOOGLE_MCP_OAUTH_CLIENT_SECRET: "operator-google-client-secret",
     SLACK_MCP_OAUTH_CLIENT_ID: "operator-slack-client-id",
     SLACK_MCP_OAUTH_CLIENT_SECRET: "operator-slack-client-secret",
+    CLIO_MCP_OAUTH_CLIENT_ID: "operator-clio-client-id",
+    CLIO_MCP_OAUTH_CLIENT_SECRET: "operator-clio-client-secret",
 };
 const SECRET_VALUES = [
     OPERATOR_SECRETS.GOOGLE_MCP_OAUTH_CLIENT_SECRET,
     OPERATOR_SECRETS.SLACK_MCP_OAUTH_CLIENT_SECRET,
+    OPERATOR_SECRETS.CLIO_MCP_OAUTH_CLIENT_SECRET,
 ];
 
 const GOOGLE_AS = {
@@ -48,6 +51,12 @@ const SLACK_AS = {
     authorization_endpoint: "https://slack.com/oauth/v2_user/authorize",
     token_endpoint: "https://slack.com/api/oauth.v2.user.access",
 };
+const CLIO_ISSUER = "http://clio-mcp:3020";
+const clioAs = (host: string) => ({
+    issuer: CLIO_ISSUER,
+    authorization_endpoint: `https://${host}/oauth/authorize`,
+    token_endpoint: `https://${host}/oauth/token`,
+});
 const ATTACKER_AS = {
     issuer: "https://attacker.example",
     authorization_endpoint: "https://attacker.example/authorize",
@@ -274,6 +283,39 @@ describe("operator OAuth client credentials stay with the real provider", () => 
             expect(table("user_mcp_oauth_tokens")[0]?.encrypted_access_token).toEqual(expect.any(String));
         },
     );
+
+    it.each([
+        ["us", "app.clio.com"],
+        ["eu", "eu.app.clio.com"],
+    ])("signs in to the Clio server for CLIO_REGION=%s", async (region, host) => {
+        vi.stubEnv("CLIO_REGION", region);
+        const serverUrl = `${CLIO_ISSUER}/mcp`;
+        const requests = serveDiscovery({
+            serverUrl,
+            authorizationServer: CLIO_ISSUER,
+            asMetadata: clioAs(host),
+        });
+        const { db } = pendingAuthorization(serverUrl);
+
+        await expect(complete(db)).resolves.toMatchObject({ connectorId: CONNECTOR_ID });
+        expect(credentialBearing(requests).map((r) => r.url)).toEqual([
+            `https://${host}/oauth/token`,
+        ]);
+    });
+
+    it("refuses a Clio connector whose region is not the configured one", async () => {
+        vi.stubEnv("CLIO_REGION", "eu");
+        const serverUrl = `${CLIO_ISSUER}/mcp`;
+        const requests = serveDiscovery({
+            serverUrl,
+            authorizationServer: CLIO_ISSUER,
+            asMetadata: clioAs("app.clio.com"),
+        });
+        const { db } = pendingAuthorization(serverUrl);
+
+        await expect(complete(db)).rejects.toThrow();
+        expect(credentialBearing(requests)).toEqual([]);
+    });
 
     it("does not refresh a Google token against a token endpoint other than the pinned one", async () => {
         const serverUrl = "https://drivemcp.googleapis.com/mcp/v1";

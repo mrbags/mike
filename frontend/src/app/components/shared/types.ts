@@ -439,6 +439,8 @@ export interface CitationQuote {
 
 export type QuoteVerification = {
   verified: boolean;
+  /** How the quote first given differed from the source's words, shown now. */
+  match?: "close" | "scan";
   source_excerpt?: string;
   start_char?: number;
   end_char?: number;

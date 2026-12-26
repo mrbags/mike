@@ -85,6 +85,14 @@ export type SourceDocument = {
  */
 export type QuoteVerification = {
   verified: boolean;
+  /**
+   * How a found quote differed from the source, whose words are then shown:
+   * "close" in capitals, punctuation or hyphenation; "scan" in letters that
+   * text recognition may have misread. Absent when the words are the same.
+   */
+  match?: "close" | "scan";
+  /** The page first cited, when the quote was found on another one. */
+  cited_page?: number | string;
   start_char?: number;
   end_char?: number;
   source_excerpt?: string;
@@ -1314,3 +1322,52 @@ export type ApiKeyUsage = {
   /** Empty in Personal and for a plain member. */
   by_member: ApiKeyUsageMemberRow[];
 };
+
+// Exhibit binders
+
+export type ExhibitBinderStampPosition = "bottom-right" | "bottom-center" | "top-right";
+
+export interface ExhibitBinderExhibit {
+    documentId: string;
+    /** "A", "12", "PX-4". Unique in the binder. */
+    label: string;
+    title: string;
+    /** Printed as written, so "circa 2019" is fine. */
+    date?: string | null;
+    /** Such as "1-3, 7"; omitted for the whole document. */
+    pages?: string | null;
+}
+
+export interface ExhibitBinderRequest {
+    title: string;
+    court?: string | null;
+    caseCaption?: string | null;
+    caseNumber?: string | null;
+    stampPrefix?: string | null;
+    stampPosition?: ExhibitBinderStampPosition;
+    /** The first stamped number; above 1 for a second volume. */
+    startPage?: number;
+    /** A titled page in front of each exhibit. */
+    exhibitSheets?: boolean;
+    exhibits: ExhibitBinderExhibit[];
+}
+
+export interface ExhibitBinderFinding {
+    /** An error stops the binder from being built; a warning does not. */
+    severity: "error" | "warning";
+    /** The exhibit's label, or null for the binder as a whole. */
+    exhibit: string | null;
+    message: string;
+}
+
+export interface ExhibitBinderCheck {
+    findings: ExhibitBinderFinding[];
+    /** Numbered pages, exhibit sheets included; null while an exhibit cannot be read. */
+    pageCount: number | null;
+}
+
+export interface ExhibitBinderResult {
+    documentId: string;
+    filename: string;
+    pageCount: number;
+}
