@@ -106,6 +106,30 @@ it("searches the quote, the parties and the contract", () => {
     expect(obligationMatchesSearch(obligation(), "Supply Agreement", "indemnity")).toBe(false);
 });
 
+it("searches an obligation that names no other party or clause", () => {
+    const bare = obligation({ obligee: null, clauseRef: null });
+    expect(obligationMatchesSearch(bare, "Supply Agreement", "ninety")).toBe(true);
+    expect(obligationMatchesSearch(bare, "Supply Agreement", "null")).toBe(false);
+});
+
+it("keeps contract order among obligations with nothing to sort by", () => {
+    const sorted = sortObligations([
+        obligation({ id: "ended", frequency: "monthly", dueDate: "2026-12-07" }),
+        obligation({ id: "first", dueDate: null }),
+        obligation({ id: "second", dueDate: null }),
+    ]);
+    expect(sorted.map((o) => o.id)).toEqual(["first", "second", "ended"]);
+});
+
+it("describes a term with only one of its dates", () => {
+    expect(termSummary(register({ expiryDate: null, renewalMonths: 1 }))).toMatch(
+        /^From .*, no expiry date\. Renews for 1 month unless/,
+    );
+    expect(termSummary(register({ effectiveDate: null, renewalMonths: null }))).toMatch(
+        /^Until .*, no effective date\.$/,
+    );
+});
+
 it("describes the term and notices when it may have renewed", () => {
     expect(termSummary(register())).toContain("Renews for 12 months");
     expect(termSummary(register({ effectiveDate: null, expiryDate: null, renewalMonths: null }))).toBe(

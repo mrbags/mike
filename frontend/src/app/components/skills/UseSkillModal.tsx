@@ -478,6 +478,7 @@ function UseSkillModalForWorkspace({ skill, onClose, skipSelect = false }: Props
                                 <ModelToggle
                                     value={selectedModel}
                                     onChange={setSelectedModel}
+                                    projectId={inProject ? selectedProjectId : null}
                                     apiKeys={apiKeys}
                                     apiKeysLoading={profileLoading && !profile}
                                     routerSelections={modelRouterSelections}

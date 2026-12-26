@@ -68,6 +68,9 @@ create table if not exists public.user_profiles (
   -- Whether names and other identifying details are replaced with
   -- placeholders before text is sent to an AI provider (Settings > Features).
   redact_client_details boolean not null default false,
+  -- AI providers the person has approved as zero-retention, for their
+  -- privileged projects (projects.privileged) in Personal.
+  zero_retention_providers text[] not null default '{}'::text[],
   dark_mode boolean not null default false,
   -- Whether projects this user creates start with shared memory enabled. Any
   -- project owner can still turn a given project's memory on or off later.
@@ -446,6 +449,9 @@ create table if not exists public.organizations (
       jsonb_typeof(web_search) = 'object'
       and octet_length(web_search::text) <= 1000
     ),
+  -- AI providers approved as zero-retention, for the organization's
+  -- privileged projects (projects.privileged).
+  zero_retention_providers text[] not null default '{}'::text[],
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint organizations_personal_owner_check
@@ -1073,6 +1079,9 @@ create table if not exists public.projects (
   visibility text not null default 'private'
     constraint projects_visibility_check
       check (visibility in ('private', 'organization')),
+  -- A privileged matter only uses local AI models and providers approved as
+  -- zero-retention (backend/src/lib/llm/matterPrivilege.ts).
+  privileged boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint projects_visibility_scope_check
@@ -12965,6 +12974,19 @@ alter table public.contract_obligations enable row level security;
 revoke all on public.contract_registers from anon, authenticated;
 revoke all on public.contract_obligations from anon, authenticated;
 
+-- The deadline, intake, party and obligation tables above come after the
+-- one-time `grant ... on all tables` to service_role, so they need their own.
+grant select, insert, update, delete
+  on public.matter_deadline_triggers,
+     public.matter_deadlines,
+     public.matter_deadline_calendar_events,
+     public.client_intakes,
+     public.client_intake_parties,
+     public.matter_parties,
+     public.contract_registers,
+     public.contract_obligations
+  to service_role;
+
 insert into public.schema_migrations (filename) values
   ('20260419_tabular_chat_jsonb.sql'),
   ('20260421_01_docx_editing.sql'),
@@ -13188,5 +13210,7 @@ insert into public.schema_migrations (filename) values
   ('20261215_03_enable_rls_backend_only_tables.sql'),
   ('20261215_07_stored_credential_last_used.sql'),
   ('20261222_01_retain_audit_actor.sql'),
-  ('20261225_01_contract_obligations.sql')
+  ('20261225_01_contract_obligations.sql'),
+  ('20261225_02_privileged_matters.sql'),
+  ('20261226_01_matter_table_grants.sql')
 on conflict (filename) do nothing;

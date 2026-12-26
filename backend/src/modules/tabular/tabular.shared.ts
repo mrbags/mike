@@ -5,6 +5,12 @@
 // import them.
 
 import {
+    loadMatterModelPolicy,
+    modelAllowedByPolicy,
+    PRIVILEGED_MODEL_REFUSED_DETAIL,
+} from "../../lib/llm/matterPrivilege";
+import type { MatterScope } from "../../lib/llm/types";
+import {
     providerForModel,
     resolveModel,
     type Provider,
@@ -191,7 +197,9 @@ export async function validateSelectedModel(
     userId: string,
     db: Db,
     /** The review's organization, whose keys it then runs on. */
-    orgId?: string | null,
+    orgId: string | null | undefined,
+    /** The review and documents it reads; a privileged matter limits it. */
+    matter: MatterScope,
 ): Promise<ValidatedModel | ModelValidationFailure> {
     const requested = resolveModel(
         typeof model === "string" ? model.trim() : "",
@@ -244,6 +252,17 @@ export async function validateSelectedModel(
             ok: false,
             status: 422,
             body: { code: "missing_api_key", ...missingKey },
+        };
+    }
+    const matterPolicy = await loadMatterModelPolicy(db, matter, userId);
+    if (!modelAllowedByPolicy(matterPolicy, selected)) {
+        return {
+            ok: false,
+            status: 422,
+            body: {
+                code: "model_unavailable",
+                detail: PRIVILEGED_MODEL_REFUSED_DETAIL,
+            },
         };
     }
     return { ok: true, model: selected, apiKeys };

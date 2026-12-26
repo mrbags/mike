@@ -1,3 +1,4 @@
+import { chatMatterScope } from "../../lib/llm/matterPrivilege";
 import { BACKEND_REPORTING_OWNER } from "../../lib/reportedUpstreamCodes";
 import { abortable } from "../../lib/abortable";
 import {
@@ -736,13 +737,22 @@ chatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
                       .filter(Boolean)
                       .join("\n")
                 : "";
+            const titleMatter = chatMatterScope({
+                projectId: resolvedProjectId,
+                messages: lastUser ? [lastUser] : [],
+                chatId,
+            });
             titlePromise = shouldGenerateTitle
                 ? generateAssistantChatTitle({
                       abortSignal: stream.signal,
                       model: titleModelForChat(selectedModel, titleModel),
                       message: titleMessage,
                       apiKeys,
-                      usage: { userId, orgId: orgId ?? null },
+                      usage: {
+                          userId,
+                          orgId: orgId ?? null,
+                          matter: titleMatter,
+                      },
                   })
                       .then(async (title) => {
                           if (stream.signal.aborted) return;

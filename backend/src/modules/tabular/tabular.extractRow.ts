@@ -1,3 +1,4 @@
+import { mergeMatterScopes } from "../../lib/llm/matterPrivilege";
 import type { TextExtractionCache } from "../../lib/textExtractionCache";
 // The single source of truth for extracting one row's cells.
 //
@@ -254,7 +255,12 @@ export async function extractRowColumns(args: {
                 if (generationId && !data?.length) return;
                 await sink.done(row.id, columnIndex, result);
             },
-            args.usage,
+            {
+                ...args.usage,
+                matter: mergeMatterScopes(args.usage.matter, {
+                    documentIds: row.source_document_ids ?? [],
+                }),
+            },
             apiKeys,
             abortSignal,
             sink.activity,

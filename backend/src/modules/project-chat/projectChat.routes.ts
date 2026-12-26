@@ -1,3 +1,4 @@
+import { chatMatterScope } from "../../lib/llm/matterPrivilege";
 import { BACKEND_REPORTING_OWNER } from "../../lib/reportedUpstreamCodes";
 import { abortable } from "../../lib/abortable";
 import {
@@ -238,7 +239,15 @@ projectChatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
                       model: titleModelForChat(selectedModel, titleModel),
                       message: titleMessage,
                       apiKeys,
-                      usage: { userId, orgId: orgId ?? null },
+                      usage: {
+                          userId,
+                          orgId: orgId ?? null,
+                          matter: chatMatterScope({
+                              projectId,
+                              messages: lastUser ? [lastUser] : [],
+                              chatId,
+                          }),
+                      },
                   })
                       .then(async (title) => {
                           if (stream.signal.aborted) return;

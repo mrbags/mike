@@ -1,3 +1,4 @@
+import { chatMatterScope, loadMatterModelPolicy } from "../../lib/llm/matterPrivilege";
 import { isUuid } from "../../lib/uuid";
 // Business logic + data-access for the word-chat module.
 //
@@ -438,6 +439,11 @@ export async function updateWordChatModel(
     userId: args.userId,
     db,
     orgId,
+    matterPolicy: await loadMatterModelPolicy(
+      db,
+      { conversations: [{ surface: "word", id: args.chatId }] },
+      args.userId,
+    ),
   });
   if (!resolution.ok) {
     return {
@@ -832,6 +838,11 @@ export async function prepareWordChatStream(
     requestedModel: args.requestedModel,
     requestedReasoning: args.requestedReasoning,
     orgId,
+    matter: chatMatterScope({
+      messages,
+      chatId: persistChat ? chatId : null,
+      surface: "word",
+    }),
   });
   if (!selection.ok) return selection;
   const { modelSettings, selectedModel, selectedReasoningLevel } = selection;

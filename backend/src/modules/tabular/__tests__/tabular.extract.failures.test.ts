@@ -60,7 +60,7 @@ afterEach(() => {
     consoleError.mockRestore();
 });
 
-const USAGE = { userId: "user-1", orgId: null, surface: "tabular_extract" } as const;
+const USAGE = { userId: "user-1", orgId: null, surface: "tabular_extract", matter: {} } as const;
 
 describe("queryTabularCell", () => {
     it("answers null and reports the provider failure once, under its kind, with the cause", async () => {

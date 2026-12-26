@@ -49,6 +49,7 @@ import {
     type PendingOrgOverride,
 } from "../modals/CreateAccessStep";
 import { useConfiguredModels } from "@/app/hooks/useConfiguredModels";
+import { useMatterModelFilter } from "@/app/hooks/useMatterPrivilege";
 import { appendMissingById } from "@/app/lib/idCollections";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -114,7 +115,7 @@ function NewTRModalForWorkspace({
     const { activeOrganization } = useWorkspace();
     const workspaceOrgId = useWorkspaceOrgId() ?? null;
     const [memberGrants, setMemberGrants] = useState<PendingOrgOverride[]>([]);
-    const [selectedModel, setSelectedModel] = useState("");
+    const [pickedModel, setSelectedModel] = useState("");
     const [noModelsWarning, setNoModelsWarning] =
         useState<NoModelsReason | null>(null);
     const { profile, loading: profileLoading } = useUserProfile();
@@ -129,6 +130,16 @@ function NewTRModalForWorkspace({
         () => configuredModels.map((model) => model.id),
         [configuredModels],
     );
+
+    const matterProjectId = isProjectMode
+        ? projectId
+        : underProject
+          ? selectedProjectId
+          : null;
+    const modelAllowed = useMatterModelFilter(matterProjectId);
+    // A model the chosen project may not use reads as none, so another has
+    // to be picked before the review can be created.
+    const selectedModel = modelAllowed(pickedModel) ? pickedModel : "";
 
     // Project-scoped docs fetched for the "under project" toggle. In project
     // mode the list comes from the fixedProjectDocs prop instead, so this only
@@ -664,6 +675,7 @@ function NewTRModalForWorkspace({
                                 apiKeys={apiKeys}
                                 apiKeysLoading={profileLoading && !profile}
                                 routerSelections={modelRouterSelections}
+                                projectId={matterProjectId}
                                 onNoModelsClick={setNoModelsWarning}
                                 modalInput
                             />

@@ -229,11 +229,16 @@ export async function regenerateTabularCell(
     if (allowedSourceIds.length !== sourceIds.length)
         return failure("not_found", "Review row not found");
 
+    const matter = {
+        projectIds: [review.project_id as string | null],
+        documentIds: sourceIds,
+    };
     const selectedModel = await validateSelectedModel(
         review.model,
         userId,
         db,
         review.org_id ?? null,
+        matter,
     );
     if (!selectedModel.ok) return modelFailure(selectedModel);
     const tabular_model = selectedModel.model;
@@ -393,6 +398,7 @@ export async function regenerateTabularCell(
                 userId,
                 orgId: (review.org_id as string | null) ?? null,
                 surface: "tabular_extract",
+                matter,
             },
             column.format,
             column.tags,

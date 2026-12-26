@@ -92,6 +92,7 @@ export async function prepareTabularGenerate(
         userId,
         db,
         review.org_id ?? null,
+        { reviewIds: [reviewId] },
     );
     if (!selected.ok)
         return {

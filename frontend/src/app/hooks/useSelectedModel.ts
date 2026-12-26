@@ -30,6 +30,11 @@ export interface SelectedModelSources {
      * so a new user's first message can be sent. Not persisted.
      */
     fallbackModel?: string | null;
+    /**
+     * Whether the project allows a model (a privileged one allows few). Pass
+     * a stable function, as for `routerSelections`.
+     */
+    modelAllowed?: (id: string) => boolean;
 }
 
 function usableStoredModel(
@@ -41,6 +46,7 @@ function usableStoredModel(
         ? value
         : canonicalModelId(value);
     if (!isAllowedModelId(canonical, sources.configuredModelIds)) return null;
+    if (sources.modelAllowed && !sources.modelAllowed(canonical)) return null;
 
     if (sources.configuredModelIds?.includes(canonical)) return canonical;
 
@@ -73,6 +79,7 @@ export function useSelectedModel(
             apiKeys: sources.apiKeys,
             configuredModelIds,
             fallbackModel: sources.fallbackModel,
+            modelAllowed: sources.modelAllowed,
         }),
         [
             sources.selectionKey,
@@ -82,6 +89,7 @@ export function useSelectedModel(
             sources.apiKeys,
             configuredModelIds,
             sources.fallbackModel,
+            sources.modelAllowed,
         ],
     );
 
