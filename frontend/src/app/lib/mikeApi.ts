@@ -5032,6 +5032,37 @@ export async function removeMatterDeadlineFromCalendar(
 }
 
 // ---------------------------------------------------------------------------
+// Exhibit binders
+
+export type ExhibitBinderRequest = import("@mike/contracts").ExhibitBinderRequest;
+export type ExhibitBinderCheck = import("@mike/contracts").ExhibitBinderCheck;
+export type ExhibitBinderFinding = import("@mike/contracts").ExhibitBinderFinding;
+export type ExhibitBinderResult = import("@mike/contracts").ExhibitBinderResult;
+
+export async function checkExhibitBinder(
+    projectId: string,
+    payload: ExhibitBinderRequest,
+    signal?: AbortSignal,
+): Promise<ExhibitBinderCheck> {
+    return apiRequest<ExhibitBinderCheck>(
+        "binders.check",
+        `/projects/${encodeURIComponent(projectId)}/binders/check`,
+        { ...jsonRequest("POST", payload), signal },
+    );
+}
+
+export async function createExhibitBinder(
+    projectId: string,
+    payload: ExhibitBinderRequest,
+): Promise<ExhibitBinderResult> {
+    return apiRequest<ExhibitBinderResult>(
+        "binders.create",
+        `/projects/${encodeURIComponent(projectId)}/binders`,
+        jsonRequest("POST", payload),
+    );
+}
+
+// ---------------------------------------------------------------------------
 // Client intake and conflict checks
 
 export type ClientIntake = import("@mike/contracts").ClientIntake;

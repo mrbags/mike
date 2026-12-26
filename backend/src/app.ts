@@ -37,6 +37,7 @@ import {
   deadlineRulesRouter,
   projectDeadlinesRouter,
 } from "./modules/deadlines/deadlines.routes";
+import { projectBindersRouter } from "./modules/binders/binders.routes";
 import { intakeRouter, projectPartiesRouter } from "./modules/intake/intake.routes";
 import { manifestPublicKey } from "./lib/manifestSigning";
 import {
@@ -396,6 +397,7 @@ app.use("/word-chat", wordChatRouter);
 app.use("/models", modelsRouter);
 app.use("/projects/:projectId/memory", projectMemoryRouter);
 app.use("/projects/:projectId/deadlines", projectDeadlinesRouter);
+app.use("/projects/:projectId/binders", projectBindersRouter);
 app.use("/deadline-rules", deadlineRulesRouter);
 app.use("/projects/:projectId/parties", projectPartiesRouter);
 app.use("/intakes", intakeRouter);

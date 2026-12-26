@@ -12,6 +12,8 @@ infrastructure, and development workflow, including optional local integrations.
 | --- | --- |
 | [LibreOffice](https://www.libreoffice.org/) | Server-side conversion of legacy `.doc` and `.ppt` files to PDF, and their text extraction. |
 | [PDF.js](https://github.com/mozilla/pdf.js) | PDF viewing in the browser and PDF text extraction on the backend through `pdfjs-dist`. |
+| [@cantoo/pdf-lib](https://github.com/cantoo-scribe/pdf-lib) | Assembling exhibit binders: copying, numbering, indexing and linking PDF pages (MIT). |
+| [bundlebuild](https://github.com/kevanwee/bundlebuild) | The exhibit binder follows its approach: check the files, then number, stamp and index them. Reimplemented in TypeScript, no code copied (MIT). |
 | [EigenPal DOCX Editor](https://github.com/eigenpal/docx-editor) | Browser-based Word document viewing and editing through `@docx-editor.dev/core`, `@docx-editor.dev/react`, and the packaged fonts. The backend runs the same core headlessly to record the assistant's document edits as tracked changes. |
 | [EigenPal PPTX Editor](https://github.com/eigenpal/pptx-editor) | Browser-based PowerPoint viewing through `@pptx-editor.dev/core` and `@pptx-editor.dev/react`. |
 | [Mammoth](https://github.com/mwilliamson/mammoth.js) | Extracting content from Word documents. |
