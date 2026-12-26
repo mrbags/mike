@@ -1,7 +1,9 @@
+import { OCR_NOTICE } from "../../../lib/extraction/ocr";
 import type { QuoteVerification } from "./types";
 import { sourceProviderFor } from "../../source-documents/sourceDocuments.service";
 import { quoteOccursVerbatim } from "./tools/externalSources";
 import { normalizeWithMap, type NormalizeOptions } from "./tools/documentOps";
+import { formatPages, pagedText, pageRange, pagesOfSpan } from "./recordPages";
 
 // Mirrors the frontend: cross-page quotes join two page segments with this
 // sentinel (see expandDocumentQuoteEntry in
@@ -21,12 +23,18 @@ const MAX_LOCATE_ATTEMPTS = 64;
 // Source-text sentinels returned by readDocumentContent when a document can't
 // be read. Treat these as "no source" so every quote falls back to unverified
 // rather than false-negative matching against the literal error string.
-const UNREADABLE_SOURCES = new Set([
+export const UNREADABLE_SOURCES = new Set([
   "Document could not be read.",
   "Document not found.",
 ]);
 
-type QuoteLocation = { start: number; end: number; excerpt: string };
+type QuoteLocation = {
+  start: number;
+  end: number;
+  excerpt: string;
+  /** Found only by allowing for text-recognition misreads. */
+  scan?: true;
+};
 type QuoteVerificationResult = QuoteVerification & {
   needs_correction: boolean;
 };
@@ -41,20 +49,26 @@ const LINE_END_HYPHEN_TIERS: NormalizeOptions[] = [
   { joinLineEndHyphens: "drop" },
   { stripPunctuation: true, joinLineEndHyphens: "drop" },
 ];
+// Last tier, only for text recognised from a scan: letters OCR confuses.
+const SCAN_TIER: NormalizeOptions = {
+  stripPunctuation: true, joinLineEndHyphens: "drop", foldScanMisreads: true,
+};
 const MAY_HAVE_LINE_END_HYPHEN = /[-\u2010\u2011\u00ad][^\S\n\r]*[\n\r]/;
 
 // Cached indexes are keyed by EVERY option: an index built with one join mode
 // served to another tier would match text that tier is meant to reject.
 const optionsKey = (opts: NormalizeOptions) =>
-  `${opts.stripPunctuation ? "strip" : "punct"}/${opts.joinLineEndHyphens ?? "nojoin"}`;
+  `${opts.stripPunctuation ? "strip" : "punct"}/${opts.joinLineEndHyphens ?? "nojoin"}/${opts.foldScanMisreads ? "scan" : "typed"}`;
 
 type QuoteSource = {
   source: string;
   normalized: Map<string, ReturnType<typeof normalizeWithMap>>;
   needles: Map<string, string>;
   mayHaveLineEndHyphen?: boolean;
+  scanned: boolean;
 };
-const prepareSource = (source: string): QuoteSource => ({ source, normalized: new Map(), needles: new Map() });
+const prepareSource = (source: string, scanned = source.includes(OCR_NOTICE)): QuoteSource =>
+  ({ source, normalized: new Map(), needles: new Map(), scanned });
 
 function lineEndHyphenTiers(prepared: QuoteSource): NormalizeOptions[] {
   prepared.mayHaveLineEndHyphen ??= MAY_HAVE_LINE_END_HYPHEN.test(prepared.source);
@@ -73,8 +87,8 @@ export function createQuoteVerifier(source: string) {
  * Used by the draft quote audit to show the source's real words when a quote
  * does not match exactly.
  */
-export function createQuoteLocator(source: string) {
-  const prepared = prepareSource(source);
+export function createQuoteLocator(source: string, scanned?: boolean) {
+  const prepared = prepareSource(source, scanned);
   return (quote: string, from = 0) => locateQuoteFrom(prepared, quote, from);
 }
 
@@ -122,6 +136,7 @@ function verifierCache() {
  *   2. whitespace + case normalized
  *   3. whitespace + case + punctuation normalized (tolerant/fuzzy)
  *   4. as 2 and 3, with words hyphenated at a line end joined
+ *   5. scanned text only: as 4, allowing for text-recognition misreads
  * Offsets index into the EXTRACTED source text, not the raw file bytes.
  */
 export function locateQuote(
@@ -141,7 +156,23 @@ export function locateQuote(
     const location = locateNormalized(prepared, quote, opts);
     if (location) return location;
   }
-  return null;
+  return locateScanned(prepared, quote);
+}
+
+function locateScanned(prepared: QuoteSource, quote: string, from = 0): QuoteLocation | null {
+  const location = prepared.scanned ? locateNormalized(prepared, quote, SCAN_TIER, from) : null;
+  return location && { ...location, scan: true };
+}
+
+/** Line wraps and curly quote marks are not differences of wording. */
+const sameWords = (a: string, b: string) => plainWords(a) === plainWords(b);
+const plainWords = (text: string) =>
+  text.replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
+
+/** How a found quote differs from the source; nothing when it does not. */
+function matchGrade(pairs: { quote: string; location: QuoteLocation }[]): Pick<QuoteVerification, "match"> {
+  if (pairs.some(({ location }) => location.scan)) return { match: "scan" };
+  return pairs.every(({ quote, location }) => sameWords(quote, location.excerpt)) ? {} : { match: "close" };
 }
 
 const earliest = (locations: (QuoteLocation | null)[]) =>
@@ -161,7 +192,8 @@ function locateQuoteFrom(
   const exact = exactIndex >= 0 ? { start: exactIndex, end: exactIndex + quote.length, excerpt: quote } : null;
   const at = (opts: NormalizeOptions) => locateNormalized(prepared, quote, opts, offset);
   // Line-end hyphen indexes are built only when no cheap tier matches.
-  return earliest([exact, ...CHEAP_TIERS.map(at)]) ?? earliest(lineEndHyphenTiers(prepared).map(at));
+  return earliest([exact, ...CHEAP_TIERS.map(at)]) ?? earliest(lineEndHyphenTiers(prepared).map(at))
+    ?? locateScanned(prepared, quote, offset);
 }
 
 /**
@@ -286,8 +318,11 @@ export function verifyQuoteAgainstSource(
       return { verified: false, needs_correction: false };
     }
 
+    const match = (["scan", "close"] as const).find((grade) =>
+      verified.some((result) => result.match === grade));
     return {
       verified: true,
+      ...(match ? { match } : {}),
       needs_correction: verified.some((result) => result.needs_correction),
       source_excerpt: verified
         .map((result, index) => result.source_excerpt ?? segments[index])
@@ -316,6 +351,7 @@ export function verifyQuoteAgainstSource(
     }
     return {
       verified: true,
+      ...matchGrade(located.map(({ segment, location }) => ({ quote: segment, location: location! }))),
       needs_correction: located.some(
         ({ segment, location }) => location!.excerpt !== segment,
       ),
@@ -329,6 +365,7 @@ export function verifyQuoteAgainstSource(
   if (!loc) return { verified: false, needs_correction: false };
   return {
     verified: true,
+    ...matchGrade([{ quote, location: loc }]),
     needs_correction: loc.excerpt !== quote,
     start_char: loc.start,
     end_char: loc.end,
@@ -371,6 +408,38 @@ function withVerifiedQuote(
     ...(documentQuote
       ? { document: { ...document, quote: { ...documentQuote, quote, verification } } }
       : {}),
+  };
+}
+
+/**
+ * The citation with the page its quote is really on. A quote that is on the
+ * cited page, or whose place is unknown, keeps its page.
+ */
+function withFoundPage(citation: Record<string, unknown>, source: string): Record<string, unknown> {
+  const verification = citation.verification as QuoteVerification;
+  const cited = pageRange(citation.page);
+  const excerpt = verification.source_excerpt;
+  // Only a one-piece match has a place; a quote over a page break names both.
+  if (!cited || !excerpt || verification.start_char === undefined) return citation;
+  const { body, pages } = pagedText(source);
+  if (!pages.length) return citation;
+  let found: number[] | null = null;
+  for (let at = body.indexOf(excerpt); at >= 0; at = body.indexOf(excerpt, at + 1)) {
+    const on = pagesOfSpan(pages, at, at + excerpt.length);
+    if (on.some((page) => page >= cited[0] && page <= cited[1])) return citation;
+    found ??= on;
+  }
+  if (!found?.length) return citation;
+  const page = found.length > 1 ? formatPages(found) : found[0];
+  const document = record(citation.document);
+  const quote = record(document?.quote);
+  return {
+    ...citation,
+    page,
+    verification: { ...verification, cited_page: citation.page },
+    ...(quote ? {
+      document: { ...document, quote: { ...quote, target: { ...record(quote.target), page } } },
+    } : {}),
   };
 }
 
@@ -434,13 +503,12 @@ export async function verifyDocumentCitationAnnotation(
   const exact =
     sourceProviderFor(String(record(a.document)?.document_id ?? ""))
       ?.quoteVerification === "exact";
-  return withVerifiedQuote(
-    a,
-    a.quote,
-    exact
-      ? { verified: quoteOccursVerbatim(source, a.quote), needs_correction: false }
-      : verifierFor(source)(a.quote),
-  );
+  if (exact) {
+    return withVerifiedQuote(a, a.quote, {
+      verified: quoteOccursVerbatim(source, a.quote), needs_correction: false,
+    });
+  }
+  return withFoundPage(withVerifiedQuote(a, a.quote, verifierFor(source)(a.quote)), source);
 }
 
 /**

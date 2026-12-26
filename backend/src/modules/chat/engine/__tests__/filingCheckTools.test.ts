@@ -14,10 +14,10 @@ vi.mock("../../../../lib/storage", async (importOriginal) => ({
 
 afterEach(() => vi.clearAllMocks());
 
-async function run(name: string, doc: Record<string, unknown>, docId = "doc-0") {
+async function run(name: string, doc: Record<string, unknown>, docId = "doc-0", extra = {}) {
   const docStore = new Map([["doc-0", { storage_path: "path", ...doc }]]) as unknown as DocStore;
   const batch = await runToolCalls(
-    [{ id: "t1", function: { name, arguments: JSON.stringify({ doc_id: docId }) } }],
+    [{ id: "t1", function: { name, arguments: JSON.stringify({ doc_id: docId, ...extra }) } }],
     docStore, "user-1", {} as never, vi.fn(),
   );
   return JSON.parse(String((batch.toolResults[0] as { content?: unknown }).content));
@@ -50,5 +50,36 @@ describe("check_pdf_redactions", () => {
     const result = await run("check_pdf_redactions", { filename: "a.docx", file_type: "docx" });
     expect(result.error).toContain("Only stored PDFs");
     expect(doctor.find).not.toHaveBeenCalled();
+  });
+});
+
+describe("quote checks against the record", () => {
+  it("lists a draft's quotations", async () => {
+    const result = await run("list_quotations", {
+      filename: "motion.docx", file_type: "docx",
+      inline_text: "Roe said “I never looked at the furnace.” (Ex. A at 2.)",
+    });
+    expect(result).toMatchObject({ total: 1, quotations: [{ followed_by: "(Ex. A at 2.)" }] });
+  });
+
+  it("checks quotes and pages against the source document", async () => {
+    const result = await run("check_record_quotes", {
+      filename: "exhibit-a.pdf", file_type: "pdf",
+      inline_text: "[Page 1]\nCover\n\n[Page 2]\nI never looked at the furnace.",
+    }, "doc-0", { quotes: [
+      { quote: "I never looked at the furnace.", page: "1" },
+      { quote: "I always looked at the furnace.", page: "2" },
+    ] });
+    expect(result.results).toMatchObject([
+      { status: "exact", page_check: "wrong_page", found_on_pages: ["2"] },
+      { status: "not_found" },
+    ]);
+  });
+
+  it("says so when no quotes or an unknown document is passed", async () => {
+    const doc = { filename: "a.pdf", file_type: "pdf", inline_text: "text" };
+    expect((await run("check_record_quotes", doc)).error).toContain("Pass quotes");
+    expect(await run("check_record_quotes", doc, "doc-9", { quotes: [{ quote: "a" }] }))
+      .toEqual({ error: "Document not found." });
   });
 });

@@ -37,7 +37,8 @@ notes for the reviewing attorney.
   court, say so up front; Cochrane flags where state rules differ, but check
   the N.C. Rules of Civil Procedure and local rules yourself.
 - Quotes come only from the documents you supply. If a fact is not in the
-  record, it is marked rather than invented.
+  record, it is marked rather than invented. Before writing the draft, Cochrane
+  checks each quote against the document and page it cites.
 - Use [Legal research](legal-research.md) to check every authority before
   filing. Each draft offers a cite-check pass, and, if you have imported the
   [Legal Research Pack](legal-research-pack.md), an adverse authority sweep
