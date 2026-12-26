@@ -5,7 +5,7 @@
  */
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 const listChats = vi.fn();
 const createChat = vi.fn();
@@ -57,7 +57,9 @@ let latest: ReturnType<typeof useChatHistoryContext>;
 let loadMoreChats: ReturnType<typeof useChatHistoryContext>["loadMoreChats"];
 function Probe() {
     const context = useChatHistoryContext();
-    useEffect(() => {
+    // Captured with the commit: a passive effect can run after findByText has
+    // seen the new text, which leaves the test holding the previous callbacks.
+    useLayoutEffect(() => {
         saveChat = context.saveChat;
         latest = context;
         loadMoreChats = context.loadMoreChats;
@@ -421,7 +423,7 @@ it("never hands pending skill messages or stale creation callbacks to the next w
     let context!: ReturnType<typeof useChatHistoryContext>;
     function PendingProbe() {
         const value = useChatHistoryContext();
-        useEffect(() => { context = value; });
+        useLayoutEffect(() => { context = value; });
         return <span>{value.newChatMessages?.[0]?.content ?? "no draft"}</span>;
     }
     listChats.mockResolvedValue([]);
