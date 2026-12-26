@@ -14,6 +14,11 @@ import { dbJobsEnabled } from "../../lib/dbq/runner";
 import type { DbJob } from "../../lib/dbq/types";
 import { completeText } from "../../lib/llm";
 import { logError } from "../../lib/log";
+import {
+    loadMatterModelPolicy,
+    PRIVILEGED_MODEL_REFUSED_DETAIL,
+    PrivilegedMatterError,
+} from "../../lib/llm/matterPrivilege";
 import { resolveEffectiveChatModel } from "../../lib/modelSelection";
 import { reportError, setOperation } from "../../lib/observability/sentry";
 import { getEffectiveApiKeys, getUserApiKeys } from "../../lib/providerCredentials/index";
@@ -121,6 +126,11 @@ export async function readContract(
             userId: caller.userId,
             db,
             orgId: project.data.orgId,
+            matterPolicy: await loadMatterModelPolicy(
+                db,
+                { projectIds: [projectId], documentIds: [body.documentId] },
+                caller.userId,
+            ),
         });
         if (!model.ok) return failure("validation", model.detail);
 
@@ -388,6 +398,7 @@ export async function runReading(db: Db, payload: ReadPayload): Promise<void> {
             throw new ReadingRefused("The contract could not be opened.");
         orgId = project.data.orgId;
         const model = register.model;
+        const documentId = register.document_id;
         const apiKeys = await loadApiKeys(db, caller.userId, orgId);
         ({ text, unreadablePages } = await contractText(db, register.document_id, payload));
         reading = await askModel(text, (prompt) =>
@@ -399,7 +410,15 @@ export async function runReading(db: Db, payload: ReadPayload): Promise<void> {
                     maxTokens: REPLY_TOKENS,
                     apiKeys,
                     abortSignal: controller.signal,
-                    usage: { userId: caller.userId, orgId, surface: "contract_obligations" },
+                    usage: {
+                        userId: caller.userId,
+                        orgId,
+                        surface: "contract_obligations",
+                        matter: {
+                            projectIds: [register.project_id],
+                            documentIds: [documentId],
+                        },
+                    },
                 }),
                 controller.signal,
             ),
@@ -407,18 +426,24 @@ export async function runReading(db: Db, payload: ReadPayload): Promise<void> {
     } catch (error) {
         // Recorded, not retried: running the model again on the same contract
         // costs money to fail the same way. The person can choose to.
-        if (!(error instanceof ReadingRefused)) {
+        if (
+            !(error instanceof ReadingRefused) &&
+            !(error instanceof PrivilegedMatterError)
+        ) {
             reportError(error, { tags: { component: "obligations", stage: "read" } });
             logError("obligations.read", safeError(error));
         }
         await failReading(
             db,
             payload,
-            error instanceof ReadingRefused
-                ? error.message
-                : controller.signal.aborted
-                  ? "Reading this contract took too long. Try again, or choose a faster model."
-                  : "The AI could not read this contract. Check the model's API key and try again.",
+            // Marked privileged since the reading was asked for.
+            error instanceof PrivilegedMatterError
+                ? PRIVILEGED_MODEL_REFUSED_DETAIL
+                : error instanceof ReadingRefused
+                  ? error.message
+                  : controller.signal.aborted
+                    ? "Reading this contract took too long. Try again, or choose a faster model."
+                    : "The AI could not read this contract. Check the model's API key and try again.",
         );
         return;
     } finally {
