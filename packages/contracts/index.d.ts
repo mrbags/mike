@@ -85,6 +85,14 @@ export type SourceDocument = {
  */
 export type QuoteVerification = {
   verified: boolean;
+  /**
+   * How a found quote differed from the source, whose words are then shown:
+   * "close" in capitals, punctuation or hyphenation; "scan" in letters that
+   * text recognition may have misread. Absent when the words are the same.
+   */
+  match?: "close" | "scan";
+  /** The page first cited, when the quote was found on another one. */
+  cited_page?: number | string;
   start_char?: number;
   end_char?: number;
   source_excerpt?: string;
@@ -1024,6 +1032,118 @@ export interface DeadlineSyncResult {
 }
 
 // ---------------------------------------------------------------------------
+// Contract obligations register (GET /projects/:projectId/obligations).
+// Dates are calendar dates, "YYYY-MM-DD".
+
+export type ObligationCategory =
+    | "payment"
+    | "delivery"
+    | "notice"
+    | "reporting"
+    | "renewal"
+    | "termination"
+    | "insurance"
+    | "compliance"
+    | "confidentiality"
+    | "data"
+    | "ip"
+    | "other";
+export type ObligationStatus = "proposed" | "verified" | "done" | "dismissed";
+export type ObligationFrequency = "weekly" | "monthly" | "quarterly" | "annual";
+/** federal: weekdays that are not US federal holidays. weekdays: Mon to Fri. */
+export type BusinessDayCalendar = "federal" | "weekdays";
+
+/** What sets an obligation's date. */
+export type ObligationTrigger =
+    | { kind: "fixed"; date: string }
+    | {
+          kind: "relative";
+          /**
+           * "effective_date", "expiry", "event:<name>" or the key of another
+           * obligation in the same register.
+           */
+          anchor: string;
+          amount: number;
+          unit: "days" | "business_days" | "months";
+          direction: "after" | "before";
+      }
+    | { kind: "event"; event: string }
+    | {
+          kind: "recurring";
+          frequency: ObligationFrequency;
+          start: string | null;
+          until: string | null;
+          dayOfMonth: number | null;
+          businessDayOfMonth: number | null;
+      }
+    /** A standing duty with no date, such as keeping insurance in force. */
+    | { kind: "ongoing" };
+
+export interface ContractObligation {
+    id: string;
+    registerId: string;
+    obligor: string;
+    obligee: string | null;
+    category: ObligationCategory;
+    description: string;
+    clauseRef: string | null;
+    quote: string;
+    /** The quoted words were found in the contract's text. */
+    quoteFound: boolean;
+    kind: ObligationTrigger["kind"];
+    condition: string | null;
+    consequence: string | null;
+    leadDays: number;
+    note: string | null;
+    /** What the clause works out to; null until its event has a date. */
+    computedDate: string | null;
+    overrideDate: string | null;
+    overrideReason: string | null;
+    /** The date to act on: for a repeating obligation, the next one. */
+    dueDate: string | null;
+    /** The last business day on or before a "before X" date that is not one. */
+    actBy: string | null;
+    frequency: ObligationFrequency | null;
+    /** The next dates of a repeating obligation, soonest first. */
+    upcoming: string[];
+    explanation: string[];
+    /** Why there is no date, for an obligation that has none. */
+    waitingFor: string | null;
+    status: ObligationStatus;
+    verifiedAt: string | null;
+}
+
+export interface ContractRegister {
+    id: string;
+    documentId: string | null;
+    title: string;
+    state: "reading" | "ready" | "failed";
+    error: string | null;
+    parties: string[];
+    effectiveDate: string | null;
+    expiryDate: string | null;
+    /** How long the contract renews for by itself, or null if it does not. */
+    renewalMonths: number | null;
+    /** The last day of the next term, when the contract renews by itself. */
+    nextExpiryDate: string | null;
+    termQuote: string | null;
+    governingLaw: string | null;
+    /** Every event an obligation runs from, with its date once known. */
+    events: { name: string; label: string; date: string | null }[];
+    businessDayCalendar: BusinessDayCalendar;
+    usesBusinessDays: boolean;
+    businessDayQuote: string | null;
+    noticeQuote: string | null;
+    warnings: string[];
+    obligations: ContractObligation[];
+}
+
+export interface MatterObligationsResponse {
+    registers: ContractRegister[];
+    canEdit: boolean;
+}
+
+// ---------------------------------------------------------------------------
 // Client intake and conflict checks (/intakes and
 // /projects/:projectId/parties).
 
@@ -1202,3 +1322,52 @@ export type ApiKeyUsage = {
   /** Empty in Personal and for a plain member. */
   by_member: ApiKeyUsageMemberRow[];
 };
+
+// Exhibit binders
+
+export type ExhibitBinderStampPosition = "bottom-right" | "bottom-center" | "top-right";
+
+export interface ExhibitBinderExhibit {
+    documentId: string;
+    /** "A", "12", "PX-4". Unique in the binder. */
+    label: string;
+    title: string;
+    /** Printed as written, so "circa 2019" is fine. */
+    date?: string | null;
+    /** Such as "1-3, 7"; omitted for the whole document. */
+    pages?: string | null;
+}
+
+export interface ExhibitBinderRequest {
+    title: string;
+    court?: string | null;
+    caseCaption?: string | null;
+    caseNumber?: string | null;
+    stampPrefix?: string | null;
+    stampPosition?: ExhibitBinderStampPosition;
+    /** The first stamped number; above 1 for a second volume. */
+    startPage?: number;
+    /** A titled page in front of each exhibit. */
+    exhibitSheets?: boolean;
+    exhibits: ExhibitBinderExhibit[];
+}
+
+export interface ExhibitBinderFinding {
+    /** An error stops the binder from being built; a warning does not. */
+    severity: "error" | "warning";
+    /** The exhibit's label, or null for the binder as a whole. */
+    exhibit: string | null;
+    message: string;
+}
+
+export interface ExhibitBinderCheck {
+    findings: ExhibitBinderFinding[];
+    /** Numbered pages, exhibit sheets included; null while an exhibit cannot be read. */
+    pageCount: number | null;
+}
+
+export interface ExhibitBinderResult {
+    documentId: string;
+    filename: string;
+    pageCount: number;
+}

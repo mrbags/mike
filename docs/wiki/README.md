@@ -30,6 +30,7 @@ steps), **Tips and limits**, and **Related** pages.
 | [Client intake and conflict checks](client-intake.md) | Conflict check before the client's story, emergency flags, an AI summary, and opening the matter |
 | [Client questionnaires](client-questionnaires.md) | Guided questions that fill a template and produce a Word document |
 | [Deadline calendaring](deadline-calendaring.md) | Court-rule deadlines from a triggering event, verified and synced to Google Calendar |
+| [Contract obligations](contract-obligations.md) | What a signed contract requires, by whom and by when, including renewal notices |
 
 ## Drafting and litigation
 
@@ -37,6 +38,7 @@ steps), **Tips and limits**, and **Related** pages.
 | --- | --- |
 | [Skills](skills.md) | Reusable instructions you run in a chat or a table, and how to add more |
 | [Pre-trial motions](pre-trial-motions.md) | Motion to dismiss, motion to compel, summary judgment, motions in limine |
+| [Exhibit binders](exhibit-binders.md) | Checks your exhibits, then makes one numbered PDF with a linked index |
 | [Trial Prep Pack](trial-prep-pack.md) | Chronology, deposition outline, element proof chart, privilege review |
 | [Case Opening & Correspondence Pack](case-opening-correspondence.md) | Case assessment memo, pre-suit demand letter, client status letter, opposing counsel letter |
 | [Legal Research Pack](legal-research-pack.md) | Adverse authority sweep and citation and quote audit |
@@ -60,6 +62,7 @@ steps), **Tips and limits**, and **Related** pages.
 | Page | What it covers |
 | --- | --- |
 | [Connectors](connectors.md) | Google Drive, Gmail, Google Calendar, Slack and other services |
+| [Clio](clio.md) | Matters, tasks, calendar, time and bills from Clio Manage, with a read-only option |
 | [Memory](memory.md) | What Cochrane remembers about you and each matter |
 | [Organizations and sharing](organizations-and-sharing.md) | Firm workspaces, members, and sharing projects, skills and playbooks |
 | [Settings](settings.md) | Personalisation, models, API keys and their usage, security, activity, privacy and data |

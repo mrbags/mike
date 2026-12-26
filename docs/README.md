@@ -27,6 +27,8 @@
   connectors: setup, permissions, approvals, limits, and acceptance tests
 - [Doctor](doctor.md) — optional OCR for scanned PDFs and a check for failed
   redactions
+- [Clio connector](clio.md) — optional container for Clio Manage, its
+  developer application, and read-only settings
 - [CourtListener integration](courtlistener.md) — live US case-law tools and
   optional bulk data
 - [Privileged projects](privileged-projects.md) — keeping a project on local or

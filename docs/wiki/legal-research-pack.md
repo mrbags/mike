@@ -8,7 +8,7 @@ it goes to a court or a client.
 | Skill | Command | What it does |
 | --- | --- | --- |
 | Adverse Authority Sweep | `/adverse-authority-sweep` | Searches on purpose for the cases against a proposition, sorts what it finds into supporting, limiting, distinguishing and adverse authority with each case's weight in your forum, and lists any directly adverse controlling authority you may have to disclose under Rule of Professional Conduct 3.3(a)(2) |
-| Citation and Quote Audit | `/citation-quote-audit` | Checks every case citation and quoted passage in a draft (yours or the other side's) against the opinion, word for word, says whether the words come from the majority, a concurrence or a dissent, and separately checks whether each case supports the sentence it is cited for |
+| Citation and Quote Audit | `/citation-quote-audit` | Checks every case citation and quoted passage in a draft (yours or the other side's) against the opinion, word for word, checks passages quoted from your exhibits, depositions and filings against the document and page cited, says whether the words come from the majority, a concurrence or a dissent, and separately checks whether each case supports the sentence it is cited for |
 
 Both skills use whichever research sources are switched on in your
 workspace, say which ones they used, and keep anything they could not check
@@ -53,12 +53,39 @@ draft has it, without shortening or correcting it. Each quote gets one result:
 | Not found | The words are not in the opinion text Cochrane could read. |
 | Unchecked | Cochrane could not read the opinion text. This is never treated as verified. |
 
+Quotes from the **record** (an exhibit, a deposition, a contract, a filing) are
+checked the same way against the document in your project, and Cochrane also
+checks the page:
+
+| Page result | Meaning |
+| --- | --- |
+| On the cited page | The words are there. |
+| On the printed page | The cite matches the number printed on the page, though the PDF counts it differently. |
+| Wrong page | The words are in the document, but on the page shown. |
+| No pages | A Word file has no fixed pages, so only the words were checked. |
+
+You can also ask for this on its own, without the skill: "Check the quotes in
+this motion against the exhibits." The documents quoted from must be in the
+project or attached.
+
+Cochrane also flags **citations that cannot exist**, such as a volume of F.3d
+past 999, before looking anything up. It covers the federal reporters and the
+regional ones such as S.E.2d, but not N.C. or N.C. App.
+
 Words found only in a dissent or concurrence are flagged. Some older cases are
 held on CourtListener as one combined text that can include separate opinions,
 and the report says so when that happens.
 
 ## Tips and limits
 
+- Page numbers are the PDF's own, counted from the first page. Transcripts and
+  Bates-stamped sets often number differently, so look at the page before you
+  change a cite.
+- Quotes in a scan are matched despite common text-recognition mistakes, and
+  the report says so. Compare those with the page image.
+- When a quote runs over a page break, the report shows any lines it skipped
+  there. Confirm they are only a header, footer or footnote.
+- Block quotes without quotation marks are easy to miss. Point them out.
 - This is research support, not legal advice. Read every case before relying
   on it.
 - The sweep can only search with the sources that are on. CourtListener in

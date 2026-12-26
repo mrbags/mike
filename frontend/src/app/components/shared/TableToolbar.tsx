@@ -98,7 +98,9 @@ export function TableToolbar<T extends string>({
                     </div>
                 )}
                 {actions && !isDesktop && (
-                    <Dropdown>
+                    // Not modal: an action may open a dialog, which a modal
+                    // menu would leave unclickable behind it.
+                    <Dropdown modal={false}>
                         <DropdownTrigger asChild>
                             <button
                                 type="button"

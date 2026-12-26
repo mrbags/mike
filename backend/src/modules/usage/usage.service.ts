@@ -73,6 +73,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   memory: "Memory",
   chat_title: "Chat titles",
   client_intake: "Client intake summaries",
+  contract_obligations: "Contract obligations",
 };
 
 export const KEY_SOURCE_LABELS: Record<string, string> = {

@@ -3,7 +3,8 @@ import { doctorConfigured, ocrMaxPages, ocrPdfPages } from "../doctor";
 import { indexTextOf } from "../pdfText";
 import type { ExtractInSlot } from "./isolated";
 
-const OCR_NOTICE = "[Text recognised by OCR from a scan; check it against the page.]";
+/** Printed on every recognised page, so readers of the text can tell. */
+export const OCR_NOTICE = "[Text recognised by OCR from a scan; check it against the page.]";
 
 /**
  * The PDF's index text with recognised text on the pages that had none. Pages

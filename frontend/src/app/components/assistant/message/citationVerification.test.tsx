@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Citation, DocumentCitation } from "../../shared/types";
 import {
   citationVerificationAriaLabel,
+  citationVerificationDescription,
   citationVerificationPillClassName,
   citationVerificationState,
 } from "./citationVerification";
@@ -74,5 +75,16 @@ describe("citation verification presentation", () => {
     expect(citationVerificationAriaLabel(unverifiedCase)).toBe(
       "Citation 2. Could not verify quote",
     );
+  });
+
+  it("says how the quote was matched once it has been checked", () => {
+    expect(citationVerificationDescription(documentCitation())).toBeNull();
+    expect(citationVerificationDescription(documentCitation(true))).toBe("Quote found in the source.");
+    const matched = (match: "close" | "scan") => citationVerificationDescription(
+      { ...documentCitation(true), verification: { verified: true, match } },
+    );
+    expect(matched("close")).toContain("source's own wording");
+    expect(matched("scan")).toContain("Check it against the page");
+    expect(citationVerificationDescription(documentCitation(false))).toContain("could not be matched");
   });
 });

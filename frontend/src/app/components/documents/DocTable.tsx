@@ -169,6 +169,8 @@ function SelectionMenuItems({ render }: { render: () => ReactNode }) {
 }
 
 export interface DocTableSelectionActions {
+    /** Every selected document, those inside selected folders included. */
+    documentIds: string[];
     renderMenuItems: (onClose?: () => void) => ReactNode;
 }
 
@@ -4246,6 +4248,7 @@ export function DocTable({
     const selectionActions = useMemo<DocTableSelectionActions | null>(() => {
         if (selectedItemCount === 0) return null;
         return {
+            documentIds: [...effectiveSelectedDocIdSet],
             renderMenuItems: (onClose) => (
                 <SelectionMenuItems render={() => rowActionRendererRef.current(
                     selectedStandaloneDocIds[0],
@@ -4259,6 +4262,7 @@ export function DocTable({
         selectedItemCount,
         selectedStandaloneDocIds,
         selectedFolderIds,
+        effectiveSelectedDocIdSet,
     ]);
 
     useEffect(() => {

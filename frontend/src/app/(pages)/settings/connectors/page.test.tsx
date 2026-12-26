@@ -719,6 +719,58 @@ describe("ConnectorsPage suggested connectors", () => {
         expect(screen.getByRole("region", { name: "Descrybe Legal Engine connector" }).querySelector(".lucide-library")).not.toBeNull();
     });
 
+    it("adds Clio through Discover and the existing OAuth flow", async () => {
+        const connector = makeSummary({
+            id: "clio-1",
+            name: "Clio",
+            serverUrl: "http://clio-mcp:3020/mcp",
+            authType: "oauth",
+        });
+        vi.mocked(createMcpConnector).mockResolvedValue({ connector, oauthRequired: true });
+        vi.mocked(refreshMcpConnectorTools).mockResolvedValue({ ...connector, oauthConnected: true });
+        vi.mocked(getMcpConnector).mockResolvedValue({ ...connector, oauthConnected: true });
+
+        render(<ConnectorsPage />);
+        await act(async () => { await flushMicrotasks(); });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add Clio connector" }));
+            await flushMicrotasks();
+        });
+
+        expect(createMcpConnector).toHaveBeenCalledWith(
+            {
+                name: "Clio",
+                serverUrl: "http://clio-mcp:3020/mcp",
+                bearerToken: null,
+            },
+            "personal",
+        );
+        expect(startMcpConnectorOAuth).toHaveBeenCalledWith("clio-1");
+        expect(screen.getByRole("switch", { name: "Clio connector" })).toBeInTheDocument();
+        expect(screen.getByRole("region", { name: "Clio connector" }).querySelector(".lucide-briefcase-business")).not.toBeNull();
+    });
+
+    it("points at the Clio guide when the deployment has no Clio application", async () => {
+        vi.mocked(createMcpConnector).mockRejectedValue(
+            new MikeApiError({
+                message: "Clio requires administrator setup.",
+                status: 400,
+                code: "connector_setup_required",
+            }),
+        );
+        render(<ConnectorsPage />);
+        await act(async () => { await flushMicrotasks(); });
+        await act(async () => {
+            fireEvent.click(screen.getByRole("button", { name: "Add Clio connector" }));
+            await flushMicrotasks();
+        });
+
+        expect(
+            screen.getByRole("link", { name: "Open connector setup guide" }),
+        ).toHaveAttribute("href", "https://github.com/mrbags/mike/blob/main/docs/clio.md");
+        expect(startMcpConnectorOAuth).not.toHaveBeenCalled();
+    });
+
     it("adds the Notion preset with one click", async () => {
         const notion = makeSummary({
             id: "notion-1",

@@ -66,6 +66,9 @@ jobs:
             build_args: |
               REACT_APP_WEB_APP_URL=https://app.example.com
               WORD_ADDIN_PUBLIC_URL=https://word.example.com
+          - image: clio-mcp
+            context: .
+            dockerfile: docker/clio-mcp/Dockerfile
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -101,6 +104,23 @@ jobs:
           curl -fsS "$origin$chunk" -o /dev/null
           curl -fsS "$origin/link-image.jpg" -o /dev/null
           docker exec "$container" node --input-type=module -e 'await import("@sentry/server-runtime-injection/hook")'
+
+      # The optional Clio connector: its own tests, against a stand-in Clio,
+      # then the image itself with the writes off.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: matrix.image == 'clio-mcp'
+        with:
+          node-version: 22
+          check-latest: true
+      - name: Test the Clio connector and start its image
+        if: matrix.image == 'clio-mcp'
+        run: |
+          npm ci --ignore-scripts --prefix docker/clio-mcp
+          npm test --prefix docker/clio-mcp
+          container=$(docker run -d --read-only --cap-drop ALL -p 127.0.0.1::3020 -e CLIO_READ_ONLY=true mike-clio-mcp:ci)
+          trap 'docker logs "$container"; docker rm -f "$container" >/dev/null' EXIT
+          origin="http://$(docker port "$container" 3020/tcp)"
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors "$origin/health" | jq -e '.readOnly == true'
 
       # A Google Drive PDF or DOCX is parsed as the parser user, which cannot
       # read the backend's environment from /proc: through the helper as the

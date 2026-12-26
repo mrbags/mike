@@ -9,6 +9,7 @@ import { extractLegacyOfficeText, extractPdfPages, extractPdfText, extractPdfTex
 import { spreadsheetToLLMText } from "../spreadsheet";
 import { extractDocumentMarkdown } from "./documentMarkdown";
 import { extractDocumentText } from "./documentText";
+import { buildBinder, inspectExhibit } from "./exhibitBinder";
 import { assertZipExpansionWithin } from "./zipExpansion";
 
 async function mammothRawText(bytes: ArrayBuffer): Promise<string> {
@@ -50,6 +51,9 @@ export const EXTRACTION_OPS = {
     await assertZipExpansionWithin(Buffer.from(bytes), maxExpandedBytes ?? NaN);
     return mammothRawText(bytes);
   },
+  inspectExhibit: (bytes: ArrayBuffer) => inspectExhibit(bytes),
+  /** Takes packBinder's output (lib/exhibitBinder.ts), not one document. */
+  buildBinder: (packed: ArrayBuffer) => buildBinder(packed),
 };
 
 export type ExtractionOps = typeof EXTRACTION_OPS;

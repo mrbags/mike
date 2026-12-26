@@ -49,6 +49,10 @@ const READ_INDIRECTLY: Record<string, { file: string; evidence: string }> = {
     file: "lib/mcp/providers.ts",
     evidence: '"SLACK_MCP_OAUTH"',
   },
+  CLIO_MCP_OAUTH_CLIENT_SECRET: {
+    file: "lib/mcp/providers.ts",
+    evidence: '"CLIO_MCP_OAUTH"',
+  },
 };
 
 /**

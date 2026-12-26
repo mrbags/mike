@@ -3,7 +3,7 @@ name: "summary-judgment-motion-draft"
 description: "Drafts a motion for summary judgment or partial summary judgment under Federal Rule of Civil Procedure 56, with the statement of undisputed material facts and memorandum: maps each element against the record and the burden of proof, tests admissibility of the supporting evidence, and says plainly when a genuine dispute makes the motion weak. Use when the user asks to draft a summary judgment motion, a statement of undisputed facts, or to assess whether summary judgment is worth filing. Every fact traces to a pinpoint record cite, and the output is a draft for attorney review, not a filing."
 license: "Apache-2.0"
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   author: "Native Thought Legal"
   language: "English"
   mike-display-name: "Summary Judgment Motion Draft"
@@ -67,7 +67,7 @@ Every fact in the memorandum must trace to a numbered paragraph, and every parag
 
 These rules come before style. A motion that breaks them is not ready for a partner's review, however well it reads.
 
-**Record fidelity.** Every fact gets a record cite: an exhibit, a Bates number, a deposition page and line, a declaration paragraph, or a docket entry. Put quotation marks only around words you can see in a document the user supplied, and cite where they are. If you cannot find the exact passage, paraphrase without quotation marks and mark it `[VERIFY exact quote — record cite pending]`. Never invent a quote, a page number, or a docket entry, not even one word.
+**Record fidelity.** Every fact gets a record cite: an exhibit, a Bates number, a deposition page and line, a declaration paragraph, or a docket entry. Put quotation marks only around words you can see in a document the user supplied, and cite where they are. If you cannot find the exact passage, paraphrase without quotation marks and mark it `[VERIFY exact quote — record cite pending]`. Never invent a quote, a page number, or a docket entry, not even one word. Before you create the document, run every record quotation through `check_record_quotes`, if it is available, with the page you cite. Fix or mark anything that is not `exact` on the cited page, and list in the drafting notes what could not be checked.
 
 **Pinpoints must support the whole proposition.** If a sentence says the witness admitted X, Y and Z, the pinpoint must support all three. Otherwise split the cite or narrow the sentence.
 
@@ -117,7 +117,7 @@ If the user tells you they are not a lawyer, keep drafting, but tell them before
 
 Finish by asking whether to run a full cite-check pass: list every citation in the draft, report the count, check each one against its source where you can, and report how many were confirmed, how many could not be checked, and how many look miscited or do not support the proposition they are cited for. "Could not check" is never "confirmed."
 
-Then offer the two research checks from the Legal Research Pack, if it has been imported: an adverse authority sweep (`/adverse-authority-sweep`) on the motion's main propositions, so the cases against us, including any directly adverse controlling authority that may have to be disclosed under Rule of Professional Conduct 3.3(a)(2), are found before filing; and a citation and quote audit (`/citation-quote-audit`) that checks every quoted passage word for word against the opinion.
+Then offer the two research checks from the Legal Research Pack, if it has been imported: an adverse authority sweep (`/adverse-authority-sweep`) on the motion's main propositions, so the cases against us, including any directly adverse controlling authority that may have to be disclosed under Rule of Professional Conduct 3.3(a)(2), are found before filing; and a citation and quote audit (`/citation-quote-audit`) that checks every quoted passage word for word against the opinion or the record document it cites.
 
 ## What this workflow does not do
 

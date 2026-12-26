@@ -20,6 +20,9 @@ export const CONNECTOR_PRESETS: ReadonlyArray<{
     // with their own Descrybe account. See docs/third-party-services.md
     // before distributing this app outside the firm.
     { name: "Descrybe Legal Engine", serverUrl: "https://mcp.descrybe.com/mcp" },
+    // The optional container beside the backend, not a hosted service. Until
+    // an operator sets it up (docs/clio.md), Add answers with setup guidance.
+    { name: "Clio", serverUrl: "http://clio-mcp:3020/mcp" },
     { name: "Midpage", serverUrl: "https://app.midpage.ai/mcp" },
 ];
 

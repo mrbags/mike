@@ -125,6 +125,9 @@ import {
   upsertCourtlistenerCases,
   type CourtlistenerTurnState,
 } from "./courtlistenerTurnState";
+import {
+  CHECK_RECORD_QUOTES_TOOL_NAME, LIST_QUOTATIONS_TOOL_NAME, checkRecordQuotes, listQuotations,
+} from "./recordQuoteTools";
 import { auditCaseQuote } from "../quoteAudit";
 import type { Db } from "../../../../lib/supabase";
 import { renderTableCells } from "./tableCells";
@@ -163,6 +166,16 @@ function sourceMaterialNotice(
   }
   return null;
 }
+
+/** Checks that read one document's text and answer from it alone. */
+const DOCUMENT_TEXT_CHECKS = new Map<
+  string,
+  (text: string, args: Record<string, unknown>) => string
+>([
+  [LIST_CASE_CITATIONS_TOOL_NAME, listCaseCitations],
+  [LIST_QUOTATIONS_TOOL_NAME, listQuotations],
+  [CHECK_RECORD_QUOTES_TOOL_NAME, checkRecordQuotes],
+]);
 
 function cleanAskInputString(value: unknown, fallback = ""): string {
   const text = typeof value === "string" ? value.trim() : "";
@@ -1062,9 +1075,10 @@ export async function runToolCalls(
         content: parts.join("\n\n"),
       });
     } else if (
-      tc.function.name === LIST_CASE_CITATIONS_TOOL_NAME ||
+      DOCUMENT_TEXT_CHECKS.has(tc.function.name) ||
       tc.function.name === CHECK_PDF_REDACTIONS_TOOL_NAME
     ) {
+      const textCheck = DOCUMENT_TEXT_CHECKS.get(tc.function.name);
       const rawDocId = typeof args.doc_id === "string" ? args.doc_id : "";
       const docId = resolveDocLabel(rawDocId, docStore, docIndex) ?? rawDocId;
       const docInfo = docStore.get(docId);
@@ -1076,11 +1090,11 @@ export async function runToolCalls(
           docLabel: docId, docStore, docIndex, db,
         });
         try {
-          if (tc.function.name === LIST_CASE_CITATIONS_TOOL_NAME) {
+          if (textCheck) {
             const text = await readDocumentContent(docId, docStore, write, docIndex, db, { readIdentity });
             content = text === "Document could not be read."
               ? JSON.stringify({ error: text })
-              : listCaseCitations(text);
+              : textCheck(text, args);
           } else {
             const loaded = await loadPdfForTool({ docLabel: docId, docStore, docIndex, db });
             content = "error" in loaded
@@ -1093,7 +1107,7 @@ export async function runToolCalls(
           log.warn("run_tools", "document check failed", safeError(error));
           content = JSON.stringify({ error: "The check failed, so this document is unchecked." });
         }
-        if (tc.function.name === LIST_CASE_CITATIONS_TOOL_NAME) docsRead.push({
+        if (textCheck) docsRead.push({
           filename: docInfo.filename,
           document_id: readIdentity?.documentId ?? docIndex?.[docId]?.document_id,
           version_id: readIdentity?.versionId ?? null,

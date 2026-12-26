@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import Image from "next/image";
-import { FolderPlus, Gavel, Library, Plus, Scale } from "lucide-react";
+import { BriefcaseBusiness, FolderPlus, Gavel, Library, Plus, Scale } from "lucide-react";
 import { ConnectorSetupGuideLink } from "@/app/components/settings/ConnectorSetupGuideLink";
 import { NewCustomMcpModal } from "@/app/components/settings/NewCustomMcpModal";
 import {
@@ -135,6 +135,9 @@ const AUTOSAVE_DELAY_MS = 1200;
 
 const CONNECTOR_SETUP_GUIDE_URL =
   "https://github.com/open-legal-products/mike/blob/main/docs/connectors.md";
+// The Clio container exists only in this fork, so upstream has no guide for it.
+const CLIO_SETUP_GUIDE_URL =
+  "https://github.com/mrbags/mike/blob/main/docs/clio.md";
 
 const emptyAddDraft: AddDraft = {
   name: "",
@@ -202,6 +205,7 @@ function connectorSetupGuideUrl(serverUrl: string) {
     if (hostname === "googleapis.com" || hostname.endsWith(".googleapis.com")) {
       return `${CONNECTOR_SETUP_GUIDE_URL}#google-hosted-mcp-servers`;
     }
+    if (hostname === "clio-mcp") return CLIO_SETUP_GUIDE_URL;
   } catch {
     // A setup-required response is only produced for a parsed, known provider
     // URL, but retain a useful general guide if that invariant ever changes.
@@ -247,6 +251,9 @@ function ConnectorBrandIcon({ name }: { name: string }) {
   if (name === "CourtListener Dockets") return <CourtListenerIcon />;
   if (name === "DingDuff") {
     return <Gavel className="h-5 w-5 text-foreground" aria-hidden="true" />;
+  }
+  if (name === "Clio") {
+    return <BriefcaseBusiness className="h-5 w-5 text-foreground" aria-hidden="true" />;
   }
   if (name === "Descrybe Legal Engine") {
     return <Library className="h-5 w-5 text-foreground" aria-hidden="true" />;
