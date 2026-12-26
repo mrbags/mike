@@ -30,6 +30,7 @@ steps), **Tips and limits**, and **Related** pages.
 | [Client questionnaires](client-questionnaires.md) | Guided questions that fill a template and produce a Word document |
 | [Trust account reconciliation](trust-account-reconciliation.md) | Monthly and quarterly three-way reconciliation of the firm's IOLTA account, with a report to sign |
 | [Deadline calendaring](deadline-calendaring.md) | Court-rule deadlines from a triggering event, verified and synced to Google Calendar |
+| [Contract obligations](contract-obligations.md) | What a signed contract requires, by whom and by when, including renewal notices |
 
 ## Drafting and litigation
 
