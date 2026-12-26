@@ -240,6 +240,15 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
         keywords: ["subagent", "sub-agent", "agents", "reasoning", "reasoning effort", "thinking", "delegate", "parallel", "worker model", "effort level"],
         href: "/settings/models#subagents-heading",
     },
+    {
+        id: "models-privileged",
+        tabId: "models",
+        tab: "Model Preferences",
+        title: "Privileged Projects",
+        description: "The AI providers approved as zero-retention for projects marked privileged.",
+        keywords: ["privilege", "privileged", "zero retention", "zero data retention", "zdr", "confidential", "local model", "approved providers"],
+        href: "/settings/models#zero-retention-heading",
+    },
 
     // API Keys
     {

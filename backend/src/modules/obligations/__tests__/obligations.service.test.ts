@@ -41,6 +41,8 @@ const completeText = vi.hoisted(() => vi.fn());
 vi.mock("../../../lib/llm", () => ({ completeText }));
 vi.mock("../../../lib/observability/sentry", () => ({ reportError: vi.fn(), setOperation: vi.fn() }));
 
+import { PrivilegedMatterError } from "../../../lib/llm/matterPrivilege";
+import { resolveEffectiveChatModel } from "../../../lib/modelSelection";
 import type { DbJob } from "../../../lib/dbq/types";
 import {
     deleteRegister,
@@ -317,4 +319,34 @@ it("deletes a register with its obligations", async () => {
     const id = await read(h);
     expect(await deleteRegister(h.db, PROJECT, id, caller)).toEqual({ ok: true, data: null });
     expect(h.tables.contract_obligations).toEqual([]);
+});
+
+describe("in a privileged project", () => {
+    it("picks the model by the project's rule and names the matter in the call", async () => {
+        const h = setup();
+        h.tables.projects[0].privileged = true;
+        h.tables.user_profiles.push({
+            user_id: caller.userId,
+            zero_retention_providers: ["claude"],
+        });
+        completeText.mockResolvedValue(FULL);
+        await read(h);
+        expect(vi.mocked(resolveEffectiveChatModel).mock.lastCall?.[0].matterPolicy).toEqual({
+            approved: new Set(["claude"]),
+        });
+        expect(completeText.mock.calls[0][0].usage.matter).toEqual({
+            projectIds: [PROJECT],
+            documentIds: [DOCUMENT],
+        });
+    });
+
+    it("says why a reading was refused when it was marked after the request", async () => {
+        const h = setup();
+        completeText.mockRejectedValue(new PrivilegedMatterError("refused"));
+        await read(h);
+        expect(h.tables.contract_registers[0]).toMatchObject({
+            state: "failed",
+            error: expect.stringContaining("marked privileged"),
+        });
+    });
 });

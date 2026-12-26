@@ -4,6 +4,8 @@
 // review chat streams over. Its citations are recorded with cite_sources.
 // The streaming loop itself stays in tabular.routes.ts.
 
+import { loadMatterModelPolicy } from "../../lib/llm/matterPrivilege";
+import type { UsageContext } from "../../lib/llm/types";
 import {
     generateSpotlightNonce,
     spotlightFilename,
@@ -372,6 +374,11 @@ export async function updateTabularReviewChat(
             userId,
             db,
             orgId: gate.orgId,
+            matterPolicy: await loadMatterModelPolicy(
+                db,
+                { reviewIds: [reviewId] },
+                userId,
+            ),
         });
         if (!resolution.ok)
             return statusFailure(resolution.status, {
@@ -705,6 +712,7 @@ export async function prepareTabularChat(
         requestedModel,
         requestedReasoning,
         orgId: review.org_id ?? null,
+        matter: { reviewIds: [reviewId] },
     });
     if (!selection.ok)
         return statusFailure(selection.status, {
@@ -914,7 +922,7 @@ export async function titleTabularChat(
         projectName: string | null;
         apiKeys: UserApiKeys;
         /** The person asking, and the review's workspace. */
-        usage: { userId: string; orgId: string | null };
+        usage: Omit<UsageContext, "surface">;
     },
 ): Promise<string | null> {
     const title = await generateChatTitle(

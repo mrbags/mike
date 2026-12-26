@@ -1,3 +1,8 @@
+import {
+  loadMatterModelPolicy,
+  modelAllowedByPolicy,
+} from "../../lib/llm/matterPrivilege";
+import type { MatterScope } from "../../lib/llm/types";
 import type { Db } from "../../lib/supabase";
 import { getUserModelSettings } from "./user.settings";
 import {
@@ -19,11 +24,25 @@ export async function resolveUserChatSelection(
     chatReasoningLevel?: unknown;
     /** The organization the chat belongs to, whose keys it then runs on. */
     orgId?: string | null;
+    /** The matters the chat draws on; a privileged one limits its models. */
+    matter: MatterScope;
   },
 ) {
-  const modelSettings = await getUserModelSettings(args.userId, db, {
-    orgId: args.orgId,
-  });
+  const [settings, matterPolicy] = await Promise.all([
+    getUserModelSettings(args.userId, db, { orgId: args.orgId }),
+    loadMatterModelPolicy(db, args.matter, args.userId),
+  ]);
+  // A background preference the matter rules out gives way to its default,
+  // which follows the chat's own (allowed) model.
+  const allowed = (model: string | null) =>
+    model && modelAllowedByPolicy(matterPolicy, model) ? model : null;
+  const modelSettings = matterPolicy
+    ? {
+        ...settings,
+        title_model: allowed(settings.title_model),
+        subagent_model: allowed(settings.subagent_model),
+      }
+    : settings;
   const resolution = await resolveEffectiveChatModel({
     requested: args.requestedModel,
     chatModel: args.chatModel,
@@ -32,6 +51,7 @@ export async function resolveUserChatSelection(
     userId: args.userId,
     db,
     orgId: args.orgId,
+    matterPolicy,
   });
   if (!resolution.ok) return resolution;
   const selectedReasoningLevel = resolveEffectiveReasoningLevel({

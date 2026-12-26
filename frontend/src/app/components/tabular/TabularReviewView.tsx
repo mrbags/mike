@@ -1929,6 +1929,7 @@ export function TRView({ reviewId, projectId }: Props) {
                                             routerSelections={
                                                 modelRouterSelections
                                             }
+                                            projectId={review?.project_id}
                                             onNoModelsClick={setNoModelsWarning}
                                         />
                                         <TabPillButtonUI
@@ -2124,6 +2125,7 @@ export function TRView({ reviewId, projectId }: Props) {
                     placement={isDesktop ? "sheet" : "inline"}
                     reviewTitle={review?.title ?? null}
                     projectName={project?.name ?? null}
+                    projectId={review?.project_id ?? null}
                     onCitationClick={handleTabularCitationClick}
                     initialChatId={selectedChatId}
                     onChatIdChange={setSelectedChatId}

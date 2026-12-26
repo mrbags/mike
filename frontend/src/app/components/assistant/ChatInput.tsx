@@ -83,6 +83,7 @@ import {
 import { userFacingApiError } from "@/app/lib/userFacingError";
 import { serializeExcerpts, type MessageExcerpt, type NoModelsReason } from "@mike/client";
 import { useConfiguredModels } from "@/app/hooks/useConfiguredModels";
+import { useMatterModelFilter } from "@/app/hooks/useMatterPrivilege";
 
 export interface ChatInputHandle {
     addDoc: (doc: Document) => void;
@@ -131,6 +132,11 @@ interface Props {
     projectName?: string;
     projectCmNumber?: string | null;
     projectId?: string;
+    /**
+     * The project a privileged matter's model rule is read from, when it is
+     * not `projectId` (a tabular review's chat uploads nothing to it).
+     */
+    matterProjectId?: string | null;
     /** Whether window-level file drops should be captured by this composer. */
     enableGlobalFileDrop?: boolean;
     /** Whether dropped files should be added to the project or only attached. */
@@ -179,6 +185,7 @@ function ChatInputForChatImpl(
         projectName,
         projectCmNumber,
         projectId,
+        matterProjectId = projectId,
         enableGlobalFileDrop = true,
         dropUploadsToProject = true,
         onDocumentsUploaded,
@@ -230,10 +237,12 @@ function ChatInputForChatImpl(
     // In an organization workspace these are the lists that govern its keys.
     const savedRouterSelections = useModelRouterSelections();
     const profileKnown = !(profileLoading && !profile);
-    const { availableModels: offeredModels } = useOfferedModels({
+    const modelAllowed = useMatterModelFilter(matterProjectId);
+    const { availableModels: offeredModels, emptyForPrivilege } = useOfferedModels({
         apiKeys,
         apiKeysLoading: !profileKnown,
         routerSelections: savedRouterSelections,
+        projectId: matterProjectId,
     });
     const [model, setModel] = useSelectedModel({
         selectionKey: chatKey,
@@ -246,6 +255,7 @@ function ChatInputForChatImpl(
         apiKeys,
         configuredModelIds,
         fallbackModel: profileKnown ? firstOfferedModelId(offeredModels) : null,
+        modelAllowed,
     });
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const controlsRef = useRef<HTMLDivElement>(null);
@@ -633,8 +643,10 @@ function ChatInputForChatImpl(
     ) => {
         // An annotated excerpt already says what is being asked about it.
         if ((!query && !hasAnnotatedExcerpt) || isLoading) return;
-        if (!model) {
-            setModelRequiredWarning(true);
+        // Picked by hand before the project was marked privileged.
+        if (!model || !modelAllowed(model)) {
+            if (emptyForPrivilege) setNoModelsWarning("privileged-project");
+            else setModelRequiredWarning(true);
             return;
         }
         if (
@@ -930,6 +942,7 @@ function ChatInputForChatImpl(
                                         profileLoading && !profile
                                     }
                                     routerSelections={savedRouterSelections}
+                                    projectId={matterProjectId}
                                     compact={compactControls}
                                     triggerClassName={cn(
                                         "h-7.5",

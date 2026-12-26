@@ -47,6 +47,31 @@ describe("intake display helpers", () => {
         ).toBe('other side on the matter "Doe v. Roe"');
     });
 
+    it("names an earlier intake by its date and status, never the prospect", () => {
+        const source = {
+            kind: "intake" as const,
+            role: "prospect" as const,
+            intakeId: "i",
+            createdAt: "2026-05-04T12:00:00Z",
+            intakeStatus: "declined" as const,
+        };
+        const text = describeHitSource({
+            partyName: "Acme",
+            partyRole: "adverse",
+            matchedName: "Acme LLC",
+            matchKind: "exact",
+            score: 1,
+            source,
+        });
+        expect(text).toContain("on an earlier intake from");
+        expect(text).toContain("2026");
+        expect(text).not.toContain("Acme");
+    });
+
+    it("says nothing when no data was removed", () => {
+        expect(listSensitiveData([])).toBe("");
+    });
+
     it("unlocks the story only after a clear or cleared check", () => {
         expect(storyUnlocked("not_run")).toBe(false);
         expect(storyUnlocked("possible")).toBe(false);

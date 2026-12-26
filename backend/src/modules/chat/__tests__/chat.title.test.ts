@@ -94,7 +94,7 @@ describe("generateAssistantChatTitle", () => {
         vi.useFakeTimers();
         completeText.mockImplementation(() => new Promise(() => {}));
         const pending = generateAssistantChatTitle({
-            usage: { userId: "user-1", orgId: null },
+            usage: { userId: "user-1", orgId: null, matter: {} },
             model: "title-model",
             message: "Hello",
         });
@@ -112,7 +112,7 @@ describe("generateAssistantChatTitle", () => {
         completeText.mockImplementation(() => new Promise(() => {}));
         const controller = new AbortController();
         const pending = generateAssistantChatTitle({
-            usage: { userId: "user-1", orgId: null },
+            usage: { userId: "user-1", orgId: null, matter: {} },
             model: "title-model",
             message: "Hello",
             abortSignal: controller.signal,
@@ -135,7 +135,7 @@ describe("generateAssistantChatTitle", () => {
 
         await expect(
             generateAssistantChatTitle({
-                usage: { userId: "user-1", orgId: null },
+                usage: { userId: "user-1", orgId: null, matter: {} },
                 model: "title-model",
                 message: "Review the company liquidity position",
                 apiKeys: {},
@@ -155,7 +155,7 @@ describe("generateAssistantChatTitle", () => {
 
         await expect(
             generateAssistantChatTitle({
-                usage: { userId: "user-1", orgId: null },
+                usage: { userId: "user-1", orgId: null, matter: {} },
                 model: "title-model",
                 message: "Hello",
             }),
@@ -167,7 +167,7 @@ describe("generateAssistantChatTitle", () => {
 
         await expect(
             generateAssistantChatTitle({
-                usage: { userId: "user-1", orgId: null },
+                usage: { userId: "user-1", orgId: null, matter: {} },
                 model: "title-model",
                 message: "Hello",
             }),

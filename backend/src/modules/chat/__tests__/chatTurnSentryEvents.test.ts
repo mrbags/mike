@@ -150,7 +150,7 @@ async function failedChatTurn(apiKeys: object = API_KEYS) {
     // only records its failure; what it means is decided after the reply.
     const titleOutcome: { failure: { error: unknown } | null } = { failure: null };
     const titlePromise = generateAssistantChatTitle({
-        usage: { userId: "user-1", orgId: null },
+        usage: { userId: "user-1", orgId: null, matter: {} },
         model: titleModelForChat(MODEL, null),
         message: "Summarise the indemnity clause",
         apiKeys,
@@ -298,7 +298,7 @@ describe("one failed chat turn in Sentry", () => {
         );
         let titleFailure: unknown;
         await generateAssistantChatTitle({
-            usage: { userId: "user-1", orgId: null },
+            usage: { userId: "user-1", orgId: null, matter: {} },
             model: titleModelForChat(MODEL, null),
             message: "Summarise the indemnity clause",
             apiKeys: API_KEYS,

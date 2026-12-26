@@ -1,4 +1,10 @@
 import {
+  loadMatterModelPolicy,
+  modelAllowedByPolicy,
+  NO_MATTER,
+  PRIVILEGED_MODEL_REFUSED_DETAIL,
+} from "../../lib/llm/matterPrivilege";
+import {
     playbookContentShape,
     playbookContentSchema,
     editablePlaybookSchema,
@@ -1577,6 +1583,8 @@ export async function compilePlaybookImport(
       userId,
       orgId: work.orgId ?? null,
       surface: "playbook_import" as const,
+      // An uploaded playbook file, which belongs to no matter.
+      matter: NO_MATTER,
     };
     const raw = await withCompilationTimeout(
       runCompletion({
@@ -2292,6 +2300,13 @@ export async function beginPlaybookReview(args: PlaybookReviewRequest) {
     db,
     playbook.orgId,
   );
+  const matterPolicy = await loadMatterModelPolicy(
+    db,
+    { documentIds: args.documentId ? [args.documentId] : [] },
+    args.userId,
+  );
+  if (!modelAllowedByPolicy(matterPolicy, args.model))
+    throw new PlaybookRequestError(PRIVILEGED_MODEL_REFUSED_DETAIL);
   if (JSON.stringify(content).length > 100_000)
     throw new PlaybookRequestError(
       "The playbook is too large for a complete review. Split it into smaller playbooks.",
@@ -2412,6 +2427,7 @@ export async function runPlaybookReview(
       userId: work.userId,
       orgId: keyScope,
       surface: "playbook_review" as const,
+      matter: { documentIds: work.documentId ? [work.documentId] : [] },
     };
     const sources = await listPlaybookSourceRows(db, work.playbookId);
     const scope = work.reviewScope;

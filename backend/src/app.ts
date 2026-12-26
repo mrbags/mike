@@ -19,6 +19,10 @@ import { skillAddonsRouter } from "./modules/skills/skillAddons.routes";
 import { userRouter } from "./modules/user/user.routes";
 import { modelsRouter } from "./modules/models/models.routes";
 import {
+  projectPrivilegeRouter,
+  zeroRetentionProvidersRouter,
+} from "./modules/matter-privilege/matterPrivilege.routes";
+import {
   blobUploadHandler,
   downloadsRouter,
 } from "./modules/downloads/downloads.routes";
@@ -401,6 +405,8 @@ app.use("/projects/:projectId/memory", projectMemoryRouter);
 app.use("/projects/:projectId/deadlines", projectDeadlinesRouter);
 app.use("/projects/:projectId/binders", projectBindersRouter);
 app.use("/deadline-rules", deadlineRulesRouter);
+app.use("/projects/:projectId/privilege", projectPrivilegeRouter);
+app.use("/zero-retention-providers", zeroRetentionProvidersRouter);
 app.use("/projects/:projectId/obligations", projectObligationsRouter);
 app.use("/projects/:projectId/parties", projectPartiesRouter);
 app.use("/intakes", intakeRouter);

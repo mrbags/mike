@@ -231,6 +231,12 @@ export async function runExtractionJob(
             userId,
             db,
             (review as { org_id?: string | null } | null)?.org_id ?? null,
+            {
+                projectIds: [
+                    (review as { project_id?: string | null }).project_id,
+                ],
+                documentIds: row.source_document_ids ?? [],
+            },
         );
         if (!selected.ok) {
             throw new Error(
@@ -260,6 +266,11 @@ export async function runExtractionJob(
                     (review as { org_id?: string | null } | null)?.org_id ??
                     null,
                 surface: "tabular_extract",
+                matter: {
+                    projectIds: [
+                        (review as { project_id?: string | null }).project_id,
+                    ],
+                },
             },
             generationId,
             sink: {

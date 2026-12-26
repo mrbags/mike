@@ -286,6 +286,7 @@ describe("createTabularReview", () => {
             "user-1",
             db,
             "org-1",
+            expect.objectContaining({ documentIds: expect.any(Array) }),
         );
         // There is no project to inherit from.
         expect(resolveContentOrgId).not.toHaveBeenCalled();

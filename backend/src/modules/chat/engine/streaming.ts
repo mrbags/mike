@@ -1,3 +1,8 @@
+import {
+  loadMatterModelPolicy,
+  mergeMatterScopes,
+} from "../../../lib/llm/matterPrivilege";
+import type { MatterScope } from "../../../lib/llm/types";
 import { BACKEND_REPORTING_OWNER } from "../../../lib/reportedUpstreamCodes";
 import { AppError } from "../../../lib/appError";
 import { teamOrgIdOf } from "../../../lib/personalOrgs";
@@ -384,6 +389,12 @@ export async function runLLMStream(params: {
    * the same organization's lists.
    */
   orgId?: string | null;
+  /**
+   * Matters the turn draws on beyond `projectId`, `memoryProjectId` and the
+   * documents in `docIndex`, which are always counted: a tabular review, or
+   * for a subagent everything its parent answer has seen.
+   */
+  matter?: MatterScope;
   /** Which feature the turn's model usage is recorded under; chat by default. */
   usageSurface?: import("../../../lib/llm").UsageSurface;
   signal?: AbortSignal;
@@ -470,6 +481,10 @@ export async function runLLMStream(params: {
       ? unsafeWrite(sanitizeAssistantSseChunk(chunk), opts)
       : unsafeWrite(sanitizeAssistantSseChunk(chunk));
   const isSubagent = subagentRun !== undefined;
+  const matter = mergeMatterScopes(params.matter, {
+    projectIds: [projectId, memoryProjectId],
+    documentIds: Object.values(docIndex).map((doc) => doc.document_id),
+  });
   const researchTools = includeResearchTools
     ? [...COURTLISTENER_TOOLS, LIST_CASE_CITATIONS_TOOL]
     : [];
@@ -735,6 +750,7 @@ export async function runLLMStream(params: {
         userId,
         db,
         orgId,
+        matterPolicy: await loadMatterModelPolicy(db, matter, userId),
       }).catch((error) => {
         reportError(
           new AppError("chat.context_failed", "Subagent model check failed", {
@@ -775,6 +791,7 @@ export async function runLLMStream(params: {
         projectId,
         orgId,
         usageSurface: "subagent",
+        matter,
         apiKeys,
         nonce,
         webSearch,
@@ -962,7 +979,12 @@ export async function runLLMStream(params: {
       // ever wanted the mock, which broke unrelated tests at random.
       maxIterations: params.maxIterations ?? 16,
       apiKeys,
-      usage: { userId, orgId: orgId ?? null, surface: usageSurface },
+      usage: {
+        userId,
+        orgId: orgId ?? null,
+        surface: usageSurface,
+        matter,
+      },
       reasoning: params.reasoning ?? "high",
       abortSignal: signal,
       conversationId,

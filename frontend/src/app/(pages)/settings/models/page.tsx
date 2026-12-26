@@ -35,6 +35,7 @@ import {
   SettingsLabel,
 } from "@/app/components/settings/SettingsText";
 import { SettingsHeading } from "@/app/components/settings/SettingsHeading";
+import { ZeroRetentionSection } from "@/app/components/settings/ZeroRetentionSection";
 import { SettingsRow } from "@/app/components/settings/SettingsRow";
 import { SETTINGS_CONTROL_CLASS } from "@/app/components/settings/SettingsTextInput";
 import { useOllamaModels } from "@/app/hooks/useOllamaModels";
@@ -46,6 +47,7 @@ import { useWorkspaceSettingsScope } from "@/app/hooks/useWorkspaceSettingsScope
 import { WorkspaceScopePending } from "@/app/components/settings/WorkspaceScopePending";
 import { ManagedByOrganization } from "@/app/components/settings/ManagedByOrganization";
 import { notifyError } from "@/app/lib/userFacingError";
+import { PERSONAL_WORKSPACE } from "@/app/contexts/WorkspaceContext";
 import { BRAND_NAME } from "@/app/lib/brand";
 
 /** A preference's saved value, by field; `null` until they have loaded. */
@@ -109,6 +111,7 @@ function PersonalModelPreferences() {
       }
       // The profile context classifies a failure and raises the notice.
       savePreference={updateModelPreference}
+      workspace={PERSONAL_WORKSPACE}
     />
   );
 }
@@ -160,6 +163,7 @@ function OrganizationModelPreferences({ orgId }: { orgId: string }) {
           : null
       }
       savePreference={savePreference}
+      workspace={orgId}
     />
   );
 }
@@ -167,10 +171,13 @@ function OrganizationModelPreferences({ orgId }: { orgId: string }) {
 function ModelPreferencesView({
   values,
   savePreference,
+  workspace,
 }: {
   values: PreferenceValues | null;
   /** Resolves false when the change was refused (and has been reported). */
   savePreference: (field: PreferenceField, value: string | null) => Promise<boolean>;
+  /** "personal", or the organization's id. */
+  workspace: string;
 }) {
   // The keys and model lists that govern the workspace: the caller's own in
   // Personal, the organization's in its workspace.
@@ -372,6 +379,8 @@ function ModelPreferencesView({
           </SettingsRow>
         </GlassCardUI>
       </section>
+
+      <ZeroRetentionSection workspace={workspace} />
     </div>
   );
 }
