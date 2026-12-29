@@ -164,7 +164,7 @@ export async function deleteSkillShare(
 ): Promise<
   | { ok: true }
   | { ok: false; kind: "not_found" }
-  | { ok: false; kind: "share_not_found"; detail: string }
+  | { ok: false; kind: "share_not_found" | "validation"; detail: string }
   | { ok: false; kind: "db_error"; error: unknown }
 > {
   const { skillId, shareId, userId, userEmail } = params;
@@ -182,9 +182,11 @@ export async function deleteSkillShare(
     const result = await deleteOrgAccessOverride(db, {
       kind: "skill",
       resourceId: skillId,
+      orgId,
       userId: shareId,
+      visibility: skill.visibility,
     });
-    if (!result.ok) return { ok: false, kind: "db_error", error: result.detail };
+    if (!result.ok) return result;
     if (!result.removed)
       return {
         ok: false,
@@ -280,6 +282,7 @@ export async function shareSkill(
       db,
       orgId,
       normalizedEmails,
+      role,
       skill.user_id,
       skill.visibility,
     );
