@@ -8,8 +8,10 @@
 import { getOrgRole, isOrgAdmin } from "./access";
 import { chunkArray } from "./arrays";
 import { mapWithConcurrency } from "./concurrency";
-import { normalizeDisplayName, normalizeEmail } from "./userLookup";
+import { loadProfilesByEmails, loadProfilesByIds, normalizeDisplayName, normalizeEmail } from "./userLookup";
 import type { Db } from "./supabase";
+import { requestsActAsUser } from "./requestAccessMode";
+import { DEFAULT_TIME_ZONE, normalizeTimeZone, startOfZonedDay } from "./userTime";
 import { PERSONAL_WORKSPACE } from "./workspace";
 
 /** One CSV export is a single flat page; this caps the artifact size. */
@@ -18,7 +20,6 @@ export const AUDIT_EXPORT_LIMIT = 2000;
 // offset of ~5e15, which PostgREST rejects and surfaces as a 500. Capping the
 // page keeps the offset well inside Postgres' integer range.
 const MAX_PAGE = 100_000;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type AuditQuery = {
@@ -36,6 +37,7 @@ export type AuditQuery = {
     action?: string;
     status?: string;
     surface?: string;
+    /** The first and last moments wanted, as ISO timestamps, both included. */
     from?: string;
     to?: string;
     sortBy: AuditSortField;
@@ -108,12 +110,22 @@ export function parseQuery(
     const to = str(raw.to);
     const requestedSortBy = str(raw.sort_by);
     const requestedSortDirection = str(raw.sort_dir);
-    // Date filters come from <input type="date"> and are compared as calendar
-    // days. Reject anything that isn't a bare YYYY-MM-DD — a value like
-    // "2026-07-30T12:00:00Z" would become "...ZT23:59:59.999Z" (F8) and 500.
-    if (from && !DATE_RE.test(from))
+    // Date filters are calendar days on the caller's own calendar, picked in a
+    // browser that also says which zone that is (`time_zone`, as chat requests
+    // do). They are turned into the moments that day starts and ends there;
+    // without a zone they are UTC days. Anything but a real YYYY-MM-DD is
+    // refused here rather than failing in the database.
+    let timeZone = DEFAULT_TIME_ZONE;
+    if (raw.time_zone !== undefined && raw.time_zone !== "") {
+        const zone = normalizeTimeZone(raw.time_zone);
+        if (!zone) return { ok: false, error: "Invalid time zone" };
+        timeZone = zone;
+    }
+    const fromStart = from ? startOfZonedDay(from, timeZone) : undefined;
+    if (fromStart === null)
         return { ok: false, error: "Invalid 'from' date; expected YYYY-MM-DD" };
-    if (to && !DATE_RE.test(to))
+    const toEnd = to ? startOfZonedDay(to, timeZone, 1) : undefined;
+    if (toEnd === null)
         return { ok: false, error: "Invalid 'to' date; expected YYYY-MM-DD" };
     if (
         requestedSortBy &&
@@ -140,8 +152,9 @@ export function parseQuery(
             action: str(raw.action)?.slice(0, 60),
             status: str(raw.status)?.slice(0, 20),
             surface: str(raw.surface)?.slice(0, 30),
-            from,
-            to,
+            ...(fromStart ? { from: fromStart.toISOString() } : {}),
+            // The filters compare with <=, so the last moment of the day.
+            ...(toEnd ? { to: new Date(toEnd.getTime() - 1).toISOString() } : {}),
             sortBy:
                 (requestedSortBy as AuditSortField | undefined) ?? "created_at",
             sortDirection:
@@ -204,9 +217,16 @@ async function affectedUserNames(db: Db, events: AuditRow[]) {
         for (const batch of chunkArray(values, ID_FILTER_CHUNK)) {
             // Fetch names only, scoped to affected people on the final authorized
             // page. An ID never falls back to email, which may have changed owners.
-            const { data, error } = await db.from("user_profiles")
-                .select("user_id, email, display_name")
-                .in(column, batch);
+            // A signed-in user reads other people's names through the exact
+            // lookup functions.
+            const { data, error } = requestsActAsUser()
+                ? await (column === "email"
+                      ? loadProfilesByEmails(db, batch)
+                      : loadProfilesByIds(db, batch)
+                  ).then((rows) => ({ data: rows, error: null }), (error: unknown) => ({ data: null, error }))
+                : await db.from("user_profiles")
+                      .select("user_id, email, display_name")
+                      .in(column, batch);
             if (error) continue; // The recorded identity remains the fallback.
             for (const profile of data ?? []) {
                 const name = normalizeDisplayName(profile.display_name);
@@ -226,15 +246,21 @@ async function affectedUserNames(db: Db, events: AuditRow[]) {
  * acted there, so the name is theirs to see even after they left. A missing
  * name (a purged organization, or a failed read) leaves the row unnamed.
  */
-async function organizationNames(db: Db, events: AuditRow[]) {
+async function organizationNames(db: Db, userId: string, events: AuditRow[]) {
     const ids = [...new Set(events
         .map((event) => event.org_id)
         .filter((id): id is string => typeof id === "string" && Boolean(id)))];
     const names = new Map<string, string>();
     for (const batch of chunkArray(ids, ID_FILTER_CHUNK)) {
-        const { data, error } = await db.from("organizations")
-            .select("id, name")
-            .in("id", batch);
+        // A signed-in user reads only organizations they belong to; one they
+        // have left is still named on their own events, which
+        // audit_organization_names answers for (the ids here are all from
+        // the caller's own page).
+        const { data, error } = requestsActAsUser()
+            ? await db.rpc("audit_organization_names", { p_org_ids: batch, p_actor_id: userId })
+            : await db.from("organizations")
+                .select("id, name")
+                .in("id", batch);
         if (error) continue;
         for (const org of data ?? []) {
             const name = typeof org.name === "string" ? org.name.trim() : "";
@@ -363,7 +389,7 @@ export async function queryEvents(
         if (q.surface) next = next.eq("surface", q.surface);
         if (q.q) next = next.ilike("title", `%${escapeLikePattern(q.q)}%`);
         if (q.from) next = next.gte("created_at", q.from);
-        if (q.to) next = next.lte("created_at", `${q.to}T23:59:59.999Z`);
+        if (q.to) next = next.lte("created_at", q.to);
         return next.order(q.sortBy, {
             ascending: q.sortDirection === "asc",
             nullsFirst: false,
@@ -399,7 +425,7 @@ export async function queryEvents(
                             actor_user_id: q.actorUserId,
                             title_pattern: q.q ? `%${escapeLikePattern(q.q)}%` : undefined,
                             from: q.from,
-                            to: q.to ? `${q.to}T23:59:59.999Z` : undefined,
+                            to: q.to,
                             ...(eventIds ? { event_ids: eventIds } : {}),
                         },
                         p_sort_by: q.sortBy,
@@ -470,10 +496,15 @@ export async function queryEvents(
         // Photos belong only to actors on this authorized organization page.
         // Personal activity omits identities, and CSV exports skip this lookup.
         const profilesQuery = db.from("user_profiles");
-        const { data: profiles, error: profileError } = await (q.orgId
-            ? profilesQuery.select("user_id, display_name, profile_photo")
-            : profilesQuery.select("user_id, display_name")
-        ).in("user_id", userIds);
+        const { data: profiles, error: profileError } = requestsActAsUser()
+            ? await loadProfilesByIds(db, userIds).then(
+                  (rows) => ({ data: rows, error: null }),
+                  (error: unknown) => ({ data: null, error }),
+              )
+            : await (q.orgId
+                  ? profilesQuery.select("user_id, display_name, profile_photo")
+                  : profilesQuery.select("user_id, display_name")
+              ).in("user_id", userIds);
         if (!profileError) {
             for (const profile of profiles ?? []) {
                 displayNameByUserId.set(
@@ -495,7 +526,7 @@ export async function queryEvents(
         : new Map<string, string>();
     // Personal activity spans workspaces, so its rows (and its CSV) name
     // theirs. An organization's own log is a single workspace.
-    const orgNames = q.orgId ? null : await organizationNames(db, result.data);
+    const orgNames = q.orgId ? null : await organizationNames(db, userId, result.data);
 
     return {
         ...result,

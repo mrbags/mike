@@ -1,10 +1,5 @@
 import "dotenv/config";
-import { rateLimitedBody } from "./lib/httpError";
-import { createHash } from "node:crypto";
 import express from "express";
-import cors from "cors";
-import helmet from "helmet";
-import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { chatRouter } from "./modules/chat/chat.routes";
 import { wordChatRouter } from "./modules/word-chat/wordChat.routes";
 import { projectsRouter } from "./modules/projects/projects.routes";
@@ -30,7 +25,6 @@ import { sourceDocumentsRouter } from "./modules/source-documents/sourceDocument
 import { auditRouter } from "./modules/audit/audit.routes";
 import { usageRouter } from "./modules/usage/usage.routes";
 import { authRouter } from "./modules/auth/auth.routes";
-import { authMailboxKey } from "./modules/auth/auth.service";
 import { uploadSessionsRouter } from "./modules/uploads/uploads.routes";
 import {
   projectMemoryRouter,
@@ -45,63 +39,17 @@ import { projectObligationsRouter } from "./modules/obligations/obligations.rout
 import { projectBindersRouter } from "./modules/binders/binders.routes";
 import { intakeRouter, projectPartiesRouter } from "./modules/intake/intake.routes";
 import { manifestPublicKey } from "./lib/manifestSigning";
-import {
-  handleUnhandledError,
-  protectInternalErrorResponses,
-} from "./middleware/internalErrorResponse";
-import { configuredAllowedOrigins } from "./lib/origins";
+import { handleUnhandledError } from "./middleware/internalErrorResponse";
 import { envInt } from "./lib/runtimeConfig";
-import { stripApiPathPrefix } from "./middleware/apiPathPrefix";
-import { requestDiagnostics } from "./middleware/requestDiagnostics";
+import { signInUrl } from "./lib/auth/driver";
+import { forwardTo } from "./lib/forward";
+import { hours, JSON_BODY_LIMIT, makeLimiter, minutes, mountAuthBodyLimits, mountAuthLimits, mountShell } from "./httpShell";
 
 export const app = express();
-const isProduction = process.env.NODE_ENV === "production";
-
-// Ceiling for JSON API requests. File bytes upload directly to object storage;
-// only small upload-session manifests and control requests reach Express.
-const JSON_BODY_LIMIT = "50mb";
-
-function minutes(value: number): number {
-  return value * 60 * 1000;
-}
-
-function hours(value: number): number {
-  return minutes(value * 60);
-}
-
-function makeLimiter(options: {
-  windowMs: number;
-  max: number;
-  message?: string;
-  skip?: (req: express.Request) => boolean;
-  keyGenerator?: (req: express.Request) => string;
-  skipSuccessfulRequests?: boolean;
-  skipFailedRequests?: boolean;
-  /** False keeps the RateLimit and Retry-After headers off the response. */
-  headers?: boolean;
-  handler?: (req: express.Request, res: express.Response) => void;
-}) {
-  return rateLimit({
-    windowMs: options.windowMs,
-    max: options.max,
-    standardHeaders: options.headers ?? true,
-    legacyHeaders: false,
-    skip: (req) => req.method === "OPTIONS" || options.skip?.(req) === true,
-    keyGenerator: options.keyGenerator,
-    skipSuccessfulRequests: options.skipSuccessfulRequests,
-    skipFailedRequests: options.skipFailedRequests,
-    handler: options.handler,
-    // A machine code lets clients classify the failure without parsing
-    // prose; the detail stays specific to the lane that was exhausted.
-    message: rateLimitedBody(
-      options.message ?? "Too many requests. Please try again later.",
-    ),
-  });
-}
 
 // The Word tool-result return channel gets its own lane: an edit-heavy turn
 // makes one POST per forwarded tool call, and letting those drain the shared
-// 300-request budget (per office NAT egress IP) turns a 429 into a full
+// 18000-request budget (per office NAT egress IP) turns a 429 into a full
 // tool-deadline stall per call inside a held SSE stream.
 const TOOL_RESULT_PATH = "/word-chat/tool-result";
 
@@ -109,9 +57,14 @@ const TOOL_RESULT_PATH = "/word-chat/tool-result";
 // its own rate-limit lane and to keep it out of the shared one.
 const BLOB_UPLOAD_PREFIX = "/download/signed/";
 
+// A flood backstop, not a browsing limit. The count is per network address, a
+// page load is about ten requests, and a whole office behind one connection
+// shares one budget, so the default allows 20 requests a second on average.
+// Expensive and sensitive routes keep their own, much stricter limiters.
 const generalLimiter = makeLimiter({
+  name: "general",
   windowMs: minutes(envInt("RATE_LIMIT_GENERAL_WINDOW_MINUTES", 15)),
-  max: envInt("RATE_LIMIT_GENERAL_MAX", 300),
+  max: envInt("RATE_LIMIT_GENERAL_MAX", 18000),
   // Upload status polling has its own authenticated per-user limiter. Keep it
   // and the dedicated Word tool-result lane out of the shared IP budget.
   skip: (req) =>
@@ -123,35 +76,40 @@ const generalLimiter = makeLimiter({
 
 // The filesystem storage driver's signed PUT (see downloads.routes.ts) is the
 // local-mode stand-in for a direct browser upload to object storage — which,
-// on every other deployment, never reaches this process at all. Leaving it on
-// the shared 300-request budget would mean one 50-file drag-and-drop spending a
-// sixth of a user's whole quota, so it gets its own generous lane instead, the
+// on every other deployment, never reaches this process at all. The shared
+// general budget is a flood backstop sized for a whole office's browsing, far
+// looser than a disk write warrants, so the PUT gets its own lane instead, the
 // same way the upload-session endpoints do. Still bounded: a stolen or replayed
 // token cannot be used to hammer the disk indefinitely.
 const blobUploadLimiter = makeLimiter({
+  name: "blob-upload",
   windowMs: minutes(envInt("RATE_LIMIT_BLOB_UPLOAD_WINDOW_MINUTES", 15)),
   max: envInt("RATE_LIMIT_BLOB_UPLOAD_MAX", 1000),
   message: "Too many uploads. Please try again later.",
 });
 
 const toolResultLimiter = makeLimiter({
+  name: "tool-result",
   windowMs: minutes(envInt("RATE_LIMIT_TOOL_RESULT_WINDOW_MINUTES", 15)),
   max: envInt("RATE_LIMIT_TOOL_RESULT_MAX", 2000),
   message: "Too many tool results. Please try again later.",
 });
 
 const chatLimiter = makeLimiter({
+  name: "chat",
   windowMs: minutes(envInt("RATE_LIMIT_CHAT_WINDOW_MINUTES", 15)),
   max: envInt("RATE_LIMIT_CHAT_MAX", 30),
   message: "Too many chat requests. Please try again later.",
 });
 
 const chatCreateLimiter = makeLimiter({
+  name: "chat-create",
   windowMs: minutes(envInt("RATE_LIMIT_CHAT_CREATE_WINDOW_MINUTES", 15)),
   max: envInt("RATE_LIMIT_CHAT_CREATE_MAX", 60),
 });
 
 const exportLimiter = makeLimiter({
+  name: "export",
   windowMs: hours(envInt("RATE_LIMIT_EXPORT_WINDOW_HOURS", 1)),
   max: envInt("RATE_LIMIT_EXPORT_MAX", 10),
   message: "Too many export requests. Please try again later.",
@@ -162,169 +120,38 @@ const exportLimiter = makeLimiter({
 });
 
 const skillImportLimiter = makeLimiter({
+  name: "skill-import",
   windowMs: hours(envInt("RATE_LIMIT_UPLOAD_WINDOW_HOURS", 1)),
   max: envInt("RATE_LIMIT_UPLOAD_MAX", 50),
   message: "Too many skill imports. Please try again later.",
 });
 
 const playbookImportLimiter = makeLimiter({
+  name: "playbook-import",
   windowMs: hours(envInt("RATE_LIMIT_UPLOAD_WINDOW_HOURS", 1)),
   max: envInt("RATE_LIMIT_UPLOAD_MAX", 50),
   message: "Too many playbook imports. Please try again later.",
 });
 
 const dataDeleteLimiter = makeLimiter({
+  name: "data-delete",
   windowMs: hours(envInt("RATE_LIMIT_DATA_DELETE_WINDOW_HOURS", 1)),
   max: envInt("RATE_LIMIT_DATA_DELETE_MAX", 20),
   message: "Too many data deletion requests. Please try again later.",
 });
 
-const authLoginIpLimiter = makeLimiter({
-  windowMs: minutes(envInt("RATE_LIMIT_AUTH_LOGIN_WINDOW_MINUTES", 15)),
-  max: envInt("RATE_LIMIT_AUTH_LOGIN_MAX", 30),
-  message: "Too many login attempts. Please try again later.",
-  skipSuccessfulRequests: true,
-});
-
-const authLoginAccountLimiter = makeLimiter({
-  windowMs: minutes(envInt("RATE_LIMIT_AUTH_ACCOUNT_WINDOW_MINUTES", 15)),
-  max: envInt("RATE_LIMIT_AUTH_ACCOUNT_MAX", 10),
-  message: "Too many login attempts. Please try again later.",
-  skipSuccessfulRequests: true,
-  keyGenerator: (req) => {
-    const email =
-      typeof req.body?.email === "string"
-        ? req.body.email.trim().toLowerCase()
-        : "";
-    if (!email) {
-      return `ip:${ipKeyGenerator(
-        req.ip ?? req.socket.remoteAddress ?? "unknown",
-      )}`;
-    }
-    return `email:${createHash("sha256").update(email).digest("hex")}`;
-  },
-});
-
-const authEmailLimiter = makeLimiter({
-  windowMs: hours(envInt("RATE_LIMIT_AUTH_EMAIL_WINDOW_HOURS", 1)),
-  max: envInt("RATE_LIMIT_AUTH_EMAIL_MAX", 10),
-  message: "Too many authentication requests. Please try again later.",
-});
-
-const authFlowLimiter = makeLimiter({
-  windowMs: minutes(envInt("RATE_LIMIT_AUTH_FLOW_WINDOW_MINUTES", 15)),
-  max: envInt("RATE_LIMIT_AUTH_FLOW_MAX", 30),
-  message: "Too many authentication requests. Please try again later.",
-});
-
-const authMfaLimiter = makeLimiter({
-  windowMs: minutes(envInt("RATE_LIMIT_AUTH_MFA_WINDOW_MINUTES", 15)),
-  max: envInt("RATE_LIMIT_AUTH_MFA_MAX", 20),
-  message: "Too many verification attempts. Please try again later.",
-});
-
-// Supabase Auth counts every message it sends (sign-up confirmation,
-// recovery, email change) against ONE hourly budget for the whole instance
-// (GOTRUE_RATE_LIMIT_EMAIL_SENT). Sign-up and password reset are anonymous,
-// so beyond the per-client limit above, one mailbox is mailed only a few
-// times an hour, whatever the client. See docs/deployment.md
-// "Authentication mail budget".
-//
-// A password reset answers 204 whatever happened (auth.routes.ts), so a
-// refused one answers 204 with no body too, and without the rate-limit
-// headers that would tell a mailbox's count or when it resets. Whether it is
-// refused depends only on how often the address was asked for, never on
-// whether it has an account. It is not byte-identical to a processed
-// request, which also sets the reset flow's cookie.
-const answersEveryRequestAlike: express.RequestHandler = (_req, res, next) => {
-  res.locals.uniformAuthMailAnswer = true;
-  next();
-};
-
-const authMailRecipientLimiter = makeLimiter({
-  windowMs: hours(1),
-  max: envInt("RATE_LIMIT_AUTH_MAIL_RECIPIENT_MAX_PER_HOUR", 5),
-  headers: false,
-  // A request naming no valid address mails nobody.
-  skip: (req) => authMailboxKey(req.body?.email) === null,
-  keyGenerator: (req) => `mailbox:${authMailboxKey(req.body?.email)}`,
-  // A refused sign-up (closed, an invalid or disposable address, or refused
-  // by Auth) sent nothing.
-  skipFailedRequests: true,
-  handler: (_req, res) => {
-    res.setHeader("Cache-Control", "private, no-store");
-    if (res.locals.uniformAuthMailAnswer === true) {
-      res.status(204).end();
-      return;
-    }
-    res.status(429).json(rateLimitedBody(
-      "Too many emails have been requested for this address. Use the newest one, or try again later.",
-    ));
-  },
-});
-
-app.disable("x-powered-by");
-app.set("trust proxy", envInt("TRUST_PROXY_HOPS", 1));
-app.use(stripApiPathPrefix(process.env.API_PATH_PREFIX));
-app.use(requestDiagnostics);
-app.use(protectInternalErrorResponses);
-
-app.use(
-  helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'none'"],
-        baseUri: ["'none'"],
-        frameAncestors: ["'none'"],
-      },
-    },
-    crossOriginEmbedderPolicy: false,
-    hsts: isProduction
-      ? {
-          maxAge: 15552000,
-          includeSubDomains: true,
-        }
-      : false,
-    referrerPolicy: { policy: "no-referrer" },
-  }),
-);
-
 export { configuredAllowedOrigins } from "./lib/origins";
 
-const allowedOrigins = configuredAllowedOrigins();
-
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow server-to-server requests (no Origin header) and any
-      // explicitly listed origin. A disallowed origin resolves to `false`
-      // (cors omits the Access-Control-Allow-Origin header and the browser
-      // blocks the response) rather than calling back with an Error —
-      // throwing here would propagate to Express's default handler and turn
-      // every disallowed cross-origin request, including preflight, into an
-      // HTTP 500.
-      callback(null, !origin || allowedOrigins.has(origin));
-    },
-    credentials: true,
-    allowedHeaders: ["Authorization", "Content-Type"],
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    // The request id is the correlation key between a user report, the
-    // access log, and the Sentry event. Browsers hide response headers from
-    // cross-origin scripts unless they are listed here, so a dev build or a
-    // self-hoster serving the API from another origin could not read it.
-    exposedHeaders: ["X-Request-ID"],
-  }),
-);
+mountShell(app);
 
 app.use(generalLimiter);
 
-app.post("/auth/login", authLoginIpLimiter);
-app.post(["/auth/signup", "/auth/password-reset", "/auth/setup"], authEmailLimiter);
-app.post(["/auth/oauth", "/auth/exchange", "/auth/handoff"], authFlowLimiter);
-app.post(
-  ["/auth/mfa/verify", "/auth/mfa/challenge-and-verify"],
-  authMfaLimiter,
-);
+// Beside a sign-in process (lib/auth/driver.ts, signInUrl) this one signs
+// nobody in: /auth goes there as it came, before any limiter or parser here
+// has read it. Its limits are that process's to keep.
+const signIn = signInUrl();
+if (signIn) app.use("/auth", forwardTo(signIn));
+else mountAuthLimits(app);
 
 app.post("/chat", chatLimiter);
 app.post("/word-chat", chatLimiter);
@@ -390,14 +217,10 @@ app.put("/download/signed/:token", blobUploadLimiter, blobUploadHandler);
 
 app.use(express.json({ limit: JSON_BODY_LIMIT, inflate: false }));
 
-// Body-aware account throttling complements the per-IP login limiter. The key
-// is a one-way digest, so email addresses never enter the limiter store.
-app.post("/auth/login", authLoginAccountLimiter);
-// One mailbox count for both routes: the same limiter instance on each.
-app.post("/auth/password-reset", answersEveryRequestAlike, authMailRecipientLimiter);
-app.post("/auth/signup", authMailRecipientLimiter);
-
-app.use("/auth", authRouter);
+if (!signIn) {
+  mountAuthBodyLimits(app);
+  app.use("/auth", authRouter);
+}
 app.use("/chat", chatRouter);
 app.use("/word-chat", wordChatRouter);
 app.use("/models", modelsRouter);

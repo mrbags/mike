@@ -17,7 +17,7 @@ import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { requireAuth } from "../../middleware/auth";
 import { asyncRoute, routerErrorHandler } from "../../middleware/asyncRoute";
-import { createServerSupabase } from "../../lib/supabase";
+import { requestDb } from "../../lib/userDb";
 import { enqueueChatTurnAudit, stoppedTurnAuditStatus } from "../../lib/audit";
 import { setOperation, isReported, reportError } from "../../lib/observability/sentry";
 import {
@@ -26,6 +26,7 @@ import {
     assistantStreamErrorPayload,
     buildStoppedAssistantEvent,
     buildStoppedAssistantMessage,
+    closeAssistantTurn,
     createSubagentRunStore,
     isAbortError,
     logAssistantMessageFailure,
@@ -55,6 +56,7 @@ import {
 import { sendInternalError } from "../../lib/httpError";
 import {
     insertAssistantMessage,
+    openProjectAssistantTurn,
     prepareProjectChatStream,
     updateChatTitle,
 } from "./projectChat.service";
@@ -121,7 +123,7 @@ projectChatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
         assistantMessageId ?? askInputsResponse?.assistant_message_id ?? "";
     const inputMessageId = askInputsResponse ? null : randomUUID();
 
-    const db = createServerSupabase();
+    const db = requestDb(res);
 
     const prep = await prepareProjectChatStream(db, {
         userId,
@@ -195,6 +197,26 @@ projectChatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
                 code: "turn_in_progress",
                 detail: "A response is already being generated for this chat.",
             });
+        }
+        if (assistantMessageId) {
+            const reserveError = await openProjectAssistantTurn(db, {
+                chatId,
+                assistantMessageId,
+                inputMessageId,
+                authorUserId: userId,
+            });
+            if (reserveError) {
+                logAssistantMessageFailure({
+                    kind: "chat.message_reserve_failed",
+                    label: "[project-chat/stream] failed to reserve assistant message",
+                    cause: reserveError,
+                    component: "assistant-chat",
+                });
+                run.finish();
+                return void res
+                    .status(500)
+                    .json({ detail: "Failed to start assistant response" });
+            }
         }
         const stream = attachAssistantTurnSse(res, run);
         const write = stream.write;
@@ -589,6 +611,7 @@ projectChatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
                 });
             }
         }
+        await closeAssistantTurn(db, turnMessageId);
     }
 }));
 

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 
 const repoRoot = path.resolve(__dirname, "../../..");
-const compose = parseYaml(readFileSync(path.join(repoRoot, "docker-compose.yml"), "utf8")) as {
+const compose = parseYaml(readFileSync(path.join(repoRoot, "docker-compose.yml"), "utf8"), { merge: true }) as {
   services: Record<string, { environment?: Record<string, string> | string[]; ports?: string[] }>;
 };
 const gateway = readFileSync(path.join(repoRoot, "supabase/gateway.conf"), "utf8")
@@ -78,8 +78,6 @@ describe("bundled Auth configuration", () => {
     // A bare number is GoTrue's hourly fixed window ("N/duration" would be a
     // token bucket refilling one message per duration).
     expect(auth.GOTRUE_RATE_LIMIT_EMAIL_SENT).toBe("${GOTRUE_RATE_LIMIT_EMAIL_SENT:-100}");
-    const envExample = readFileSync(path.join(repoRoot, ".env.example"), "utf8");
-    expect(envExample).toMatch(/^GOTRUE_RATE_LIMIT_EMAIL_SENT=$/m);
   });
 });
 

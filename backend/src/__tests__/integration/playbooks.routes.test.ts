@@ -10,7 +10,7 @@ const {
   createFileReadStream,
   deleteFile,
   downloadFile,
-  getSignedUploadUrl,
+  getSignedUpload,
   headFile,
   queuePlaybookImport,
   recordAudit,
@@ -22,7 +22,7 @@ const {
   createFileReadStream: vi.fn(),
   deleteFile: vi.fn(),
   downloadFile: vi.fn(),
-  getSignedUploadUrl: vi.fn(),
+  getSignedUpload: vi.fn(),
   headFile: vi.fn(),
   queuePlaybookImport: vi.fn(),
 }));
@@ -38,7 +38,23 @@ vi.mock("../../lib/supabase", () => ({
       table === "playbook_org_access_overrides"
         ? queryReturning([])
         : from(table),
-    rpc,
+    // Job liveness: the keys among the live rows the test's db_jobs holds.
+    rpc: async (
+      fn: string,
+      args: Record<string, unknown> & { p_dedupe_keys?: string[] },
+    ) => {
+      if (fn !== "live_db_job_keys") return rpc(fn, args);
+      const { data } = (await from("db_jobs")) as {
+        data: { dedupe_key?: string }[] | null;
+      };
+      const keys = args.p_dedupe_keys ?? [];
+      return {
+        data: (data ?? [])
+          .map((row) => row.dedupe_key)
+          .filter((key): key is string => !!key && keys.includes(key)),
+        error: null,
+      };
+    },
   }),
 }));
 
@@ -66,7 +82,7 @@ vi.mock("../../lib/storage", async (importOriginal) => {
     createFileReadStream,
     deleteFile,
     downloadFile,
-    getSignedUploadUrl,
+    getSignedUpload,
     headFile,
   };
 });
@@ -755,7 +771,7 @@ describe("playbook supplementary documents over HTTP", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("signs a .pdf upload under the caller's own prefix and refuses other types", async () => {
-    getSignedUploadUrl.mockResolvedValue("https://storage.example/put");
+    getSignedUpload.mockResolvedValue({ url: "https://storage.example/put", headers: { "Content-Type": "application/pdf" } });
 
     const refused = await request(app)
       .post(`/playbooks/${PLAYBOOK_ID}/sources/upload-url`)
@@ -834,7 +850,7 @@ describe("playbook supplementary documents over HTTP", () => {
 describe("playbook import upload staging", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getSignedUploadUrl.mockResolvedValue("https://storage.example/put");
+    getSignedUpload.mockResolvedValue({ url: "https://storage.example/put", headers: { "Content-Type": "application/pdf" } });
     headFile.mockResolvedValue({
       size: 2048,
       etag: null,
@@ -852,7 +868,8 @@ describe("playbook import upload staging", () => {
     expect(response.status).toBe(201);
     expect(response.body.storageKey).toMatch(/^playbooks\/u1\/imports\//);
     expect(response.body.uploadUrl).toBe("https://storage.example/put");
-    expect(getSignedUploadUrl).toHaveBeenCalledWith(
+    expect(response.body.uploadHeaders).toEqual({ "Content-Type": "application/pdf" });
+    expect(getSignedUpload).toHaveBeenCalledWith(
       expect.stringMatching(/^playbooks\/u1\/imports\/.+\.docx$/),
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       2048,
@@ -867,7 +884,7 @@ describe("playbook import upload staging", () => {
 
     expect(response.status).toBe(201);
     expect(response.body.contentType).toBe("application/pdf");
-    expect(getSignedUploadUrl).toHaveBeenCalledWith(
+    expect(getSignedUpload).toHaveBeenCalledWith(
       expect.stringMatching(/^playbooks\/u1\/imports\/.+\.pdf$/),
       "application/pdf",
       2048,
@@ -882,7 +899,7 @@ describe("playbook import upload staging", () => {
 
     expect(response.status).toBe(400);
     expect(response.body.detail).toMatch(/\.docx or \.pdf/);
-    expect(getSignedUploadUrl).not.toHaveBeenCalled();
+    expect(getSignedUpload).not.toHaveBeenCalled();
   });
 
   it("rejects an implausible size before signing anything", async () => {
@@ -891,7 +908,7 @@ describe("playbook import upload staging", () => {
       .send({ filename: "playbook.docx", sizeBytes: 200 * 1024 * 1024 });
 
     expect(response.status).toBe(400);
-    expect(getSignedUploadUrl).not.toHaveBeenCalled();
+    expect(getSignedUpload).not.toHaveBeenCalled();
   });
 
   it("refuses to compile an object staged by another account", async () => {

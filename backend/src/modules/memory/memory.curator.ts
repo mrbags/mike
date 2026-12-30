@@ -5,6 +5,9 @@ import {
 } from "../../lib/llm/matterPrivilege";
 import { randomUUID } from "node:crypto";
 import { checkProjectAccess, creatorCanReachWorkspace, ensureChatAccess, ensureReviewAccess, projectHasSharedAudience } from "../../lib/access";
+import { createAdminAuth } from "../../lib/auth/admin";
+import { confirmedEmail } from "../../lib/auth/confirmedEmail";
+import type { AdminAuth } from "../../lib/auth/types";
 import { hasDirectContentGrants } from "../../lib/contentAccess";
 import { findNewAttachmentsOutsideWorkspace } from "../../lib/documentWorkspace";
 import { streamChatWithTools, type OpenAIToolSchema, type UserApiKeys } from "../../lib/llm";
@@ -379,10 +382,11 @@ function timestampMicros(value: string): bigint | null {
   return BigInt(seconds) * 1_000n + micros;
 }
 
-async function actorEmail(db: Db, userId: string): Promise<string | null> {
-  const { data, error } = await db.auth.admin.getUserById(userId);
+/** The same address requireAuth would match this account's grants by, or none. */
+async function actorEmail(auth: AdminAuth, userId: string): Promise<string | null> {
+  const { data, error } = await auth.getUserById(userId);
   if (error) throw new Error("Memory curator could not resolve the actor");
-  return data.user?.email?.trim().toLowerCase() ?? null;
+  return confirmedEmail(data.user);
 }
 
 /**
@@ -477,8 +481,9 @@ export async function loadEligibleMemoryMessages(
 export async function loadConversation(
   db: Db,
   state: ConsolidationState,
+  auth: AdminAuth = createAdminAuth(),
 ): Promise<CuratorConversation | null> {
-  const email = await actorEmail(db, state.actor_user_id);
+  const email = await actorEmail(auth, state.actor_user_id);
   let model: string | null = null;
   let projectId: string | null = null;
   let orgId: string | null = null;
@@ -615,7 +620,7 @@ export async function loadConversation(
       projectId !== null &&
       review.user_id === state.actor_user_id &&
       !review.org_id &&
-      !(await hasDirectContentGrants(db, "tabular_review", review.id as string));
+      !(await hasDirectContentGrants(db, "tabular_review", review.id as string, state.actor_user_id));
     if (projectId) {
       const projectAccess = await checkProjectAccess(
         projectId,

@@ -2,6 +2,7 @@
 //
 // Application service invoked by the user HTTP entrypoint. The userDataCleanup helpers + auth-admin deleteUser call are
 // invoked with identical args and ordering.
+import { deliverDbJobs } from "../../lib/dbq/enqueue";
 import { dbJobsEnabled } from "../../lib/dbq/runner";
 import {
     deleteUserAccountData,
@@ -10,7 +11,10 @@ import {
 } from "./dataCleanup";
 import { withKind, type ErrorKind } from "../../lib/appError";
 import { reportError } from "../../lib/observability/sentry";
+import { authDriver } from "../../lib/auth/driver";
+import type { AdminAuth, RequestAuth } from "../../lib/auth/types";
 import type { Db } from "../../lib/supabase";
+import { requestsActAsUser } from "../../lib/requestAccessMode";
 
 /**
  * The failure as the route's sendInternalError should report it: its kind
@@ -46,6 +50,8 @@ export function describeAccountDeletionBlockers(
 }
 export async function deleteUserAccount(
     db: Db,
+    accounts: Pick<AdminAuth, "deleteUser" | "deletionRequests">,
+    sessions: Pick<RequestAuth, "endSessions">,
     userId: string,
     userEmail: string | undefined,
     token: string | undefined,
@@ -76,10 +82,18 @@ export async function deleteUserAccount(
         // Queue insertion, organization handover, membership removal and the
         // authentication fence commit together. No accepted request leaves a
         // usable account waiting for a background worker.
-        const { data: jobId, error: requestError } = await db.rpc("request_account_deletion", {
-            p_user_id: userId,
-            p_user_email: userEmail ?? null,
-        });
+        // The built-in sign-in also records who asked, which the worker reads
+        // before it deletes anything. A request acting as its user has no
+        // login to the accounts for that, and asks as the user.
+        const asBuiltinUser = !accounts.deletionRequests && requestsActAsUser() && authDriver() === "builtin";
+        const { data: jobId, error: requestError } = await (accounts.deletionRequests
+            ? accounts.deletionRequests.record(userId)
+            : asBuiltinUser
+              ? db.rpc("auth_request_own_deletion")
+              : db.rpc("request_account_deletion", {
+                    p_user_id: userId,
+                    p_user_email: userEmail ?? null,
+                }));
         if (requestError) {
             if (requestError.code === "23514") {
                 const currentBlockers = await listOrgsBlockingAccountDeletion(db, userId);
@@ -90,9 +104,21 @@ export async function deleteUserAccount(
                 error: deletionFailure("account.delete_failed", "request_account_deletion failed", requestError),
             };
         }
-        if (!dbJobsEnabled()) {
-            await deleteUserAccountData(db, userId, userEmail);
-            const { error } = await db.auth.admin.deleteUser(userId);
+        // A request that acts as its user holds no secret key (DB_ACCESS_MODE=
+        // user): the queued job is always left to the worker, which deletes
+        // the data and the Auth user with its own key.
+        if (!dbJobsEnabled() && !requestsActAsUser()) {
+            // Shares go by the address on record with the request, as in the
+            // worker: the one this HTTP request came with may have been replaced
+            // before the deletion was recorded. Since then it cannot be.
+            let address: string | null | undefined = userEmail;
+            if (accounts.deletionRequests) {
+                const request = await accounts.deletionRequests.verify({ userId, jobId: jobId as string });
+                if (!request) throw new Error("The deletion just recorded is not on record");
+                address = request.email;
+            }
+            await deleteUserAccountData(db, userId, address);
+            const { error } = await accounts.deleteUser(userId);
             if (error)
                 return {
                     ok: false,
@@ -112,7 +138,9 @@ export async function deleteUserAccount(
         // denies this account using its durable deletion flag.
         if (token) {
             try {
-                await db.auth.admin.signOut(token, "global");
+                // In user mode this revokes the caller's own sessions with
+                // their token and the publishable key (lib/auth/request.ts).
+                await sessions.endSessions(token);
             } catch (signOutErr) {
                 // The request succeeded; the revoke that did not is a
                 // warning with its own kind, logged once it is reported.
@@ -128,6 +156,10 @@ export async function deleteUserAccount(
                 });
             }
         }
+        // The function above inserted the job, so nothing has delivered it yet:
+        // with Redis it would wait up to a minute for the poller. After the
+        // revocation, which needs the account the job deletes.
+        if (typeof jobId === "string") await deliverDbJobs("account.delete", [jobId]);
         return { ok: true };
     } catch (err) {
         return {

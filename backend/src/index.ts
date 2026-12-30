@@ -1,20 +1,37 @@
 // Sentry must hook http/express before anything else loads (see file).
 import "./instrument";
+import { WITHHELD_AT_START } from "./scopeRoleSecrets";
 import type { Server } from "node:http";
 import { Worker as ThreadWorker } from "node:worker_threads";
 import path from "node:path";
 import { app } from "./app";
+import { finishSignInMail, verifySignIn } from "./lib/auth/session";
+import { verifyAuth } from "./lib/auth/verify";
+import { verifySessionSecret } from "./lib/auth/builtin/sessionSecret";
+import { verifySessionLookup } from "./lib/auth/databaseSession";
+import { authDriver, signInUrl } from "./lib/auth/driver";
+import { closeDb, verifyDatabase } from "./lib/db";
+import { databaseDriver } from "./lib/db/driver";
+import { verifyUserLogin } from "./lib/db/userLogin";
+import { dbAccessMode } from "./lib/dbAccessMode";
 import { createServerSupabase } from "./lib/supabase";
 import { preloadDesktopJournal, recoverDesktopChatTurns } from "./modules/chat/chat.service";
 import { preloadPiModelLayer } from "./lib/llm/pi/load";
 import { isDesktopBackend } from "./lib/desktop";
+import { redisEnabled } from "./lib/dbq/driver";
 import { enforceDocumentLifecycleMigration } from "./lib/dbq/lifecycleGuard";
+import { firstRunSetupNotice } from "./modules/auth/auth.service";
+import { validateMailConfiguration } from "./lib/mail/settings";
+import { flushRateLimits } from "./lib/rateLimiter";
+import { getAppJobsQueue } from "./lib/queue/appJobsQueue";
+import { waitForRedisProducer } from "./lib/queue/connection";
 import { manifestPublicKey } from "./lib/manifestSigning";
 import {
   extractionLauncherWarnings,
   storagePublicEndpointWarnings,
   validateRuntimeConfiguration,
 } from "./lib/runtimeConfig";
+import { storageConfigurationWarnings } from "./lib/storageSettings";
 import {
   startAllWorkers,
   stopAllWorkers,
@@ -49,8 +66,12 @@ const HOST = process.env.HOST?.trim() || undefined;
 async function validateBootConfiguration(): Promise<void> {
   let stage = "runtime-config";
   try {
-    validateRuntimeConfiguration();
-    for (const warning of storagePublicEndpointWarnings()) {
+    validateRuntimeConfiguration(process.env, WITHHELD_AT_START);
+    validateMailConfiguration();
+    for (const warning of [
+      ...storageConfigurationWarnings(),
+      ...storagePublicEndpointWarnings(),
+    ]) {
       log.warn(tpl`[storage] ${warning}`);
     }
     for (const warning of extractionLauncherWarnings()) {
@@ -61,6 +82,23 @@ async function validateBootConfiguration(): Promise<void> {
     if (signingKey) {
       console.log(`Export manifests signed with key ${signingKey.key_id}`);
     }
+    stage = "database-role";
+    await verifyDatabase();
+    // The login requests act on, before the sign-in's own are compared with it.
+    if (dbAccessMode() === "user" && databaseDriver() === "postgres") {
+      await verifyUserLogin();
+      // The database finds a session from its token, with the secret its
+      // owner registered: this process's own, or the sign-in process's.
+      if (authDriver() === "builtin") await (signInUrl() ? verifySessionLookup() : verifySessionSecret());
+    }
+    if (dbAccessMode() !== "user" && process.env.SIGN_IN_URL?.trim()) {
+      console.log("[startup] SIGN_IN_URL is not used while DB_ACCESS_MODE is not user: this process signs people in itself");
+    }
+    stage = "auth-driver";
+    await verifyAuth();
+    await verifySignIn();
+    const setupNotice = firstRunSetupNotice();
+    if (setupNotice) console.log(setupNotice);
   } catch (err) {
     await failBoot(err, stage);
   }
@@ -151,6 +189,9 @@ function spawnWorkerThread(role: WorkerRole): void {
   });
 }
 
+/** How long the API waits for Redis before it starts serving. */
+const REDIS_BOOT_WAIT_MS = 2_000;
+
 let server: Server | null = null;
 
 async function main(): Promise<void> {
@@ -174,6 +215,16 @@ async function main(): Promise<void> {
   await enforceDocumentLifecycleMigration();
   if (process.env.MIKE_DESKTOP_PI_JOURNAL_DIR) {
     await recoverDesktopChatTurns(createServerSupabase(), process.env.MIKE_DESKTOP_PI_JOURNAL_DIR);
+  }
+  // Bounded: Redis carries deliveries and shared counts, both of which have a
+  // fallback, so an unreachable one delays the start but never prevents it.
+  if (redisEnabled()) {
+    // A queue's listeners report the connection's outages. Made here, because
+    // an API without workers would otherwise have none until its first job.
+    getAppJobsQueue();
+    if (!(await waitForRedisProducer(REDIS_BOOT_WAIT_MS))) {
+      log.warn("redis", "not reachable at start; serving without it until it is");
+    }
   }
 
   server = listenOrFail(
@@ -244,8 +295,13 @@ const shutdown = createShutdown({
   onStart: () => {
     shuttingDown = true;
   },
-  closeServer: () => closeHttpServer(server),
-  stopBackgroundWork,
+  // A message is sent after its request was answered: it is still that request's work.
+  closeServer: async () => {
+    await closeHttpServer(server).finally(finishSignInMail);
+    await flushRateLimits();
+  },
+  // Last: everything above may still write.
+  stopBackgroundWork: () => stopBackgroundWork().finally(closeDb),
 });
 
 process.on("SIGTERM", () => void shutdown("SIGTERM"));

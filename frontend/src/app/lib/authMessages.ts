@@ -50,6 +50,8 @@ export const AUTH_ERROR_MESSAGES = {
     user_not_found: SESSION_EXPIRED_MESSAGE,
     email_not_confirmed:
         "Confirm your email address before logging in. Check your inbox for the confirmation link.",
+    account_not_confirmed:
+        `This account isn't confirmed yet. Ask the person who runs this ${BRAND_NAME} deployment to confirm it.`,
     user_banned: "This account is locked. Contact support to have it unlocked.",
 
     // Account creation
@@ -60,10 +62,16 @@ export const AUTH_ERROR_MESSAGES = {
     email_address_invalid: "Enter a valid email address.",
     email_address_not_authorized:
         `${BRAND_NAME} can't send email to this address. Use a different one.`,
+    email_links_unavailable:
+        `This ${BRAND_NAME} deployment can't send email. Ask the person who runs it to reset your password or change your email address.`,
+    not_available_on_this_deployment:
+        `This sign-in step isn't available on this ${BRAND_NAME} deployment. Ask the person who runs it.`,
 
     // Passwords
     weak_password: WEAK_PASSWORD_MESSAGE,
     same_password: `Choose a password you haven't used on ${BRAND_NAME} before.`,
+    current_password_required: "Enter your current password.",
+    current_password_incorrect: "Your current password is incorrect.",
     password_too_short: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
     password_too_long: `Password must be at most ${MAX_PASSWORD_LENGTH} UTF-8 bytes. Accented characters and emoji can use more than one byte.`,
 
@@ -108,6 +116,12 @@ export const AUTH_ERROR_MESSAGES = {
         "Sign-in couldn't be completed. Start again from the login page.",
 
     // Sign-in methods
+    access_denied: "Sign-in was cancelled.",
+    sso_address_not_allowed:
+        "Your company login gave an email address that isn't accepted here. Ask your administrator.",
+    user_sso_managed: "Your company manages how you sign in to this account.",
+    provider_email_needs_verification:
+        "Verify your email address with Google, then try again.",
     email_provider_disabled:
         "Password login is turned off. Continue with Google or SSO instead.",
     provider_disabled:

@@ -75,7 +75,7 @@ const {
 // Configurable Supabase stub. The only route in this suite that reaches the
 // DB directly is GET /user/profile (via loadProfile → selectProfile). Tests
 // seed `supabaseState.tables.user_profiles`; terminal query ops resolve to the
-// per-table result and auth.admin methods are stubbed where routes call them.
+// per-table result and the admin auth methods are stubbed where routes call them.
 // ---------------------------------------------------------------------------
 type QueryResult = { data: unknown; error: unknown };
 
@@ -200,22 +200,26 @@ function mockSupabase() {
     return {
         from: vi.fn((table: string) => makeQuery(table)),
         rpc: (...args: unknown[]) => supabaseRpc(...args),
-        auth: {
-            getUser: () =>
-                Promise.resolve({ data: { user: { id: "u1" } }, error: null }),
-            admin: {
-                getUserById: vi.fn(() =>
-                    Promise.resolve(supabaseState.adminGetUserById),
-                ),
-                deleteUser: (...a: unknown[]) => adminDeleteUser(...a),
-                signOut: (...a: unknown[]) => adminSignOut(...a),
-            },
-        },
     };
 }
 
 vi.mock("../../lib/supabase", () => ({
     createServerSupabase: vi.fn(() => mockSupabase()),
+}));
+
+vi.mock("../../lib/auth/admin", () => {
+    const createAdminAuth = () => ({
+        getUserById: () => Promise.resolve(supabaseState.adminGetUserById),
+        deleteUser: (...a: unknown[]) => adminDeleteUser(...a),
+    });
+    // What a request is given: the same, while it does not act as its user.
+    return { createAdminAuth, createRequestAdminAuth: createAdminAuth };
+});
+
+vi.mock("../../lib/auth/request", () => ({
+    createRequestAuth: () => ({
+        endSessions: (...a: unknown[]) => adminSignOut(...a),
+    }),
 }));
 
 // The DB-queue runner's enabled flag is what the account-delete and export
@@ -1765,7 +1769,11 @@ describe("user.routes", () => {
 
         it("POST /user/exports reports a failed enqueue as export.failed and answers an opaque 500", async () => {
             const cause = { code: "08006", message: "connection lost" };
-            supabaseState.tables.db_jobs = { data: null, error: cause };
+            supabaseRpc.mockImplementation(async (fn: unknown) =>
+                fn === "enqueue_job"
+                    ? { data: null, error: cause }
+                    : { data: null, error: null },
+            );
 
             const res = await request(app)
                 .post("/user/exports")
@@ -1794,10 +1802,14 @@ describe("user.routes", () => {
     describe("GET /user/integrations/google-drive", () => {
         it("reports a failed token-row query once, by kind, and answers an opaque 500", async () => {
             const cause = { code: "08006", message: "connection lost" };
-            supabaseState.tables.user_google_drive_tokens = {
-                data: null,
-                error: cause,
-            };
+            // The token row is read through google_drive_grant.
+            supabaseRpc.mockImplementation((name: unknown) =>
+                Promise.resolve(
+                    name === "google_drive_grant"
+                        ? { data: null, error: cause }
+                        : { data: null, error: null },
+                ),
+            );
 
             const res = await request(app)
                 .get("/user/integrations/google-drive")
@@ -2118,7 +2130,7 @@ describe("user.routes", () => {
             expect(adminDeleteUser).not.toHaveBeenCalled();
             // Sessions are revoked immediately all the same: the account is
             // unusable from the moment this returns.
-            expect(adminSignOut).toHaveBeenCalledWith("test-token", "global");
+            expect(adminSignOut).toHaveBeenCalledWith("test-token");
         });
 
         // SOLE-ADMIN REFUSAL. Deleting this account would either hand the

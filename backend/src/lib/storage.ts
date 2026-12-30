@@ -3,8 +3,9 @@
  *
  * The transport lives behind the StorageAdapter interface
  * (./storage/adapter.ts); the default is the S3-protocol adapter
- * (./storage/s3.ts — Cloudflare R2, RustFS, MinIO); STORAGE_DRIVER selects
- * ./storage/filesystem.ts ("fs") or ./storage/supabase.ts ("supabase")
+ * (./storage/s3.ts — Cloudflare R2, RustFS, MinIO, Amazon S3); STORAGE_DRIVER
+ * selects ./storage/filesystem.ts ("fs"), ./storage/supabase.ts ("supabase"),
+ * or the experimental ./storage/azure.ts ("azure") and ./storage/gcs.ts ("gcs")
  * instead. This module owns the
  * policy every backend shares: not-configured degradation (reads return
  * null/empty, writes throw), error logging, StorageOperationError wrapping,
@@ -24,8 +25,21 @@ import type {
 import { createS3StorageAdapter } from "./storage/s3";
 import { createFilesystemStorageAdapter } from "./storage/filesystem";
 import { createSupabaseStorageAdapter } from "./storage/supabase";
+import { createAzureStorageAdapter } from "./storage/azure";
+import { createGcsStorageAdapter } from "./storage/gcs";
+import { storageDriver, type StorageDriver } from "./storageSettings";
 import { buildContentDisposition } from "./storage/filenames";
 import { storageReadTimeoutMs } from "./storage/timeouts";
+import path from "node:path";
+import { isMainThread } from "node:worker_threads";
+import { processRoles } from "./roleSecrets";
+import {
+  createBrokerClient,
+  storageBrokerUrl,
+  type BrokerClient,
+} from "./storage/broker";
+import { signDownload } from "./downloadTokens";
+export { StorageBrokerError } from "./storage/broker";
 export { BlobUploadSizeError } from "./storage/filesystem";
 export {
   buildContentDisposition,
@@ -36,12 +50,41 @@ export {
 
 export type { StorageAdapter, StoredObjectMetadata } from "./storage/adapter";
 
+/**
+ * Whether this process reaches storage through the storage broker: only an
+ * API process that runs no background work of its own (WORKERS_MODE=none),
+ * with STORAGE_BROKER_URL set. The worker keeps a direct adapter: it has no
+ * user to act for. lib/roleSecrets.ts refuses to start an API that is told
+ * to use the broker but would also run workers or still holds bucket keys.
+ */
+function configuredBrokerUrl(): string | null {
+  const url = storageBrokerUrl();
+  if (!url) return null;
+  const roles = processRoles({
+    entry: path.basename(process.argv[1] ?? ""),
+    mainThread: isMainThread,
+    workersMode: process.env.WORKERS_MODE,
+  });
+  return roles.length === 1 && roles[0] === "api" ? url : null;
+}
+
+let brokerClient: BrokerClient | null = null;
+
 function createConfiguredAdapter(): StorageAdapter {
-  switch (process.env.STORAGE_DRIVER) {
+  const url = configuredBrokerUrl();
+  if (url) {
+    brokerClient = createBrokerClient({ baseUrl: url });
+    return brokerClient.adapter;
+  }
+  switch (storageDriver()) {
     case "fs":
       return createFilesystemStorageAdapter();
     case "supabase":
       return createSupabaseStorageAdapter();
+    case "azure":
+      return createAzureStorageAdapter();
+    case "gcs":
+      return createGcsStorageAdapter();
     default:
       return createS3StorageAdapter();
   }
@@ -51,10 +94,9 @@ let adapter: StorageAdapter = createConfiguredAdapter();
 
 export let storageEnabled = adapter.enabled;
 
-export type StorageBackendKind = "s3" | "fs" | "supabase" | "custom";
+export type StorageBackendKind = StorageDriver | "broker" | "custom";
 
-let backendKind: StorageBackendKind =
-  process.env.STORAGE_DRIVER === "fs" ? "fs" : process.env.STORAGE_DRIVER === "supabase" ? "supabase" : "s3";
+let backendKind: StorageBackendKind = brokerClient ? "broker" : storageDriver();
 
 /** Which adapter serves storage, for diagnostics. Never an endpoint or bucket. */
 export function storageBackendKind(): StorageBackendKind {
@@ -66,6 +108,44 @@ export function setStorageAdapter(next: StorageAdapter): void {
   adapter = next;
   storageEnabled = next.enabled;
   backendKind = "custom";
+  brokerClient = null;
+}
+
+/**
+ * Reach storage through a storage broker client (or, with null, go back to
+ * the configured direct adapter). For an in-process API + broker pair in
+ * tests; a deployment sets STORAGE_BROKER_URL instead.
+ */
+export function setStorageBrokerClient(next: BrokerClient | null): void {
+  if (!next) {
+    brokerClient = null;
+    adapter = createConfiguredAdapter();
+    storageEnabled = adapter.enabled;
+    backendKind = brokerClient ? "broker" : "custom";
+    return;
+  }
+  brokerClient = next;
+  adapter = next.adapter;
+  storageEnabled = true;
+  backendKind = "broker";
+}
+
+/** The broker this process uses, or null when it holds a direct adapter. */
+export function storageBroker(): BrokerClient | null {
+  return brokerClient;
+}
+
+/**
+ * A persistent chat download URL ("/download/<token>") for the object at
+ * `key`. With a broker, the broker authorises the signed-in user for the
+ * object and signs the link; the API holds no signing secret. Without one,
+ * it is signed here, as before.
+ */
+export async function createDownloadUrl(key: string, filename: string): Promise<string> {
+  if (brokerClient) {
+    return `/download/${await brokerClient.signDownloadLink(key, filename)}`;
+  }
+  return `/download/${signDownload(key, filename)}`;
 }
 
 export type StorageFailureClass =
@@ -77,9 +157,9 @@ export type StorageFailureClass =
   | "timeout"
   | "other";
 
-const ACCESS_DENIED_CODES = new Set(["AccessDenied", "InvalidAccessKeyId", "SignatureDoesNotMatch", "EACCES", "EPERM"]);
+const ACCESS_DENIED_CODES = new Set(["AccessDenied", "AuthenticationFailed", "AuthorizationFailure", "InvalidAccessKeyId", "SignatureDoesNotMatch", "EACCES", "EPERM"]);
 const TIMEOUT_CODES = new Set(["TimeoutError", "AbortError", "ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "RequestTimeout"]);
-const NOT_FOUND_CODES = new Set(["NoSuchKey", "ENOENT"]);
+const NOT_FOUND_CODES = new Set(["NoSuchKey", "BlobNotFound", "ENOENT"]);
 
 /**
  * Why a read produced no bytes, as one fixed word. Pass the error
@@ -97,13 +177,14 @@ export function storageFailureClass(failure: unknown): StorageFailureClass {
   for (let depth = 0; depth < 6 && current && typeof current === "object" && !seen.has(current); depth++) {
     seen.add(current);
     const item = current as { code?: unknown; name?: unknown; status?: unknown; statusCode?: unknown; $metadata?: { httpStatusCode?: unknown }; cause?: unknown };
-    const status = item.status ?? item.statusCode ?? item.$metadata?.httpStatusCode;
+    // Google Cloud Storage puts the HTTP status in `code`.
+    const status = item.status ?? item.statusCode ?? item.$metadata?.httpStatusCode ?? item.code;
     for (const code of [item.code, item.name]) {
       if (typeof code !== "string") continue;
       if (ACCESS_DENIED_CODES.has(code)) return "access_denied";
       if (TIMEOUT_CODES.has(code)) return "timeout";
       if (NOT_FOUND_CODES.has(code)) return "not_found";
-      if (code === "NoSuchBucket") return "bucket_not_found";
+      if (code === "NoSuchBucket" || code === "ContainerNotFound") return "bucket_not_found";
       if (code === "NotFound") return "ambiguous_404";
     }
     if (status === 401 || status === 403) return "access_denied";
@@ -182,26 +263,32 @@ export async function uploadFileFromPath(
   }
 }
 
+/** A signed `PUT`: where the browser sends the file, and the headers it must send. */
+export type SignedUpload = { url: string; headers: Record<string, string> };
+
 /**
  * Presign a single direct browser `PUT`. The declared content type and byte
  * count are part of the signature, so the URL cannot be replayed with a
  * different body: the browser sets `Content-Length` from the body itself, and
  * any other size fails signature validation at the store.
  */
-export async function getSignedUploadUrl(
+export async function getSignedUpload(
   key: string,
   contentType: string,
   expectedSizeBytes: number,
   expiresIn = 900,
-): Promise<string | null> {
+): Promise<SignedUpload | null> {
   if (!adapter.enabled) return null;
   try {
-    return await adapter.getSignedUploadUrl(
+    const url = await adapter.getSignedUploadUrl(
       key,
       contentType,
       expectedSizeBytes,
       expiresIn,
     );
+    return url
+      ? { url, headers: { "Content-Type": contentType, ...adapter.signedUploadHeaders } }
+      : null;
   } catch (error) {
     // Thrown once with the SDK's own code on the cause; the route that
     // answers reports it. Logging and returning null here filed the failure

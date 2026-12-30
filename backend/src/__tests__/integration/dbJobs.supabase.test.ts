@@ -1,5 +1,6 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Db } from "../../lib/supabase";
+import { stackDb } from "../helpers/stack";
 
 // Stack-level test for the DB queue's claim SQL. These are properties of the
 // Postgres functions themselves — FOR UPDATE SKIP LOCKED partitioning, stale
@@ -16,7 +17,7 @@ const STALE = 600;
 const STALE_AGO = new Date(Date.now() - (STALE + 60) * 1000).toISOString();
 
 maybeDescribe("db_jobs claim SQL", () => {
-    let db: SupabaseClient;
+    let db: Db;
     const created: string[] = [];
 
     const insertJob = async (row: Record<string, unknown>) => {
@@ -49,10 +50,16 @@ maybeDescribe("db_jobs claim SQL", () => {
         return data as Record<string, unknown>;
     };
 
-    beforeAll(() => {
-        db = createClient(url!, serviceKey!, {
-            auth: { persistSession: false, autoRefreshToken: false },
-        });
+    beforeAll(async () => {
+        db = stackDb();
+        // Other suites delete documents and playbooks, whose triggers queue
+        // cleanup jobs. Left claimable, they would fill a claim batch ahead
+        // of the jobs these tests insert. This stack is disposable.
+        const { error } = await db
+            .from("db_jobs")
+            .delete()
+            .in("status", ["pending", "running"]);
+        if (error) throw new Error(error.message);
     });
 
     afterAll(async () => {

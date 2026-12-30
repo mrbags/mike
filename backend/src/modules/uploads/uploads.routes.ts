@@ -10,15 +10,15 @@
 // limit in app.ts stays small no matter how large the upload is.
 
 import { randomUUID } from "node:crypto";
-import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { Router, type Response } from "express";
 
 import { sendInternalError } from "../../lib/httpError";
 import { setOperation } from "../../lib/observability/sentry";
+import { rateLimiter } from "../../lib/rateLimiter";
 import { uploadSessionRateLimitConfiguration } from "../../lib/runtimeConfig";
 import { storageEnabled } from "../../lib/storage";
-import { createServerSupabase } from "../../lib/supabase";
+import { requestDb } from "../../lib/userDb";
 import { requireAuth } from "../../middleware/auth";
 import { asyncRoute, routerErrorHandler } from "../../middleware/asyncRoute";
 // Sibling topic files are imported directly, as in every module; outside the
@@ -42,7 +42,7 @@ export const uploadSessionsRouter = Router();
 
 const uploadRateLimits = uploadSessionRateLimitConfiguration();
 
-const uploadSessionMutationLimiter = rateLimit({
+const uploadSessionMutationLimiter = rateLimiter("upload-session-mutation", {
   windowMs: uploadRateLimits.mutationWindowMinutes * 60 * 1000,
   max: uploadRateLimits.mutationMax,
   standardHeaders: true,
@@ -57,7 +57,7 @@ const uploadSessionMutationLimiter = rateLimit({
 // Key by the authenticated user, not the caller-supplied session id, so random
 // path segments cannot create unlimited limiter buckets. The client backs off
 // status polling, while this independent ceiling protects the API from abuse.
-const uploadSessionPollingLimiter = rateLimit({
+const uploadSessionPollingLimiter = rateLimiter("upload-session-polling", {
   windowMs: uploadRateLimits.pollingWindowMinutes * 60 * 1000,
   max: uploadRateLimits.pollingMax,
   standardHeaders: true,
@@ -124,7 +124,7 @@ uploadSessionsRouter.post(
       throw error;
     }
 
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const access = await validateDestinationAccess(
       manifest,
       userId,
@@ -152,7 +152,7 @@ uploadSessionsRouter.get(
   asyncRoute(async (req, res) => {
     setOperation("upload_session.control");
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await getUploadSession(db, req.params.sessionId, userId);
     if (!result.ok) return void sendUploadFailure(res, result);
     res.json(result.data);
@@ -170,7 +170,7 @@ uploadSessionsRouter.post(
       return void res.status(503).json({ detail: "Storage is not configured" });
     }
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await refreshUploadUrls(db, req.params.sessionId, userId);
     if (!result.ok) return void sendUploadFailure(res, result);
     res.json(result.data);
@@ -195,7 +195,7 @@ uploadSessionsRouter.post(
         .json({ detail: "Invalid completion request" });
     }
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await completeUploadSessionFile(db, {
       sessionId: req.params.sessionId,
       fileId: req.params.fileId,
@@ -215,7 +215,7 @@ uploadSessionsRouter.delete(
   asyncRoute(async (req, res) => {
     setOperation("upload_session.control");
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await cancelUploadSession(db, req.params.sessionId, userId);
     if (!result.ok) return void sendUploadFailure(res, result);
     res.status(204).end();

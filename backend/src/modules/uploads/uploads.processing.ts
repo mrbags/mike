@@ -55,7 +55,8 @@ import { isAllocationFailure } from "../../lib/extraction/limits";
 import { MAX_UPLOAD_SIZE_BYTES, UPLOAD_VERIFICATION_LEASE_SECONDS, type UploadSessionRequest } from "./uploads.manifest";
 import { validateDestinationAccess, validateSkillAssetAccess } from "./uploads.access";
 import { startClaimLoop } from "./uploads.claimLoop";
-import { notifyUploadJobDueAt, onUploadJobQueued } from "./uploads.wake";
+import { listenForRemoteUploadJobs, notifyUploadJobDueAt, onUploadJobQueued } from "./uploads.wake";
+import { DB_REFUSAL_TEXT, dbRefusalKind, dbRefusalMessage } from "../../lib/dbRefusal";
 
 type UploadSessionRow = {
   id: string;
@@ -287,12 +288,9 @@ async function validatePdfFile(filePath: string): Promise<void> {
  * still holds if a caller ever inserts directly again.
  */
 function isMissingDocumentError(error: unknown): boolean {
-  const { code, message } = (error ?? {}) as {
-    code?: unknown;
-    message?: unknown;
-  };
-  if (code === "P0002" || code === "23503") return true;
-  return typeof message === "string" && message.includes("document_not_found");
+  if (dbRefusalKind(error) === "not_found") return true;
+  if ((error as { code?: unknown } | null)?.code === "23503") return true;
+  return dbRefusalMessage(error).includes(DB_REFUSAL_TEXT.documentNotFound);
 }
 
 type SealedFileArtifact = {
@@ -1429,8 +1427,8 @@ export function startUploadProcessingWorkers(options: {
   maxRunningPerUser: number;
   /**
    * False in a standalone worker process: the API that queues jobs is in
-   * another process, its signal never arrives, and polling is how jobs are
-   * found. The idle poll then stays at one second.
+   * another process, and its signal arrives only through Redis. Whenever that
+   * is not connected, polling is how jobs are found, every second.
    */
   hearsQueueSignal?: boolean;
 }) {
@@ -1453,11 +1451,15 @@ export function startUploadProcessingWorkers(options: {
 
   // One claim loop for all `concurrency` job slots; see uploads.claimLoop.ts
   // for why the slots do not each poll.
+  const remote =
+    options.hearsQueueSignal === false
+      ? listenForRemoteUploadJobs(() => loop.wake())
+      : null;
   const loop = startClaimLoop({
     concurrency,
     idleDelayMs: UPLOAD_WORKER_POLL_MS,
-    maxIdleDelayMs:
-      options.hearsQueueSignal === false
+    maxIdleDelayMs: () =>
+      remote && !remote.listening
         ? UPLOAD_WORKER_POLL_MS
         : UPLOAD_WORKER_MAX_IDLE_POLL_MS,
     failures,
@@ -1496,6 +1498,7 @@ export function startUploadProcessingWorkers(options: {
 
   return () => {
     stopListening();
+    remote?.stop();
     loop.stop();
   };
 }

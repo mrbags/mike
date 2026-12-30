@@ -33,6 +33,7 @@ const mocks = vi.hoisted(() => ({
   setOperation: vi.fn(),
   markStage: vi.fn(),
   notifyUploadJobDueAt: vi.fn(),
+  listenForRemoteUploadJobs: vi.fn(),
 }));
 
 vi.mock("../../../lib/observability/sentry", async (importOriginal) => ({
@@ -85,6 +86,7 @@ vi.mock("../uploads.manifest", async (original) => ({
 vi.mock("../uploads.wake", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../uploads.wake")>()),
   notifyUploadJobDueAt: mocks.notifyUploadJobDueAt,
+  listenForRemoteUploadJobs: mocks.listenForRemoteUploadJobs,
 }));
 
 vi.mock("../../../lib/audit", () => ({ recordAudit: mocks.recordAudit }));
@@ -190,9 +192,16 @@ function fakeDb(
   return {
     calls,
     from: vi.fn((table: string) => new Query(table)),
-    rpc: vi.fn(async (name: string, args: { p_version?: Record<string, unknown> }): Promise<QueryResult> => name === "create_document_version"
-      ? { data: { ...args.p_version, version_number: args.p_version?.version_number ?? 3 }, error: null }
-      : { data: "processing", error: null }),
+    rpc: vi.fn(async (name: string, args: { p_version?: Record<string, unknown>; p_patch?: unknown }): Promise<QueryResult> => {
+      // A version replacement is a function call; recorded as the update it is.
+      if (name === "update_document_version_file") {
+        calls.push({ table: "document_versions", operation: "update", payload: args.p_patch });
+        return singleResults.document_versions?.shift() ?? { data: null, error: null };
+      }
+      return name === "create_document_version"
+        ? { data: { ...args.p_version, version_number: args.p_version?.version_number ?? 3 }, error: null }
+        : { data: "processing", error: null };
+    }),
   };
 }
 
@@ -272,9 +281,15 @@ function scriptedDb(results: QueryResult[]) {
   return {
     calls,
     from: vi.fn((table: string) => new Query(table)),
-    rpc: vi.fn(async (name: string, args: { p_version?: Record<string, unknown> }): Promise<QueryResult> => name === "create_document_version"
-      ? { data: { ...args.p_version, version_number: args.p_version?.version_number ?? 3 }, error: null }
-      : { data: "processing", error: null }),
+    rpc: vi.fn(async (name: string, args: { p_version?: Record<string, unknown>; p_patch?: unknown }): Promise<QueryResult> => {
+      if (name === "update_document_version_file") {
+        calls.push({ table: "document_versions", operation: "update", payload: args.p_patch });
+        return next();
+      }
+      return name === "create_document_version"
+        ? { data: { ...args.p_version, version_number: args.p_version?.version_number ?? 3 }, error: null }
+        : { data: "processing", error: null };
+    }),
     remaining: results,
   };
 }
@@ -2027,8 +2042,54 @@ describe("upload processing", () => {
     }
   });
 
-  it("keeps polling every second in a standalone worker, which no API signal reaches", async () => {
+  it("slows a standalone worker's idle polling only while Redis signals reach it", async () => {
     vi.useFakeTimers();
+    const db = fakeDb();
+    db.rpc.mockResolvedValue({ data: null, error: null });
+    mocks.createServerSupabase.mockReturnValue(db);
+    const claims = () =>
+      db.rpc.mock.calls.filter(([name]) => name === "claim_upload_processing_job").length;
+    const remote = { listening: true, stop: vi.fn() };
+    let onChange = () => {};
+    mocks.listenForRemoteUploadJobs.mockImplementation((listener: () => void) => {
+      onChange = listener;
+      return remote;
+    });
+
+    const stop = startUploadProcessingWorkers({
+      concurrency: 8,
+      maxRunningPerUser: 2,
+      hearsQueueSignal: false,
+    });
+    try {
+      await withInstantTempSweep(async () => {
+        await vi.advanceTimersByTimeAsync(60 * 60_000);
+        expect(claims()).toBeLessThanOrEqual(300);
+
+        // A signal claims at once, not at the next poll.
+        let before = claims();
+        onChange();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(claims()).toBe(before + 1);
+
+        // The connection drops: every second again, from this moment.
+        await vi.advanceTimersByTimeAsync(5 * 60_000);
+        remote.listening = false;
+        before = claims();
+        onChange();
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(claims() - before).toBeGreaterThanOrEqual(60);
+      });
+    } finally {
+      stop();
+      vi.useRealTimers();
+    }
+    expect(remote.stop).toHaveBeenCalledOnce();
+  });
+
+  it("keeps polling every second in a standalone worker that no signal reaches", async () => {
+    vi.useFakeTimers();
+    mocks.listenForRemoteUploadJobs.mockReturnValue({ listening: false, stop: vi.fn() });
     const db = fakeDb();
     db.rpc.mockResolvedValue({ data: null, error: null });
     mocks.createServerSupabase.mockReturnValue(db);
