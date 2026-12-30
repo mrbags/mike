@@ -34,6 +34,12 @@ there belongs to that organization.
 ## Tips and limits
 
 - Sharing does not send an email; tell the person where to find it.
+- You can share only with people who already have a Cochrane account and
+  have confirmed their email address. If Cochrane says an address "does not
+  belong to a Cochrane user", ask the person to sign up or confirm their
+  email first, then share again.
+- If someone changes their email address, what was shared with them moves
+  to the new address only if they had confirmed the old one.
 - When someone leaves the firm, their shared work passes to an owner, and
   their private content is handled under the organization's settings.
 - Respect ethical screens. Do not share a matter with anyone walled off from
