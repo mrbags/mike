@@ -64,6 +64,8 @@ export const AUTH_ERROR_MESSAGES = {
         `${BRAND_NAME} can't send email to this address. Use a different one.`,
     email_links_unavailable:
         `This ${BRAND_NAME} deployment can't send email. Ask the person who runs it to reset your password or change your email address.`,
+    not_available_on_this_deployment:
+        `This sign-in step isn't available on this ${BRAND_NAME} deployment. Ask the person who runs it.`,
 
     // Passwords
     weak_password: WEAK_PASSWORD_MESSAGE,

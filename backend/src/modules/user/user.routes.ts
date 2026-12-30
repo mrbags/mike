@@ -29,9 +29,10 @@ import crypto from "crypto";
 import { Router, type Request, type Response } from "express";
 import { requireAuth, requireMfaIfEnrolled } from "../../middleware/auth";
 import { asyncRoute, routerErrorHandler } from "../../middleware/asyncRoute";
-import { createAdminAuth } from "../../lib/auth/admin";
+import { createRequestAdminAuth } from "../../lib/auth/admin";
 import { createRequestAuth } from "../../lib/auth/request";
-import { createServerSupabase, type Db } from "../../lib/supabase";
+import { type Db } from "../../lib/supabase";
+import { requestDb } from "../../lib/userDb";
 import { sendInternalError } from "../../lib/httpError";
 import { sendServiceFailure } from "../../lib/serviceResult";
 import { dbJobsEnabled } from "../../lib/dbq/runner";
@@ -128,7 +129,7 @@ async function connectorOwner(
 ): Promise<ConnectorOwner | null> {
     const userId = res.locals.userId as string;
     const resolved = await resolveWorkspaceFilter(
-        createServerSupabase(),
+        requestDb(res),
         userId,
         req.query.workspace,
     );
@@ -275,7 +276,7 @@ function warnGoogleRoute(
 // POST /user/profile
 userRouter.post("/profile", requireAuth, asyncRoute(async (_req, res) => {
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await bootstrapUserProfile(db, userId);
     if (!result.ok) return void sendInternalError(res, result.error);
     res.json({ ok: true });
@@ -284,7 +285,7 @@ userRouter.post("/profile", requireAuth, asyncRoute(async (_req, res) => {
 // Profile photos have the same account ownership boundary as other settings.
 userRouter.put("/profile/photo", requireAuth, asyncRoute(async (req, res) => {
     const result = await setUserProfilePhoto(
-        createServerSupabase(), res.locals.userId as string, req.body?.data_url,
+        requestDb(res), res.locals.userId as string, req.body?.data_url,
     );
     if (!result.ok) return void sendServiceFailure(res, result);
     res.setHeader("Cache-Control", "private, no-store");
@@ -293,7 +294,7 @@ userRouter.put("/profile/photo", requireAuth, asyncRoute(async (req, res) => {
 
 userRouter.delete("/profile/photo", requireAuth, asyncRoute(async (_req, res) => {
     const result = await setUserProfilePhoto(
-        createServerSupabase(), res.locals.userId as string, null,
+        requestDb(res), res.locals.userId as string, null,
     );
     if (!result.ok) return void sendServiceFailure(res, result);
     res.setHeader("Cache-Control", "private, no-store");
@@ -307,7 +308,7 @@ userRouter.get("/lookup", requireAuth, asyncRoute(async (req, res) => {
         return void res.status(400).json({ detail: "email is required" });
     }
 
-    const db = createServerSupabase();
+    const db = requestDb(res);
     res.json(await lookupUserByEmail(db, email));
 }));
 
@@ -324,7 +325,7 @@ userRouter.get("/lookup", requireAuth, asyncRoute(async (req, res) => {
 // GET /user/invitations — live invitations addressed to the caller's email.
 userRouter.get("/invitations", requireAuth, asyncRoute(async (_req, res) => {
     const userEmail = res.locals.userEmail as string | undefined;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await listMyInvitations(db, { userEmail });
     if (!result.ok) return sendOrgFailure(res, result);
     res.json(result.invitations);
@@ -337,7 +338,7 @@ userRouter.post(
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
         const userEmail = res.locals.userEmail as string | undefined;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await acceptInvitation(db, {
             userId,
             userEmail,
@@ -355,7 +356,7 @@ userRouter.post(
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
         const userEmail = res.locals.userEmail as string | undefined;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await declineInvitation(db, {
             userId,
             userEmail,
@@ -369,7 +370,7 @@ userRouter.post(
 // GET /user/profile
 userRouter.get("/profile", requireAuth, asyncRoute(async (_req, res) => {
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await getUserProfile(db, userId);
     if (!result.ok) return void sendInternalError(res, result.error);
     res.json(result.body);
@@ -381,7 +382,7 @@ userRouter.patch("/profile", requireAuth, asyncRoute(async (req, res) => {
     const parsed = validateProfilePayload(req.body);
     if (!parsed.ok) return void res.status(400).json({ detail: parsed.detail });
 
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await updateUserProfile(
         db,
         userId,
@@ -395,7 +396,7 @@ userRouter.patch("/profile", requireAuth, asyncRoute(async (req, res) => {
 // GET /user/custom-instructions
 userRouter.get("/custom-instructions", requireAuth, asyncRoute(async (_req, res) => {
     const userId = res.locals.userId as string;
-    const result = await getCustomInstructions(createServerSupabase(), userId);
+    const result = await getCustomInstructions(requestDb(res), userId);
     if (!result.ok) return void sendServiceFailure(res, result);
     res.setHeader("Cache-Control", "private, no-store");
     res.json(result.data);
@@ -408,7 +409,7 @@ userRouter.put("/custom-instructions", requireAuth, asyncRoute(async (req, res) 
 
     const userId = res.locals.userId as string;
     const result = await saveCustomInstructions(
-        createServerSupabase(),
+        requestDb(res),
         userId,
         parsed.content,
     );
@@ -420,7 +421,7 @@ userRouter.put("/custom-instructions", requireAuth, asyncRoute(async (req, res) 
 // GET /user/response-style
 userRouter.get("/response-style", requireAuth, asyncRoute(async (_req, res) => {
     const userId = res.locals.userId as string;
-    const result = await getResponseStyle(createServerSupabase(), userId);
+    const result = await getResponseStyle(requestDb(res), userId);
     if (!result.ok) return void sendServiceFailure(res, result);
     res.setHeader("Cache-Control", "private, no-store");
     res.json(result.data);
@@ -433,7 +434,7 @@ userRouter.put("/response-style", requireAuth, asyncRoute(async (req, res) => {
 
     const userId = res.locals.userId as string;
     const result = await saveResponseStyle(
-        createServerSupabase(),
+        requestDb(res),
         userId,
         parsed.update,
     );
@@ -445,7 +446,7 @@ userRouter.put("/response-style", requireAuth, asyncRoute(async (req, res) => {
 // GET /user/web-search
 userRouter.get("/web-search", requireAuth, asyncRoute(async (_req, res) => {
     const userId = res.locals.userId as string;
-    const result = await getWebSearchSettings(createServerSupabase(), userId);
+    const result = await getWebSearchSettings(requestDb(res), userId);
     if (!result.ok) return void sendServiceFailure(res, result);
     res.setHeader("Cache-Control", "private, no-store");
     res.json(webSearchSettingsResponse(result.data));
@@ -458,7 +459,7 @@ userRouter.put("/web-search", requireAuth, asyncRoute(async (req, res) => {
 
     const userId = res.locals.userId as string;
     const result = await saveWebSearchSettings(
-        createServerSupabase(),
+        requestDb(res),
         userId,
         parsed.update,
     );
@@ -473,7 +474,7 @@ userRouter.post("/onboarding", requireAuth, asyncRoute(async (req, res) => {
     if (!parsed.ok) return void res.status(400).json({ detail: parsed.detail });
 
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await completeUserOnboarding(db, userId, parsed.update);
     if (!result.ok) return void sendInternalError(res, result.error);
     res.json(result.body);
@@ -483,7 +484,7 @@ userRouter.post("/onboarding", requireAuth, asyncRoute(async (req, res) => {
 // Record password capability only after verifying Supabase's auth.users row.
 userRouter.post("/security/password-set", requireAuth, asyncRoute(async (_req, res) => {
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await recordPasswordSet(db, userId);
     if (!result.ok) {
         if (result.kind === "not_recorded")
@@ -504,8 +505,8 @@ userRouter.patch(
         if (!parsed.ok)
             return void res.status(400).json({ detail: parsed.detail });
 
-        const db = createServerSupabase();
-        const result = await setMfaOnLogin(db, createAdminAuth(), userId, parsed.value);
+        const db = requestDb(res);
+        const result = await setMfaOnLogin(db, createRequestAdminAuth(), userId, parsed.value);
         if (!result.ok) {
             if (result.kind === "no_factor")
                 return void res.status(400).json({ detail: result.detail });
@@ -519,7 +520,7 @@ userRouter.patch(
 userRouter.get("/api-keys", requireAuth, asyncRoute(async (_req, res) => {
     setOperation("settings.keys");
     const userId = res.locals.userId as string;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const status = await getApiKeyStatus(db, userId);
     res.json(status);
 }));
@@ -548,7 +549,7 @@ userRouter.put(
             req.body && typeof req.body === "object"
                 ? (req.body as { settings?: unknown }).settings
                 : undefined;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await saveApiKey(db, {
             userId,
             provider,
@@ -581,7 +582,7 @@ userRouter.patch(
             return void res.status(400).json({ detail: "A supported provider and boolean enabled value are required." });
         }
         const result = await setApiKeyEnabled(
-            createServerSupabase(),
+            requestDb(res),
             res.locals.userId as string,
             provider,
             req.body.enabled,
@@ -596,7 +597,7 @@ userRouter.get("/mcp-connectors", requireAuth, asyncRoute(async (req, res) => {
     setOperation("settings.connectors");
     const owner = await connectorOwner(req, res);
     if (!owner) return;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const result = await listMcpConnectors(db, owner);
     if (!result.ok) return void sendInternalError(res, result.error);
     res.json(result.connectors);
@@ -609,7 +610,7 @@ userRouter.get(
     asyncRoute(async (req, res) => {
         setOperation("settings.connectors");
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await getMcpConnector(
             db,
             userId,
@@ -644,7 +645,7 @@ userRouter.post(
             !Array.isArray(req.body.headers)
                 ? (req.body.headers as Record<string, unknown>)
                 : undefined;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await createMcpConnector(db, owner, {
             name,
             serverUrl,
@@ -681,7 +682,7 @@ userRouter.patch(
     asyncRoute(async (req, res) => {
         setOperation("settings.connectors");
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const body = req.body ?? {};
         if (body.readOnly !== undefined && typeof body.readOnly !== "boolean")
             return void res.status(400).json({ detail: "readOnly must be a boolean." });
@@ -736,7 +737,7 @@ userRouter.delete(
     asyncRoute(async (req, res) => {
         setOperation("settings.connectors");
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await deleteMcpConnector(
             db,
             userId,
@@ -754,7 +755,7 @@ userRouter.post(
     asyncRoute(async (req, res) => {
         setOperation("mcp.connect");
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const redirectUri = `${backendPublicUrl(req)}/user/mcp-connectors/oauth/callback`;
         const result = await startMcpConnectorOAuth(
             db,
@@ -809,7 +810,7 @@ userRouter.get("/mcp-connectors/oauth/finish", requireAuth, asyncRoute(async (re
     const code = typeof req.query.code === "string" ? req.query.code : "";
     const error =
         typeof req.query.error === "string" ? req.query.error : undefined;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     try {
         if (error) throw new Error(error);
         if (!state || !code)
@@ -896,7 +897,7 @@ userRouter.get("/integrations/google-drive", requireAuth, async (req, res) => {
             redirectUri = null;
         }
         res.json({
-            ...(await getGoogleDriveStatus(owner, createServerSupabase())),
+            ...(await getGoogleDriveStatus(owner, requestDb(res))),
             redirectUri,
         });
     } catch (err) {
@@ -920,7 +921,7 @@ userRouter.post(
             const result = await startGoogleDriveOAuth(
                 owner,
                 redirectUri,
-                createServerSupabase(),
+                requestDb(res),
             );
             res.json(result);
         } catch (err) {
@@ -986,7 +987,7 @@ userRouter.get(
             if (!state || !code)
                 throw new Error("OAuth callback is missing state or code.");
             await completeGoogleDriveOAuth(
-                res.locals.userId, state, code, createServerSupabase(),
+                res.locals.userId, state, code, requestDb(res),
             );
             res.set(mcpOAuthPopupHeaders(nonce))
                 .type("html")
@@ -1028,7 +1029,7 @@ userRouter.delete(
         const owner = await connectorOwner(req, res);
         if (!owner) return;
         try {
-            await disconnectGoogleDrive(owner, createServerSupabase());
+            await disconnectGoogleDrive(owner, requestDb(res));
             res.status(204).end();
         } catch (err) {
             sendInternalError(
@@ -1054,7 +1055,7 @@ userRouter.post(
             res.json(
                 await createGoogleDrivePickerSession(
                     owner,
-                    createServerSupabase(),
+                    requestDb(res),
                 ),
             );
         } catch (err) {
@@ -1097,7 +1098,7 @@ userRouter.patch(
         }
         const owner = await connectorOwner(req, res);
         if (!owner) return;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         try {
             await updateGoogleDriveSettings(
                 owner,
@@ -1127,7 +1128,7 @@ userRouter.patch(
                 .json({ detail: "enabled must be a boolean." });
         const owner = await connectorOwner(req, res);
         if (!owner) return;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         try {
             await setGoogleDriveToolEnabled(
                 owner,
@@ -1165,7 +1166,7 @@ userRouter.post(
             await cancelGoogleDriveOAuth(
                 owner,
                 state,
-                createServerSupabase(),
+                requestDb(res),
             );
             res.status(204).end();
         } catch (error) {
@@ -1209,7 +1210,7 @@ for (const provider of ["gmail", "google-calendar"] as const) {
             try {
                 res.json({
                     ...(await workspaceConnectorStatus(
-                        createServerSupabase(),
+                        requestDb(res),
                         owner,
                         provider,
                     )),
@@ -1234,7 +1235,7 @@ for (const provider of ["gmail", "google-calendar"] as const) {
                 assertWorkspaceProviderAvailable(provider);
                 res.json(
                     await startWorkspaceOAuth(
-                        createServerSupabase(),
+                        requestDb(res),
                         owner,
                         provider,
                         callback(req),
@@ -1281,7 +1282,7 @@ for (const provider of ["gmail", "google-calendar"] as const) {
                         "Google authorization was cancelled or incomplete.",
                     );
                 await completeWorkspaceOAuth(
-                    createServerSupabase(),
+                    requestDb(res),
                     res.locals.userId,
                     provider,
                     req.query.state,
@@ -1323,7 +1324,7 @@ for (const provider of ["gmail", "google-calendar"] as const) {
             if (!owner) return;
             try {
                 await cancelWorkspaceOAuth(
-                    createServerSupabase(),
+                    requestDb(res),
                     owner,
                     provider,
                     req.body.state,
@@ -1352,7 +1353,7 @@ for (const provider of ["gmail", "google-calendar"] as const) {
             }
             const owner = await connectorOwner(req, res);
             if (!owner) return;
-            const db = createServerSupabase();
+            const db = requestDb(res);
             try {
                 await updateWorkspaceSettings(db, owner, provider, {
                     enabled: body.enabled,
@@ -1382,7 +1383,7 @@ for (const provider of ["gmail", "google-calendar"] as const) {
                 return void res.status(404).json({ detail: "Unknown tool." });
             const owner = await connectorOwner(req, res);
             if (!owner) return;
-            const db = createServerSupabase();
+            const db = requestDb(res);
             try {
                 await setWorkspaceToolEnabled(
                     db,
@@ -1408,7 +1409,7 @@ for (const provider of ["gmail", "google-calendar"] as const) {
             if (!owner) return;
             try {
                 await disconnectWorkspace(
-                    createServerSupabase(),
+                    requestDb(res),
                     owner,
                     provider,
                 );
@@ -1435,7 +1436,7 @@ userRouter.get(
         const owner = await connectorOwner(req, res);
         if (!owner) return;
         res.json(
-            await courtListenerConnectorStatus(createServerSupabase(), owner),
+            await courtListenerConnectorStatus(requestDb(res), owner),
         );
     }),
 );
@@ -1452,7 +1453,7 @@ userRouter.patch(
         if (!owner) return;
         res.json(
             await setCourtListenerEnabled(
-                createServerSupabase(),
+                requestDb(res),
                 owner,
                 parsed.value,
             ),
@@ -1474,7 +1475,7 @@ userRouter.put(
         const owner = await connectorOwner(req, res);
         if (!owner) return;
         res.json(
-            await setCourtListenerToken(createServerSupabase(), owner, token),
+            await setCourtListenerToken(requestDb(res), owner, token),
         );
     }),
 );
@@ -1487,7 +1488,7 @@ userRouter.delete(
         const owner = await connectorOwner(req, res);
         if (!owner) return;
         res.json(
-            await setCourtListenerToken(createServerSupabase(), owner, null),
+            await setCourtListenerToken(requestDb(res), owner, null),
         );
     }),
 );
@@ -1499,7 +1500,7 @@ userRouter.post(
     asyncRoute(async (req, res) => {
         setOperation("mcp.refresh");
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await refreshMcpConnectorTools(
             db,
             userId,
@@ -1536,7 +1537,7 @@ userRouter.patch(
         if (!parsed.ok)
             return void res.status(400).json({ detail: parsed.detail });
 
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await setMcpToolEnabled(
             db,
             userId,
@@ -1562,8 +1563,8 @@ userRouter.delete(
         const userId = res.locals.userId as string;
         const userEmail = res.locals.userEmail as string | undefined;
         const token = res.locals.token as string | undefined;
-        const db = createServerSupabase();
-        const result = await deleteUserAccount(db, createAdminAuth(), createRequestAuth(), userId, userEmail, token);
+        const db = requestDb(res);
+        const result = await deleteUserAccount(db, createRequestAdminAuth(), createRequestAuth(), userId, userEmail, token);
         if (!result.ok) {
             if ("kind" in result && result.kind === "org_successor_required")
                 return void res.status(409).json({
@@ -1623,7 +1624,7 @@ userRouter.delete(
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
         const userEmail = res.locals.userEmail as string | undefined;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const workspace = await dataActionWorkspace(db, userId, req.query.workspace, "delete", res);
         if (!workspace) return;
         const result = await deleteUserChats(db, userId, userEmail, workspace.orgId);
@@ -1640,7 +1641,7 @@ userRouter.delete(
     requireMfaIfEnrolled,
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const workspace = await dataActionWorkspace(db, userId, req.query.workspace, "delete", res);
         if (!workspace) return;
         const result = await deleteUserProjectsData(db, userId, workspace.orgId);
@@ -1659,7 +1660,7 @@ userRouter.delete(
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
         const userEmail = res.locals.userEmail as string | undefined;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const workspace = await dataActionWorkspace(db, userId, req.query.workspace, "delete", res);
         if (!workspace) return;
         const result = await deleteUserTabularReviews(db, userId, userEmail, workspace.orgId);
@@ -1678,7 +1679,7 @@ userRouter.delete(
     requireMfaIfEnrolled,
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const workspace = await dataActionWorkspace(db, userId, req.query.workspace, "delete", res);
         if (!workspace) return;
         const result = await deleteUserLibrary(db, userId, workspace.orgId);
@@ -1698,7 +1699,7 @@ userRouter.delete(
     requireMfaIfEnrolled,
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const workspace = await dataActionWorkspace(db, userId, req.query.workspace, "delete", res);
         if (!workspace) return;
         const userEmail = res.locals.userEmail as string | undefined;
@@ -1717,7 +1718,7 @@ userRouter.delete(
     requireMfaIfEnrolled,
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const workspace = await dataActionWorkspace(db, userId, req.query.workspace, "delete", res);
         if (!workspace) return;
         const userEmail = res.locals.userEmail as string | undefined;
@@ -1741,7 +1742,7 @@ userRouter.delete(
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
         const userEmail = res.locals.userEmail as string | undefined;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const workspace = await dataActionWorkspace(db, userId, req.query.workspace, "delete", res);
         if (!workspace) return;
         const result = await deleteUserWorkspaceData(db, userId, userEmail, workspace.orgId);
@@ -1761,7 +1762,7 @@ userRouter.delete(
     requireMfaIfEnrolled,
     asyncRoute(async (req, res) => {
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const workspace = await dataActionWorkspace(db, userId, req.query.workspace, "delete", res);
         if (!workspace) return;
         const result = await deletePrivateMemories(db, userId, workspace.orgId);
@@ -1809,7 +1810,7 @@ userRouter.post(
                 detail: "Exports are temporarily unavailable. Please try again later.",
             });
 
-        const db = createServerSupabase();
+        const db = requestDb(res);
         // Settings' exports cover one workspace, `params.workspace`.
         let payload = parsed.payload;
         if (isWorkspaceExportType(parsed.type)) {
@@ -1846,7 +1847,7 @@ userRouter.get(
     asyncRoute(async (req, res) => {
         setOperation("export.build");
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         const result = await getUserExportStatus(
             db,
             req.params.exportId,
@@ -1871,7 +1872,7 @@ userRouter.get(
     asyncRoute(async (req, res) => {
         setOperation("export.build");
         const userId = res.locals.userId as string;
-        const db = createServerSupabase();
+        const db = requestDb(res);
         // ?part=N picks one part of an archive split into parts.
         const rawPart = req.query.part;
         const part = rawPart === undefined ? 1 : Number(rawPart);

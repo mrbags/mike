@@ -47,6 +47,18 @@ startup what they use:
 `AUTH_DRIVER` is never guessed: it is `supabase` unless it says `builtin`, which
 also needs the direct connection.
 
+`DB_ACCESS_MODE=user`, where the API reaches the database as the signed-in user
+instead of as `mike_app`, works here too, with either sign-in. A request's
+statements then run on a second login, `mike_user`, which bypasses nothing: the
+database is handed the caller's own credential with every statement, looks its
+session up itself, and row-level security decides what comes back.
+[Acting as the signed-in user](deployment.md#on-plain-postgres-db_driverpostgres)
+has the whole of it, what the login can and cannot do, and what the mode's
+migrations change while it is off: nothing that anyone can see. With the
+built-in sign-in, the sign-in routes can then run as a process of their own,
+so that the API holds neither the login to the accounts nor the session
+secret: [Sign-in as its own process](deployment.md#sign-in-as-its-own-process).
+
 ## What has been tested
 
 Postgres 17 with the `pgcrypto` and `pg_trgm` extensions. On ordinary Postgres:
@@ -83,6 +95,7 @@ passwords. There is nothing to choose.
 | `SUPABASE_REPLICAS=0` | None of Supabase's services |
 | `MIKE_DB_OWNER_PASSWORD` | The owner, for setup and migrations. Only the database and its setup steps have it |
 | `MIKE_DB_APP_PASSWORD`, `MIKE_DB_AUTH_PASSWORD`, `MIKE_DB_ACCOUNTS_PASSWORD` | The backend's [three logins](#three-logins). Compose makes the three URLs from them, and sets `AUTH_DRIVER` |
+| `MIKE_DB_USER_PASSWORD` | Made by `npm run setup:secrets`. The password of `mike_user`, the login requests act on with [`MIKE_USER_MODE=1`](deployment.md#turning-it-on). The login is not created, and the backend is not given its URL, until that line is in `.env` |
 | `MIKE_FIRST_RUN_SETUP=true` | The first visitor makes the [first account](#the-first-account) |
 | `SMTP_HOST=mailpit` | [Mail](#mail) goes to the bundled catcher, which delivers none |
 | `TRUST_PROXY_HOPS=1`, `BACKEND_BIND_ADDRESS=127.0.0.1` | Browsers reach the backend through the web app only ([Lockouts](#lockouts)) |
@@ -276,7 +289,10 @@ npm run test:pg-direct --prefix backend
 Where the two answer differently, the driver is the stricter one. It refuses
 PostgREST features the backend does not use (aliases, casts, nested embeds,
 `and()` groups) and a page size that is not a number. Text with a NUL character
-matches nothing, where PostgREST cuts it off at the NUL. It says why a `head`
+matches nothing, where PostgREST cuts it off at the NUL. An update or a delete
+without a filter is refused before it reaches Postgres (`21000`, "requires a WHERE
+clause"), as Supabase's own Postgres refuses it; on a server without that
+extension PostgREST would write every row. It says why a `head`
 request failed. It gives no "Perhaps you meant" hint for a missing table or
 function. When two values of a row do not fit their columns, it may name the
 other one. Unlike hosted Supabase it does not cap a response at 1,000 rows;
@@ -640,11 +656,21 @@ confirmed. Taking access away works either way.
   never see one. An unknown address costs the same work as a wrong password and
   gets the same answer.
 - **Sessions.** Every request looks its session up, so logging out, a new password or
-  deleting the account ends it at once. A session unused for 30 days is over.
+  deleting the account ends it at once. A session unused for 30 days is over, and so is
+  one that began 30 days ago, however much it is used: the person logs in again.
+  `AUTH_SESSION_MAX_DAYS` changes the second. A new password or an authenticator's code
+  begins a new session, and its 30 days.
 - **What the database holds signs nobody in.** Better Auth would store a session's
   token as it is. Here the database gets an HMAC of it, and of every mailed link, under
-  `AUTH_SESSION_SECRET`, which only the API has. Whoever reads the tables, or a backup,
-  finds no token to use, and whoever can write there cannot make one up.
+  `AUTH_SESSION_SECRET`, which only the API has, or only the sign-in process where it
+  runs [on its own](deployment.md#sign-in-as-its-own-process). Whoever reads the tables,
+  or a backup, finds no token to use, and whoever can write there cannot make one up.
+  Where requests act as their user (`DB_ACCESS_MODE=user`), the database's owner
+  registers the same secret with the database (`migrate.sh session-secret`), which
+  then seals the token a request brings and looks the result up: what the table holds
+  is still worth nothing to anybody. The same command registers
+  `AUTH_SESSION_MAX_DAYS`, and the database itself then finds no session older than
+  that.
 - **Changing how one logs in.** A new password, address or authenticator takes the
   current password, and the authenticator's code as well where there is one. A
   session alone, which someone may have copied, is not enough to take the account
@@ -675,8 +701,10 @@ confirmed. Taking access away works either way.
 - **Guessing.** 10 wrong passwords per address and 10 codes per account in 15 minutes
   (`RATE_LIMIT_AUTH_ACCOUNT_*`, `RATE_LIMIT_AUTH_MFA_USER_*`), beside the limits per IP
   address. See [Lockouts](#lockouts).
-- **`AUTH_SESSION_SECRET`** goes to the API only, never to the worker. A new value
-  ends every session and every mailed link at once. To end sessions without that, use
+- **`AUTH_SESSION_SECRET`** goes to the API only, never to the worker; beside a
+  sign-in process, to that process only. A new value ends every session and every
+  mailed link at once, and where requests act as their user it has to be registered
+  with the database again (`migrate.sh session-secret`). To end sessions without that, use
   `sign-out` for one account, or for all: `delete from auth.sessions`, as the owner.
 
 What it does not do:
@@ -690,8 +718,8 @@ What it does not do:
   files included, and can lock people out by marking their accounts as being
   deleted.
 - An account has one authenticator, not several.
-- It does not notice that a session's token was copied while both use it.
-- A session in use never ends by itself.
+- It does not notice that a session's token was copied while both use it. The copy
+  ends with the session, after `AUTH_SESSION_MAX_DAYS` at the latest.
 - Removing an authenticator takes a session that has used it, and no password or
   new code. Once an account's last one is gone, a login that was waiting to give
   its code goes on without. Supabase's sign-in does the same.
@@ -743,15 +771,17 @@ run again at any time. With `-v auth_driver=builtin` it leaves
 | --- | --- | --- |
 | `mike_app` | yes | The backend. Member of `service_role`, with its own `BYPASSRLS` |
 | `mike_auth`, `mike_accounts` | yes | The backend's [other logins](#three-logins) with the built-in sign-in, created only for that. Members of nothing |
+| `mike_user` | yes | The login a request's statements run on with [`DB_ACCESS_MODE=user`](deployment.md#on-plain-postgres-db_driverpostgres), created only when its password is given. Member of `authenticated`, without inheriting from it; no `BYPASSRLS`. Creating it takes the right to make temporary objects from `PUBLIC` on that database and gives it back by name to every role there is but this one, `authenticated`, `anon` and `authenticator` |
 | `service_role` | no | Holds every privilege the backend has; `schema.sql` and the migrations grant to it by name |
 | `supabase_auth_admin` | yes | GoTrue. Owns the `auth` schema |
-| `anon`, `authenticated` | no | Hold nothing; `schema.sql` revokes from them by name |
+| `anon`, `authenticated` | no | What a signed-in user's request runs as: the row-level security policies are written for `authenticated`. `anon` holds nothing |
 | `authenticator` | yes | PostgREST. Created only when its password is given |
 | `postgres` | no, if the prelude creates it | One of GoTrue's migrations grants to this name |
 
 - **Why `mike_app` needs `BYPASSRLS` itself.** Every table has row-level security
-  on and no policies. Membership passes on `service_role`'s grants but not its
-  `BYPASSRLS`; a member without the attribute sees no rows and cannot insert.
+  on, and its policies are for signed-in users. Membership passes on
+  `service_role`'s grants but not its `BYPASSRLS`; a member without the attribute
+  sees no rows and cannot insert.
 - **What `mike_app` cannot do:** create or alter objects, truncate a table, attach
   a trigger to one, read the `auth` schema, or read the migration ledger.
 - **Later migrations.** Default privileges give `service_role` access to objects

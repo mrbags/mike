@@ -20,7 +20,7 @@ import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { requireAuth } from "../../middleware/auth";
 import { asyncRoute, routerErrorHandler } from "../../middleware/asyncRoute";
-import { createServerSupabase } from "../../lib/supabase";
+import { requestDb } from "../../lib/userDb";
 import { enqueueChatTurnAudit, stoppedTurnAuditStatus } from "../../lib/audit";
 import {
     appendAssistantEventsToMessage,
@@ -41,6 +41,7 @@ import {
     parseOptionalReasoning,
     parseOptionalProjectId,
     createReservedAssistantMessageUpdater,
+    closeAssistantTurn,
     createSubagentRunStore,
     logAssistantMessageFailure,
     requestIdOf,
@@ -94,7 +95,7 @@ export const chatRouter = Router();
 chatRouter.get("/", requireAuth, asyncRoute(async (req, res) => {
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const requestedLimit = Number.parseInt(String(req.query.limit ?? ""), 10);
     const requestedOffset = Number.parseInt(String(req.query.offset ?? ""), 10);
     const limit = Number.isFinite(requestedLimit)
@@ -154,7 +155,7 @@ chatRouter.post("/create", requireAuth, asyncRoute(async (req, res) => {
         return void res.status(400).json({ detail: parsedProjectId.detail });
     }
     const projectId = parsedProjectId.value.projectId;
-    const db = createServerSupabase();
+    const db = requestDb(res);
 
     const result = await createChat(db, {
         userId,
@@ -175,7 +176,7 @@ chatRouter.get("/:chatId", requireAuth, asyncRoute(async (req, res) => {
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId } = req.params;
-    const db = createServerSupabase();
+    const db = requestDb(res);
 
     // Reading a chat only needs visibility (project.view) — org viewers
     // are allowed here even though they cannot write to the chat.
@@ -206,7 +207,7 @@ chatRouter.get("/:chatId", requireAuth, asyncRoute(async (req, res) => {
 
 // POST /chat/:chatId/leave — revoke only the authenticated recipient.
 chatRouter.post("/:chatId/leave", requireAuth, asyncRoute(async (req, res) => {
-    const result = await leaveChat(createServerSupabase(), {
+    const result = await leaveChat(requestDb(res), {
         chatId: req.params.chatId,
         userId: res.locals.userId as string,
         userEmail: res.locals.userEmail as string | undefined,
@@ -226,7 +227,7 @@ chatRouter.get("/:chatId/turn/:turnId/stream", requireAuth, asyncRoute(async (re
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId, turnId } = req.params;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
         return void res.status(404).json({ detail: "Chat not found" });
@@ -250,7 +251,7 @@ chatRouter.post("/:chatId/turn/:turnId/stop", requireAuth, asyncRoute(async (req
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId, turnId } = req.params;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
         return void res.status(404).json({ detail: "Chat not found" });
@@ -282,7 +283,7 @@ chatRouter.get("/:chatId/people", requireAuth, asyncRoute(async (req, res) => {
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId } = req.params;
-    const db = createServerSupabase();
+    const db = requestDb(res);
 
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
@@ -298,7 +299,7 @@ chatRouter.get("/:chatId/access", requireAuth, asyncRoute(async (req, res) => {
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId } = req.params;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
         return void res.status(404).json({ detail: "Chat not found" });
@@ -331,7 +332,7 @@ chatRouter.post("/:chatId/access", requireAuth, asyncRoute(async (req, res) => {
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId } = req.params;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
         return void res.status(404).json({ detail: "Chat not found" });
@@ -357,7 +358,6 @@ chatRouter.post("/:chatId/access", requireAuth, asyncRoute(async (req, res) => {
         });
     const result = await grantChatAccess(db, {
         chatId,
-        chat: access.chat,
         userId,
         email: req.body?.email,
         role: req.body?.role,
@@ -375,7 +375,7 @@ chatRouter.delete("/:chatId/access/:email", requireAuth, asyncRoute(async (req, 
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId } = req.params;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
         return void res.status(404).json({ detail: "Chat not found" });
@@ -391,6 +391,7 @@ chatRouter.delete("/:chatId/access/:email", requireAuth, asyncRoute(async (req, 
     const result = await revokeChatAccess(db, {
         chatId,
         email: decodeURIComponent(req.params.email),
+        userId,
     });
     if (!result.ok) return void sendInternalError(res, result.detail);
     if (!result.removed)
@@ -445,7 +446,7 @@ chatRouter.patch("/:chatId", requireAuth, asyncRoute(async (req, res) => {
             detail: "title, model or reasoningLevel is required",
         });
 
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
         return void res.status(404).json({ detail: "Chat not found" });
@@ -494,7 +495,7 @@ chatRouter.delete("/:chatId", requireAuth, asyncRoute(async (req, res) => {
     const userId = res.locals.userId as string;
     const userEmail = res.locals.userEmail as string | undefined;
     const { chatId } = req.params;
-    const db = createServerSupabase();
+    const db = requestDb(res);
     const access = await getAccessibleChat(db, { chatId, userId, userEmail });
     if (!access.ok)
         return void res.status(404).json({ detail: "Chat not found" });
@@ -566,7 +567,7 @@ chatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
     });
 
     const userEmail = res.locals.userEmail as string | undefined;
-    const db = createServerSupabase();
+    const db = requestDb(res);
 
     const prep = await prepareChatStream(db, {
         userId,
@@ -1126,6 +1127,7 @@ chatRouter.post("/", requireAuth, asyncRoute(async (req, res) => {
                 });
             }
         }
+        await closeAssistantTurn(db, turnMessageId);
         await journal?.finish();
     }
 }));
