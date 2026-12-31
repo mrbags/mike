@@ -53,13 +53,9 @@ The project has six tabs:
   [Reviewing Cochrane's edits](reviewing-edits.md).
 - People you share with see the project's documents and chats according to
   their role. Do not share a matter with anyone screened off it.
-- For a sensitive matter, mark the project privileged so its AI work stays on
-  local or firm-approved zero-retention models. See
-  [Privileged projects](privileged-projects.md).
 
 ## Related
 
 - [Assistant chat](assistant-chat.md)
 - [Deadline calendaring](deadline-calendaring.md)
 - [Organizations and sharing](organizations-and-sharing.md)
-- [Privileged projects](privileged-projects.md)
