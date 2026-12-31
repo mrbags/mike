@@ -34,9 +34,6 @@ bottom of the sidebar.
   Keys) apply to the workspace selected in the sidebar.
 - Turn on multi-factor authentication under **Security**; Cochrane holds
   client documents.
-- Changing your email under **Account** sends a link to the new address.
-  The change takes effect once you open that link, and Cochrane may ask for
-  your current password first.
 
 ## Related
 
