@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Modal } from "@/app/components/modals/Modal";
-import { AccessVisibilityField } from "@/app/components/modals/AccessVisibilityField";
+import { AccessVisibilityField } from "@/app/components/sharing";
 import { FieldLabel } from "@/app/components/ui/form-field";
 import type { ContentVisibility } from "@/app/components/shared/types";
 import { cn } from "@/app/lib/utils";

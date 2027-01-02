@@ -26,6 +26,7 @@ import {
     failedUploadMessage,
     getDocument,
     getProject,
+    listDocumentVersions,
     listProjectChats,
     uploadProjectDocuments,
     createProjectFolder,
@@ -134,6 +135,18 @@ import {
     partitionSupportedDocumentFiles,
 } from "@/app/lib/documentUploadValidation";
 import { appendMissingById } from "@/app/lib/idCollections";
+import { DESKTOP } from "@/app/lib/target";
+import {
+    ADD_WORD_LOWER,
+    ADDED_WORD_LOWER,
+    OTHER_VERSIONS_DELETED,
+    mayHaveEarlierVersions,
+    moveDocumentsToTrashQuestion,
+    moveFolderToTrashQuestion,
+    moveToTrashLabels,
+} from "@/app/lib/documentWording";
+import { notifyDocumentsAdded } from "@/app/lib/documentFileActions";
+import { useLocalFileChanges } from "@/app/hooks/useLocalFileChanges";
 import { createFrameBatcher } from "@/app/lib/frameBatcher";
 
 interface Props {
@@ -261,8 +274,26 @@ export default function ProjectAssistantChatPage({ params }: Props) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const folderInputRef = useRef<HTMLInputElement>(null);
     const documentViewers = useDocumentViewers();
-    const [deleteTarget, setDeleteTarget] = useState<{ id: string; filename: string } | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<{
+        id: string;
+        filename: string;
+        // Desktop: the Trash keeps the file, not the other versions Mike
+        // holds of it. A document the page has no record of is taken to
+        // have some.
+        losesVersions: boolean;
+        // Desktop: Delete moves the document's file to the Trash. Not so for
+        // a document Mike keeps itself (a template opened from a chat), which
+        // has no file in a folder and is deleted for good.
+        trashes: boolean;
+    } | null>(null);
     const [deletingDocument, setDeletingDocument] = useState(false);
+    const deleteRequestRef = useRef(0);
+    useEffect(
+        () => () => {
+            deleteRequestRef.current += 1;
+        },
+        [],
+    );
     const projectExplorerRef = useRef<ProjectExplorerHandle>(null);
     const [addDocumentsOpen, setAddDocumentsOpen] = useState(false);
     const projectPicker = useProjectPicker();
@@ -359,9 +390,20 @@ export default function ProjectAssistantChatPage({ params }: Props) {
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     const projectRequestGeneration = useRef(0);
+    const projectRequestsPending = useRef(0);
+    // One reload waits for those under way to end (see
+    // `addUploadedDocuments`). The reload to run is the one for the project
+    // on screen by then, which may not be the one that was asked for it.
+    const projectRefreshQueued = useRef(false);
+    const latestRefreshProject = useRef<(() => Promise<void>) | null>(null);
+    // Uploaded documents told of while reloads are under way.
+    const announcedUploads = useRef(new Set<string>());
     const refreshProject = useCallback(
         async (documentIdToRefresh?: string) => {
             const generation = ++projectRequestGeneration.current;
+            projectRequestsPending.current += 1;
+            // Asked now, so it knows whatever a waiting reload was to ask of.
+            projectRefreshQueued.current = false;
             try {
                 const loaded = await getProject(projectId);
                 if (generation === projectRequestGeneration.current) {
@@ -370,10 +412,17 @@ export default function ProjectAssistantChatPage({ params }: Props) {
             } catch {
                 // Keep the current workspace usable when a background check fails.
             } finally {
+                projectRequestsPending.current -= 1;
                 // Settled either way: a failed fetch leaves the role unknown, and
                 // the composer should come back read-only rather than stay hidden.
                 if (generation === projectRequestGeneration.current) {
                     setProjectLoaded(true);
+                }
+                if (projectRequestsPending.current === 0) {
+                    if (projectRefreshQueued.current)
+                        void latestRefreshProject.current?.();
+                    // Nothing is under way that an upload could be news to.
+                    else announcedUploads.current.clear();
                 }
                 if (documentIdToRefresh) {
                     setTabs((current) =>
@@ -392,11 +441,20 @@ export default function ProjectAssistantChatPage({ params }: Props) {
         [projectId],
     );
     useEffect(() => {
+        latestRefreshProject.current = () => refreshProject();
+        const announced = announcedUploads.current;
         return () => {
             projectRequestGeneration.current += 1;
+            // What waited was for the project that has been left.
+            projectRefreshQueued.current = false;
+            announced.clear();
         };
-    }, [projectId]);
+    }, [projectId, refreshProject]);
     useProjectDocumentRefresh(refreshProject, activeTabId);
+    // Desktop: a file added, renamed, moved or removed in the project's
+    // folder shows in the explorer. `refreshProject` is the quiet reload:
+    // it keeps the tree on screen and says nothing if it fails.
+    useLocalFileChanges({ project: projectId }, () => void refreshProject());
 
     useEffect(() => {
         let cancelled = false;
@@ -691,6 +749,22 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                 ? current
                 : { ...current, documents: nextDocuments };
         });
+        if (projectRequestsPending.current === 0) return;
+        // An upload reports its documents as they land and again when it
+        // ends: only the first word of one says anything new.
+        const fresh = documents.filter(
+            (added) => !announcedUploads.current.has(added.id),
+        );
+        if (fresh.length === 0) return;
+        for (const added of fresh) announcedUploads.current.add(added.id);
+        // A reload asked for before the upload finished does not know of
+        // these documents, and its answer would take them off the list. Its
+        // answer is dropped from here on, and the project is asked for once
+        // more when the reloads under way have ended: once, however many
+        // batches of a large upload arrive meanwhile. The documents stay
+        // listed until then.
+        projectRequestGeneration.current += 1;
+        projectRefreshQueued.current = true;
     }
 
     function addResolvedFolders(folders: NonNullable<Project["folders"]>) {
@@ -716,7 +790,7 @@ export default function ProjectAssistantChatPage({ params }: Props) {
         if (!canEditContent) {
             // Only accuse somebody of lacking a role once we know they do.
             if (projectRole) {
-                setEditorGateAction("upload documents to this project");
+                setEditorGateAction(`${ADD_WORD_LOWER} documents to this project`);
             }
             return;
         }
@@ -852,6 +926,7 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                     : [],
             );
             addUploadedDocuments(uploaded);
+            notifyDocumentsAdded(uploaded);
             if (openInViewer) uploaded.forEach(handleDocClick);
             // Per-file outcomes, not an all-or-nothing batch: the files that
             // landed stay in the tree and the ones that did not are named.
@@ -874,7 +949,7 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                         ? failedUploadMessage(err.outcomes)
                         : userFacingApiError(
                               err,
-                              "Files could not be uploaded. Please try again.",
+                              `Files could not be ${ADDED_WORD_LOWER}. Please try again.`,
                           ),
                 ),
             );
@@ -1152,11 +1227,47 @@ export default function ProjectAssistantChatPage({ params }: Props) {
 
     const requestDeleteDoc = async (docId: string) => {
         if (!canEditContent) return;
+        const asked = ++deleteRequestRef.current;
+        const known = project?.documents?.find((document) => document.id === docId);
+        // Desktop: the question says whether other versions go with the
+        // file. Every version Mike holds counts, whichever one is in use (an
+        // edit that was not finished leaves a later one behind it), and not
+        // knowing is taken as having some.
+        // The web app has nothing to look up, and asks at once.
+        let held: number | null = 1;
+        let trashes = false;
+        if (DESKTOP) {
+            [held, trashes] = await Promise.all([
+                listDocumentVersions(docId).then(
+                    (list) => list.versions.length,
+                    () => null,
+                ),
+                // A document of the project is a file in its folder. One
+                // opened from a chat may be a template, which is not: what
+                // it is has to be looked up, and not knowing promises no
+                // Trash to put it back from.
+                known
+                    ? true
+                    : getDocument(docId).then(
+                          (document) =>
+                              !!document.project_id ||
+                              !document.library_kind ||
+                              document.library_kind === "file",
+                          () => false,
+                      ),
+            ]);
+        }
+        // The lookups can answer out of order; only the latest request
+        // opens the question.
+        if (asked !== deleteRequestRef.current) return;
         setDeleteTarget({
             id: docId,
             filename: tabs.find((tab) => tab.documentId === docId)?.filename
-                ?? project?.documents?.find((document) => document.id === docId)?.filename
+                ?? known?.filename
                 ?? "this file",
+            losesVersions:
+                held === null || held > 1 || (!!known && mayHaveEarlierVersions(known)),
+            trashes,
         });
     };
 
@@ -1346,6 +1457,9 @@ export default function ProjectAssistantChatPage({ params }: Props) {
         onActionError: reportChatActionError,
     };
 
+    // Desktop: Delete moves the file or folder to the Trash.
+    const trashLabels = moveToTrashLabels();
+
     return (
         // From md up the sidebar's own margin keeps it 8px away.
         <div
@@ -1509,7 +1623,7 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                             {explorerDragOver && (
                                 <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
                                     <p className="text-xs text-blue-500 font-medium">
-                                        Drop to upload
+                                        Drop to {ADD_WORD_LOWER}
                                     </p>
                                 </div>
                             )}
@@ -1704,9 +1818,20 @@ export default function ProjectAssistantChatPage({ params }: Props) {
             {documentViewers.confirmation}
             <ConfirmPopup
                 open={!!deleteTarget}
-                title="Delete file?"
-                message={`Delete “${deleteTarget?.filename ?? "this file"}” and its versions, including any unsaved edits? This cannot be undone.`}
-                confirmLabel="Delete file"
+                title={
+                    deleteTarget?.trashes
+                        ? moveDocumentsToTrashQuestion([deleteTarget.filename])
+                        : "Delete file?"
+                }
+                message={
+                    deleteTarget?.trashes
+                        ? deleteTarget.losesVersions
+                            ? OTHER_VERSIONS_DELETED.document
+                            : undefined
+                        : `Delete “${deleteTarget?.filename ?? "this file"}” and its versions, including any unsaved edits? This cannot be undone.`
+                }
+                confirmLabel={deleteTarget?.trashes ? trashLabels.confirm : "Delete file"}
+                confirmLoadingLabel={deleteTarget?.trashes ? trashLabels.loading : undefined}
                 confirmVariant="danger"
                 confirmStatus={deletingDocument ? "loading" : "idle"}
                 confirmDisabled={!canEditContent}
@@ -1778,7 +1903,7 @@ export default function ProjectAssistantChatPage({ params }: Props) {
             <WarningPopup
                 open={!!uploadWarning}
                 onClose={() => setUploadWarning(null)}
-                title="Some files were not uploaded"
+                title={`Some files were not ${ADDED_WORD_LOWER}`}
                 message={uploadWarning ?? ""}
             />
             <WarningPopup
@@ -1846,9 +1971,13 @@ export default function ProjectAssistantChatPage({ params }: Props) {
             />
             <ConfirmPopup
                 open={!!pendingDeleteFolder}
-                title="Delete folder?"
+                title={
+                    DESKTOP && pendingDeleteFolder
+                        ? moveFolderToTrashQuestion(pendingDeleteFolder.folder.name)
+                        : "Delete folder?"
+                }
                 message={
-                    pendingDeleteFolder ? (
+                    pendingDeleteFolder && !DESKTOP ? (
                         <div className="space-y-2">
                             <p>
                                 This will permanently delete{" "}
@@ -1881,9 +2010,13 @@ export default function ProjectAssistantChatPage({ params }: Props) {
                                 </p>
                             )}
                         </div>
+                    ) : pendingDeleteFolder ? (
+                        OTHER_VERSIONS_DELETED.folder
                     ) : undefined
                 }
-                confirmLabel="Delete"
+                confirmLabel={DESKTOP ? trashLabels.confirm : "Delete"}
+                confirmLoadingLabel={DESKTOP ? trashLabels.loading : undefined}
+                confirmCompleteLabel={DESKTOP ? trashLabels.complete : undefined}
                 confirmVariant="danger"
                 confirmStatus={
                     pendingDeleteFolderStatus === "deleting"

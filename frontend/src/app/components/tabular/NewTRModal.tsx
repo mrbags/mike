@@ -1,5 +1,7 @@
 "use client";
 
+import { ADD_WORD, ADDED_WORD_LOWER, ADDING_WORD } from "@/app/lib/documentWording";
+import { notifyDocumentsAdded } from "@/app/lib/documentFileActions";
 import { useWorkspaceIdentity } from "@/app/hooks/useWorkspaceIdentity";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -47,7 +49,8 @@ import {
     CreateAccessStep,
     type PendingDirectGrant,
     type PendingOrgOverride,
-} from "../modals/CreateAccessStep";
+} from "@/app/components/sharing";
+import { DESKTOP } from "@/app/lib/target";
 import { useConfiguredModels } from "@/app/hooks/useConfiguredModels";
 import { useMatterModelFilter } from "@/app/hooks/useMatterPrivilege";
 import { appendMissingById } from "@/app/lib/idCollections";
@@ -57,6 +60,12 @@ const devLog = (...args: Parameters<typeof console.log>) => {
     if (isDev) console.log(...args);
 };
 const TABULAR_DIRECTORY_TABS = ["files", "projects"] as const;
+
+type Step = "details" | "access" | "documents";
+// The desktop app has nobody to give access to, so its details lead straight
+// to the documents.
+const STEP_AFTER_DETAILS: Step = DESKTOP ? "documents" : "access";
+const STEP_BEFORE_DOCUMENTS: Step = DESKTOP ? "details" : "access";
 
 interface Props {
     open: boolean;
@@ -101,9 +110,7 @@ function NewTRModalForWorkspace({
     // uploaded in.
     const workspace = useDocumentWorkspace();
     const isProjectMode = projectId !== undefined;
-    const [step, setStep] = useState<"details" | "access" | "documents">(
-        "details",
-    );
+    const [step, setStep] = useState<Step>("details");
     const [title, setTitle] = useState("");
     const [underProject, setUnderProject] = useState(false);
     const [selectedProjectId, setSelectedProjectId] = useState("");
@@ -314,7 +321,7 @@ function NewTRModalForWorkspace({
         if (!selectedModel) return;
         if (underProject && !selectedProjectId) return;
         if (step === "details") {
-            setStep("access");
+            setStep(STEP_AFTER_DETAILS);
             return;
         }
         if (step === "access" || submitterValue(e) !== "create-review") {
@@ -458,6 +465,7 @@ function NewTRModalForWorkspace({
                 setExtraStandaloneDocs((prev) => [...uploaded, ...prev]);
             }
             setSelectedDocuments((prev) => appendMissingById(prev, uploaded));
+            notifyDocumentsAdded(uploaded);
             // Files that never became documents cannot be attached to the
             // review, so say which ones instead of leaving the picker looking
             // as though the upload simply produced nothing.
@@ -478,7 +486,7 @@ function NewTRModalForWorkspace({
                         ? failedUploadMessage(err.outcomes)
                         : userFacingApiError(
                               err,
-                              "The selected files could not be uploaded. Please try again.",
+                              `The selected files could not be ${ADDED_WORD_LOWER}. Please try again.`,
                           ),
                 ),
             );
@@ -550,7 +558,7 @@ function NewTRModalForWorkspace({
             secondaryAction={
                 step === "documents"
                     ? {
-                          label: uploading ? "Uploading..." : "Upload",
+                          label: uploading ? `${ADDING_WORD}...` : ADD_WORD,
                           icon: uploading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
@@ -579,7 +587,7 @@ function NewTRModalForWorkspace({
                 step === "documents"
                     ? {
                           label: "Back",
-                          onClick: () => setStep("access"),
+                          onClick: () => setStep(STEP_BEFORE_DOCUMENTS),
                           disabled: uploading || reviewExists,
                           title: reviewExists
                               ? "The review has been created — its details and access can be changed from the review itself."
@@ -603,7 +611,13 @@ function NewTRModalForWorkspace({
                     ? {
                           label: "Next",
                           type: "button",
-                          onClick: () => setStep("access"),
+                          onClick: (event) => {
+                              // Straight to the documents, this footer node
+                              // becomes the submit button on the next
+                              // render: cancel this click's default first.
+                              if (DESKTOP) event.preventDefault();
+                              setStep(STEP_AFTER_DETAILS);
+                          },
                           disabled:
                               !title.trim() ||
                               (underProject && !selectedProjectId) ||

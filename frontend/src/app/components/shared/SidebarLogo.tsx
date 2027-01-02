@@ -1,6 +1,6 @@
 "use client";
 
-import { useOrganizationLogo } from "@/app/hooks/useOrganizationLogo";
+import { useOrganizationLogo } from "@/app/components/sharing";
 import type { Org } from "@/app/lib/mikeApi";
 import { BrandIcon } from "@/app/components/shared/BrandIcon";
 

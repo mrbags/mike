@@ -40,6 +40,10 @@ import { projectBindersRouter } from "./modules/binders/binders.routes";
 import { intakeRouter, projectPartiesRouter } from "./modules/intake/intake.routes";
 import { manifestPublicKey } from "./lib/manifestSigning";
 import { handleUnhandledError } from "./middleware/internalErrorResponse";
+import { localFilesRouter } from "./modules/local-files/localFiles.routes";
+import { localFilesEnabled, noteAppChange } from "./modules/local-files/localFiles.service";
+import { refuseSharingAndOrganizations } from "./middleware/desktopSurface";
+import { isDesktopBackend } from "./lib/desktop";
 import { envInt } from "./lib/runtimeConfig";
 import { signInUrl } from "./lib/auth/driver";
 import { forwardTo } from "./lib/forward";
@@ -217,9 +221,28 @@ app.put("/download/signed/:token", blobUploadLimiter, blobUploadHandler);
 
 app.use(express.json({ limit: JSON_BODY_LIMIT, inflate: false }));
 
+// The desktop app's backend has no sharing and no organizations: a request
+// for either is a route that is not there (middleware/desktopSurface.ts).
+const desktop = isDesktopBackend();
+if (desktop) app.use(refuseSharingAndOrganizations);
+
 if (!signIn) {
   mountAuthBodyLimits(app);
   app.use("/auth", authRouter);
+}
+// The desktop app keeps documents in folders on this computer. Whatever a
+// request changes in the app (a rename, a move, a new folder) is then done to
+// the files, so say when one that could have changed something has finished.
+// Ahead of every router that changes documents, projects among them: a
+// router that answers a request passes it no further.
+const localFiles = desktop && localFilesEnabled();
+if (localFiles) {
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS") {
+      res.once("finish", noteAppChange);
+    }
+    next();
+  });
 }
 app.use("/chat", chatRouter);
 app.use("/word-chat", wordChatRouter);
@@ -234,7 +257,8 @@ app.use("/projects/:projectId/obligations", projectObligationsRouter);
 app.use("/projects/:projectId/parties", projectPartiesRouter);
 app.use("/intakes", intakeRouter);
 app.use("/projects", projectsRouter);
-app.use("/orgs", orgsRouter);
+if (!desktop) app.use("/orgs", orgsRouter);
+if (localFiles) app.use("/local-files", localFilesRouter);
 app.use("/projects/:projectId/chat", projectChatRouter);
 app.use("/single-documents", documentsRouter);
 app.use("/library", libraryRouter);
