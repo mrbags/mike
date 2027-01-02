@@ -38,10 +38,14 @@ const AI_SDK = ["ai", "@ai-sdk/*", "@openrouter/ai-sdk-provider"];
 //                               thread from a file beside its own module.
 //                               Only the package root: pi-durable's imports
 //                               of its pure subpaths are bundled.
-// Their dependencies (@napi-rs/canvas, quickjs-wasi) stay with them.
+//   @stll/anonymize             Cochrane's client-detail redaction loads a
+//                               native .node build for the platform
+//                               (@stll/anonymize-<platform>) through require.
+// Their dependencies (@napi-rs/canvas, quickjs-wasi, the anonymize platform
+// builds) stay with them.
 // msgpackr's optional native encoder (msgpackr-extract) goes: only BullMQ
 // uses msgpackr, and the desktop queues on Postgres (no REDIS_URL).
-const RUNTIME_PACKAGES = ["pdfjs-dist", "@earendil-works/pi-codemode"];
+const RUNTIME_PACKAGES = ["pdfjs-dist", "@earendil-works/pi-codemode", "@stll/anonymize"];
 
 // Only reached when the backend runs from TypeScript source (tsx).
 const SOURCE_RUN_ONLY = ["tsx/cjs"];
@@ -79,7 +83,7 @@ async function bundle(entry, outfile) {
     // Electron's Node, which runs the backend.
     target: "node22",
     outfile,
-    external: [...AI_SDK, "pdfjs-dist", "pdfjs-dist/*", ...SOURCE_RUN_ONLY],
+    external: [...AI_SDK, "pdfjs-dist", "pdfjs-dist/*", "@stll/anonymize", ...SOURCE_RUN_ONLY],
     plugins: [piCodemodeRoot],
     define: { "import.meta.url": MODULE_URL },
     banner: { js: `const ${MODULE_URL} = require("node:url").pathToFileURL(__filename).href;` },
