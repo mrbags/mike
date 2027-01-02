@@ -1,5 +1,6 @@
 "use client";
 
+import { ADD_WORD } from "@/app/lib/documentWording";
 import { useRef, useState } from "react";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { useUserProfile } from "@/app/contexts/UserProfileContext";
@@ -10,6 +11,7 @@ import { ORG_LOGO_ACCEPT, OrgLogoImageError, validateOrgLogoFile } from "@/app/l
 import { userFacingApiError } from "@/app/lib/userFacingError";
 import { SettingsRow } from "./SettingsRow";
 import { SettingsDescription, SettingsLabel } from "./SettingsText";
+import { DESKTOP } from "@/app/lib/target";
 
 /** Lets the current user choose, crop, replace, or remove a profile photo and displays recoverable save errors. */
 export function ProfilePhotoSettings() {
@@ -37,18 +39,23 @@ export function ProfilePhotoSettings() {
     }
   }
 
+  // The desktop account's address is not the person's own.
+  const accountEmail = DESKTOP ? undefined : user?.email;
+
   return (
     <SettingsRow>
       <div className="flex min-w-0 items-center gap-3">
-        <UserAvatar photo={profile?.profilePhoto} name={profile?.displayName} email={user?.email} className="h-11 w-11 text-base" />
+        <UserAvatar photo={profile?.profilePhoto} name={profile?.displayName} email={accountEmail} className="h-11 w-11 text-base" />
         <div className="min-w-0 space-y-1">
           <SettingsLabel>Profile photo</SettingsLabel>
-          <SettingsDescription>Shown beside your name when you share or work with others.</SettingsDescription>
+          {DESKTOP ? null : (
+            <SettingsDescription>Shown beside your name when you share or work with others.</SettingsDescription>
+          )}
           {error && !editing ? <p role="alert" className="text-xs text-red-600">{error}</p> : null}
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <input ref={input} type="file" accept={ORG_LOGO_ACCEPT} className="hidden" aria-label="Upload profile photo" onChange={(event) => {
+        <input ref={input} type="file" accept={ORG_LOGO_ACCEPT} className="hidden" aria-label={`${ADD_WORD} profile photo`} onChange={(event) => {
           const picked = event.target.files?.[0];
           event.target.value = "";
           if (!picked) return;
@@ -66,13 +73,13 @@ export function ProfilePhotoSettings() {
           if (profile?.profilePhoto) setEditing(true);
           else input.current?.click();
         }}>
-          {profile?.profilePhoto ? "Edit" : "Upload photo"}
+          {profile?.profilePhoto ? "Edit" : `${ADD_WORD} photo`}
         </PillButtonUI>
       </div>
       {editing ? <ImageCropModal
         file={file ?? undefined}
         imageUrl={profile?.profilePhoto}
-        name={profile?.displayName || user?.email || "You"}
+        name={profile?.displayName || accountEmail || "You"}
         variant="photo"
         saving={saving === "save"}
         removing={saving === "remove"}

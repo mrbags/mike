@@ -7,6 +7,7 @@ import {
     useCallback,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -38,6 +39,7 @@ import {
     type ExhibitBinderDraft,
 } from "@/app/lib/exhibitBinder";
 import { ExhibitBinderModal } from "./ExhibitBinderModal";
+import { useLocalFileChanges } from "@/app/hooks/useLocalFileChanges";
 import { ProjectSectionToolbar, useProjectWorkspace } from "./ProjectWorkspace";
 
 interface Props {
@@ -46,6 +48,8 @@ interface Props {
 }
 
 const PROJECT_DIRECTORY_PAGE_SIZE = 40;
+/** How long after each failed reload of a change on disk the next is tried. */
+const CHANGE_RELOAD_AGAIN_AFTER_MS = [1_000, 3_000, 9_000];
 
 export function ProjectDocumentsView({ projectId, folderId = null }: Props) {
     const router = useRouter();
@@ -183,11 +187,72 @@ export function ProjectDocumentsView({ projectId, folderId = null }: Props) {
         [setProject],
     );
 
+    // The provider these setters write to outlives this project's page, and
+    // two reloads can be under way at once. Only the latest answer for the
+    // project on screen is written: an older one, or one for a project that
+    // has been left, is dropped.
+    const refreshAsked = useRef(0);
+    const refreshWaiting = useRef(false);
+    const changeReload = useRef(0);
+    const changeReloadTimer = useRef<ReturnType<typeof setTimeout> | null>(
+        null,
+    );
+    useEffect(
+        () => () => {
+            refreshAsked.current += 1;
+            refreshWaiting.current = false;
+            changeReload.current += 1;
+            if (changeReloadTimer.current !== null)
+                clearTimeout(changeReloadTimer.current);
+            changeReloadTimer.current = null;
+        },
+        [projectId],
+    );
     const refreshCollection = useCallback(async () => {
+        const asked = ++refreshAsked.current;
         const updated = await getProject(projectId);
+        if (asked !== refreshAsked.current) return;
         setProject(updated);
         setFolders(updated.folders ?? []);
     }, [projectId, setFolders, setProject]);
+    // Desktop: a file added, renamed, moved or removed in the project's
+    // folder shows here. The table stays on screen while it asks again, and
+    // a reload that fails says nothing. The change was told once and there
+    // may be no other to ask again for, so a failed reload is tried a few
+    // more times, further apart, unless a later change has asked meanwhile.
+    const reloadAfterChange = useCallback(() => {
+        const mine = ++changeReload.current;
+        if (changeReloadTimer.current !== null)
+            clearTimeout(changeReloadTimer.current);
+        changeReloadTimer.current = null;
+        const ask = (tried: number) => {
+            void refreshCollection().catch(() => {
+                const wait = CHANGE_RELOAD_AGAIN_AFTER_MS[tried];
+                if (mine !== changeReload.current || wait === undefined) return;
+                changeReloadTimer.current = setTimeout(() => {
+                    changeReloadTimer.current = null;
+                    ask(tried + 1);
+                }, wait);
+            });
+        };
+        ask(0);
+    }, [refreshCollection]);
+    // The provider's own load of the project is not one of these reloads,
+    // and writes whatever it is answered. Its answer may have been read
+    // before a change that comes while it is under way, so that change is
+    // kept and asked about once the load has ended, never alongside it.
+    useLocalFileChanges({ project: projectId }, () => {
+        if (projectLoading) {
+            refreshWaiting.current = true;
+            return;
+        }
+        reloadAfterChange();
+    });
+    useEffect(() => {
+        if (projectLoading || !refreshWaiting.current) return;
+        refreshWaiting.current = false;
+        reloadAfterChange();
+    }, [projectLoading, reloadAfterChange]);
     const operations = useMemo(
         () => ({
             uploadDocument: (file: File, targetFolderId?: string | null) =>

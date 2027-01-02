@@ -41,8 +41,16 @@ import {
     PermissionDeniedPopup,
     type AccessContact,
 } from "@/app/components/popups/PermissionDeniedPopup";
-import { AccessModal } from "@/app/components/modals/AccessModal";
-import { notifyError } from "@/app/lib/userFacingError";
+import { AccessModal } from "@/app/components/sharing";
+import { DESKTOP } from "@/app/lib/target";
+import { openDesktopFolder } from "@/app/lib/desktopFiles";
+import {
+    projectDeleteMessage,
+    projectFolderKind,
+    type ProjectFolderKind,
+} from "@/app/lib/projectFolders";
+import { useProjectFolderStatus } from "@/app/hooks/useProjectFolderStatus";
+import { notifyError, UserVisibleError } from "@/app/lib/userFacingError";
 import { useAssignLatest } from "@/app/hooks/useLatestRef";
 import { useAuth } from "@/app/contexts/AuthContext";
 import { DocumentWorkspaceScope } from "@/app/contexts/WorkspaceContext";
@@ -54,7 +62,9 @@ import {
     roleFromLoaded,
 } from "@/app/lib/permissions";
 import { ProjectDetailsModal } from "./ProjectDetailsModal";
+import { useDesktopTabName } from "@/app/hooks/useDesktopTabName";
 import { ProjectMemoryModal } from "./ProjectMemoryModal";
+import { ProjectFolderStatus } from "./ProjectFolderStatus";
 import {
     ProjectPageHeader,
     type ProjectWorkspaceSection,
@@ -185,6 +195,7 @@ export function ProjectWorkspaceProvider({
     children: ReactNode;
 }) {
     const [project, setProject] = useState<Project | null>(null);
+    useDesktopTabName(project?.name);
     const [folders, setFolders] = useState<ProjectFolder[]>([]);
     const [projectLoading, setProjectLoading] = useState(true);
     const [searchBySection, setSearchBySection] = useState<
@@ -218,6 +229,13 @@ export function ProjectWorkspaceProvider({
     const [deleteProjectStatus, setDeleteProjectStatus] = useState<
         "idle" | "deleting" | "deleted"
     >("idle");
+    // Desktop: whose the project's folder is, asked when Delete is, so the
+    // confirmation can say what happens to it.
+    const [deleteFolderKind, setDeleteFolderKind] =
+        useState<ProjectFolderKind>("unknown");
+    // Which request to delete the folder's kind was last asked for: an
+    // answer about a project that has been left opens nothing.
+    const deleteRequest = useRef(0);
     const [newTRModalOpen, setNewTRModalOpen] = useState(false);
     const [creatingReview, setCreatingReview] = useState(false);
     const [documentUploadActions, setDocumentUploadActions] = useState<{
@@ -234,6 +252,10 @@ export function ProjectWorkspaceProvider({
     const router = useRouter();
     const { user } = useAuth();
     const projectChatsPromiseRef = useRef<Promise<Chat[]> | null>(null);
+    // Desktop: whether the project's folder is where it was, and how far
+    // reading its documents has got. Asks nothing in the web app.
+    const { status: folderStatus, refresh: refreshFolderStatus } =
+        useProjectFolderStatus(showShell ? projectId : null);
 
     useEffect(() => {
         // A new projectId is a new answer to "who am I here?". This provider
@@ -251,6 +273,11 @@ export function ProjectWorkspaceProvider({
         setProjectChatsLoading(false);
         setDocumentFolderBreadcrumbs([]);
         projectChatsPromiseRef.current = null;
+        // Nor does a question about deleting the last project carry over:
+        // what it said of that project's folder is not true of this one.
+        deleteRequest.current += 1;
+        setDeleteProjectConfirmOpen(false);
+        setDeleteFolderKind("unknown");
     }, [projectId]);
 
     const setDocumentUploadHeaderAction = useCallback(
@@ -519,7 +546,39 @@ export function ProjectWorkspaceProvider({
             return;
         }
         setDeleteProjectStatus("idle");
-        setDeleteProjectConfirmOpen(true);
+        if (!DESKTOP) {
+            setDeleteProjectConfirmOpen(true);
+            return;
+        }
+        const asked = ++deleteRequest.current;
+        void projectFolderKind(projectId).then((kind) => {
+            if (asked !== deleteRequest.current) return;
+            setDeleteFolderKind(kind);
+            setDeleteProjectConfirmOpen(true);
+        });
+    }
+
+    async function showProjectFolder() {
+        const notOpened = (cause?: unknown) =>
+            notifyError(
+                new UserVisibleError(
+                    "This project's folder could not be opened.",
+                    { kind: "unknown", cause },
+                ),
+                { action: "open this project's folder" },
+            );
+        try {
+            if (await openDesktopFolder({ project: projectId })) return;
+            // Not opened: most likely the folder is no longer where it was,
+            // which asking again shows as the notice with Locate folder.
+            // Where it does not, it is said, so that the button never does
+            // nothing.
+            const status = await refreshFolderStatus();
+            if (!status?.missing) notOpened();
+        } catch (cause) {
+            // The window could not be asked at all.
+            notOpened(cause);
+        }
     }
 
     async function confirmProjectDelete() {
@@ -621,6 +680,11 @@ export function ProjectWorkspaceProvider({
                         onOpenDetails={() => setProjectDetailsOpen(true)}
                         onOpenMemory={() => setProjectMemoryOpen(true)}
                         onDeleteProject={requestProjectDelete}
+                        onShowFolder={
+                            folderStatus?.folder && !folderStatus.missing
+                                ? () => void showProjectFolder()
+                                : null
+                        }
                         onSearchChange={setSearch}
                         onOpenAccess={() => setAccessModalOpen(true)}
                         onNewChat={() => void createChat()}
@@ -630,6 +694,14 @@ export function ProjectWorkspaceProvider({
                         onUploadFolder={documentUploadActions.uploadFolder}
                         documentFolderBreadcrumbs={documentFolderBreadcrumbs}
                     />
+
+                    {DESKTOP ? (
+                        <ProjectFolderStatus
+                            projectId={projectId}
+                            status={folderStatus}
+                            onChanged={refreshFolderStatus}
+                        />
+                    ) : null}
 
                     {children}
 
@@ -682,8 +754,20 @@ export function ProjectWorkspaceProvider({
 
                     <ConfirmPopup
                         open={deleteProjectConfirmOpen}
-                        title="Delete project?"
-                        message="This will permanently delete the project and its related documents, chats, and tabular reviews."
+                        title={
+                            DESKTOP ? (
+                                <span className="[overflow-wrap:anywhere]">
+                                    {`Delete ${project?.name ?? "this project"}?`}
+                                </span>
+                            ) : (
+                                "Delete project?"
+                            )
+                        }
+                        message={
+                            DESKTOP
+                                ? projectDeleteMessage(deleteFolderKind)
+                                : "This will permanently delete the project and its related documents, chats, and tabular reviews."
+                        }
                         confirmLabel="Delete"
                         confirmVariant="danger"
                         confirmStatus={
@@ -702,7 +786,7 @@ export function ProjectWorkspaceProvider({
                         onConfirm={() => void confirmProjectDelete()}
                     />
 
-                    {project && (
+                    {!DESKTOP && project && (
                         <AccessModal
                             open={accessModalOpen}
                             onClose={() => setAccessModalOpen(false)}

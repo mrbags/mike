@@ -1,31 +1,47 @@
-// Bridge for the shell's own pages (the connection screen). The Mike web app
-// itself gets no privileged APIs — it must behave identically in a browser —
-// with one deliberate exception: guestCredentials, which the login page uses
-// to offer "Continue as guest" in local mode. It is read-only and gated
-// main-side to local mode + the local frontend's origin.
+// Bridge for a tab's page, which is the Mike web app. The web app must behave
+// the same in a browser, so this gives it little: it can say what the tab is
+// showing, ask for another tab, and ask for one of the person's own documents
+// to be shown or binned. main.js accepts each only from the web app's own
+// origin.
 
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("mikeDesktop", {
-  getServerUrl: () => ipcRenderer.invoke("mike:get-server-url"),
-  setServerUrl: (url) => ipcRenderer.invoke("mike:set-server-url", url),
-  retry: () => ipcRenderer.invoke("mike:retry"),
-  // Local mode (self-contained stack). startLocal is gated main-side to the
-  // shell's own pages; localAvailable and onLocalStatus are read-only.
-  localAvailable: () => ipcRenderer.invoke("mike:local-available"),
-  startLocal: () => ipcRenderer.invoke("mike:start-local"),
-  ...(process.isMainFrame && location.protocol === "file:" && location.pathname.endsWith("/file-access.html") ? {
-    fileAccess: {
-      pickSaveFolder: (current) => ipcRenderer.invoke("mike:pick-save-folder", current),
-      setSaveFolder: (folder) => ipcRenderer.invoke("mike:set-save-folder", folder),
-      continue: () => ipcRenderer.invoke("mike:file-access-continue"),
-      showFolder: (which) => ipcRenderer.invoke("mike:show-folder", which),
-      setOpenAtLogin: (open) => ipcRenderer.invoke("mike:set-open-at-login", open),
+  platform: process.platform,
+  // { title, icon, busy, contentStart, dark }: what the tab row shows for
+  // this page. Any subset may be sent.
+  updateTab: (patch) => ipcRenderer.send("mike:tab-update", patch),
+  // Opens `target` (a path in the app) in a new tab; { background: true }
+  // leaves the current tab in front.
+  openTab: (target, options) => ipcRenderer.send("mike:tab-open", target, options),
+  // Documents are files in the person's folders. The page names a document
+  // or a project, never a path; main.js asks the backend where it is.
+  files: {
+    // Show a document's file in Finder or Explorer.
+    show: (documentId) => ipcRenderer.invoke("mike:files-show", documentId),
+    // Move a document's file to the Trash. Resolves false if it could not be.
+    trash: (documentId) => ipcRenderer.invoke("mike:files-trash", documentId),
+    // Move a folder of the Library ("library") or of a project ("project") to the Trash.
+    trashFolder: (scope, folderId) => ipcRenderer.invoke("mike:files-trash-folder", scope, folderId),
+    // Move the folder Mike made for a project to the Trash.
+    trashProjectFolder: (projectId) => ipcRenderer.invoke("mike:files-trash-project", projectId),
+    // Open "mike", "library", "exports" or { project: id } in Finder or Explorer.
+    open: (target) => ipcRenderer.invoke("mike:files-open", target),
+    // Ask the person for a folder; resolves its path, or null.
+    chooseFolder: () => ipcRenderer.invoke("mike:files-choose-folder"),
+    // Where a dropped file or folder is on this computer, or "".
+    pathFor: (file) => {
+      try {
+        const found = webUtils.getPathForFile(file);
+        // What the person dropped is theirs to make a project of: the app
+        // is told, and tells the backend, which reads no folder otherwise.
+        if (found) ipcRenderer.send("mike:files-dropped", found);
+        return found;
+      } catch {
+        return "";
+      }
     },
-  } : {}),
-  guestCredentials: () => ipcRenderer.invoke("mike:guest-credentials"),
-  onLocalStatus: (cb) =>
-    ipcRenderer.on("mike:local-status", (_event, msg) => cb(String(msg))),
+  },
 });
 
 // Two-finger horizontal swipe goes Back or Forward, as it does in a browser

@@ -10,6 +10,7 @@ import { useInputModality } from "@/app/hooks/useInputModality";
 import { AppToasts } from "@/app/components/ui/toast";
 // Sets the app name that shared @mike/client messages use (see brand.ts).
 import "@/app/lib/brand";
+import { DESKTOP } from "@/app/lib/target";
 
 export function Providers({ children }: { children: React.ReactNode }) {
     useInputModality();
@@ -17,9 +18,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <AuthProvider>
             <UserProfileProvider>
                 <Suspense fallback={<FullScreenLoader />}>
-                    <MfaLoginGate>
+                    {DESKTOP ? (
+                        // No sign-in, so no second step of one to hold for.
                         <OnboardingGate>{children}</OnboardingGate>
-                    </MfaLoginGate>
+                    ) : (
+                        <MfaLoginGate>
+                            <OnboardingGate>{children}</OnboardingGate>
+                        </MfaLoginGate>
+                    )}
                 </Suspense>
                 <AppToasts />
             </UserProfileProvider>

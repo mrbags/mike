@@ -27,14 +27,18 @@ import {
 } from "@/app/contexts/WorkspaceContext";
 import { createSecureUuid } from "@mike/client";
 import {
+    AccessVisibilityField,
     CreateAccessStep,
     type PendingDirectGrant,
     type PendingOrgOverride,
-} from "../modals/CreateAccessStep";
-import { AccessVisibilityField } from "../modals/AccessVisibilityField";
+} from "@/app/components/sharing";
+import { DESKTOP } from "@/app/lib/target";
+import { ProjectFolderForm } from "./ProjectFolderForm";
 import { settleBulkRequests } from "@/app/lib/bulkRequests";
 
 const PERSONAL_WORKSPACE = "__personal__";
+
+type Step = "details" | "access" | "documents";
 
 interface Props {
     open: boolean;
@@ -45,13 +49,35 @@ interface Props {
      */
     onClose: (createdWithoutHandover?: boolean) => void;
     onCreated: (project: Project) => void;
+    /**
+     * Desktop: a folder already chosen, such as one dropped on the Projects
+     * page. The form opens with Existing folder filled in.
+     */
+    initialFolder?: string | null;
+}
+
+/**
+ * The New project form. The desktop app's is one step, about the project's
+ * folder (ProjectFolderForm); the web app's collects details, access and
+ * documents.
+ */
+export function NewProjectModal({ initialFolder, ...props }: Props) {
+    // DESKTOP is fixed when the app is built, so one of the two is all a
+    // build ever renders.
+    return DESKTOP ? (
+        <ProjectFolderForm {...props} initialFolder={initialFolder} />
+    ) : (
+        <WebNewProjectModal {...props} />
+    );
 }
 
 /** Collects project details, pending access choices, and documents before creating the project. */
-export function NewProjectModal({ open, onClose, onCreated }: Props) {
-    const [step, setStep] = useState<"details" | "access" | "documents">(
-        "details",
-    );
+function WebNewProjectModal({
+    open,
+    onClose,
+    onCreated,
+}: Omit<Props, "initialFolder">) {
+    const [step, setStep] = useState<Step>("details");
     const [name, setName] = useState("");
     const [cmNumber, setCmNumber] = useState("");
     const [practice, setPractice] = useState("");

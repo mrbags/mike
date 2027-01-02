@@ -1,22 +1,20 @@
-// Shared constants for the self-contained local stack.
+// Shared constants for the local services.
 //
-// Fixed ports keep local service wiring stable across launches. The supervisor
-// supplies these URLs at runtime; the frontend uses its same-origin /api
-// gateway and carries no Supabase keys. Port conflicts fail startup.
+// Mike runs three of them on this computer: Postgres, the backend and the web
+// server. The backend connects to Postgres itself and handles sign-in itself,
+// so nothing stands between them. Fixed ports keep the wiring stable across
+// launches; a port that is taken fails the start.
 
+const fs = require("fs");
 const path = require("path");
 
 const PORTS = {
   postgres: 42810,
-  gotrue: 42811,
-  postgrest: 42812,
-  gateway: 42813, // backend-only Supabase auth/data gateway
   backend: 42814,
   frontend: 42815,
 };
 
 const FRONTEND_URL = `http://localhost:${PORTS.frontend}`;
-const GATEWAY_URL = `http://localhost:${PORTS.gateway}`;
 const BACKEND_URL = `http://localhost:${PORTS.backend}`;
 
 // Where the binaries and built app live. Dev mode runs straight out of the
@@ -29,9 +27,6 @@ function stackPaths(app) {
   return {
     bin: path.join(base, "bin"),
     pgBin: path.join(base, "bin", "pg", "bin"),
-    gotrue: path.join(base, "bin", "gotrue"),
-    gotrueMigrations: path.join(base, "bin", "gotrue-migrations"),
-    postgrest: path.join(base, "bin", "postgrest"),
     backendDir: app.isPackaged
       ? path.join(base, "app", "backend")
       : path.join(repoRoot, "backend"),
@@ -43,6 +38,21 @@ function stackPaths(app) {
       ? path.join(base, "app", "frontend", "frontend")
       : path.join(repoRoot, "frontend", ".next", "standalone", "frontend"),
   };
+}
+
+/** A Postgres program by name: `postgres`, `initdb` or `pg_ctl`. */
+function pgProgram(paths, name, platform = process.platform) {
+  return path.join(paths.pgBin, platform === "win32" ? `${name}.exe` : name);
+}
+
+/** Whether this copy of the app carries the services that run Mike here. */
+function stackAvailable(app) {
+  const paths = stackPaths(app);
+  return (
+    fs.existsSync(pgProgram(paths, "postgres")) &&
+    fs.existsSync(path.join(paths.backendDir, "dist", "index.js")) &&
+    fs.existsSync(path.join(paths.frontendStandalone, "server.js"))
+  );
 }
 
 // Per-install mutable state, quarantined under userData/local so wiping it
@@ -61,8 +71,9 @@ function dataPaths(app) {
 module.exports = {
   PORTS,
   FRONTEND_URL,
-  GATEWAY_URL,
   BACKEND_URL,
   stackPaths,
+  pgProgram,
+  stackAvailable,
   dataPaths,
 };

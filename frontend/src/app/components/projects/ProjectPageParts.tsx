@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import {
     Brain,
     CornerDownRight,
+    FolderOpen,
     Loader2,
     Pencil,
     Plus,
@@ -22,6 +23,8 @@ import { RowActions } from "@/app/components/shared/RowActions";
 import { HeaderActionsMenu } from "@/app/components/shared/HeaderActionsMenu";
 import { DocumentUploadMenu } from "@/app/components/shared/DocumentUploadMenu";
 import { tableTreeCellStyle } from "@/app/components/shared/TablePrimitive";
+import { DESKTOP } from "@/app/lib/target";
+import { showInFileManagerLabel } from "@/app/lib/desktopFiles";
 
 export type ProjectWorkspaceSection =
     | "documents"
@@ -408,6 +411,7 @@ export function ProjectPageHeader({
     onOpenDetails,
     onOpenMemory,
     onDeleteProject,
+    onShowFolder,
     onSearchChange,
     onOpenAccess,
     onNewChat,
@@ -434,6 +438,8 @@ export function ProjectPageHeader({
     onOpenDetails: () => void;
     onOpenMemory: () => void;
     onDeleteProject: () => void;
+    /** Desktop: opens the project's folder in Finder or File Explorer. */
+    onShowFolder?: (() => void) | null;
     onSearchChange: (search: string) => void;
     onOpenAccess: () => void;
     onNewChat: () => void;
@@ -532,12 +538,16 @@ export function ProjectPageHeader({
                         onChange: onSearchChange,
                         placeholder: "Search…",
                     },
-                    {
-                        onClick: onOpenAccess,
-                        iconOnly: true,
-                        title: "Access",
-                        icon: <Users className="h-4 w-4" />,
-                    },
+                    ...(DESKTOP
+                        ? []
+                        : [
+                              {
+                                  onClick: onOpenAccess,
+                                  iconOnly: true,
+                                  title: "Access",
+                                  icon: <Users className="h-4 w-4" />,
+                              },
+                          ]),
                     {
                         type: "custom",
                         render: (
@@ -557,6 +567,15 @@ export function ProjectPageHeader({
                                         onSelect: onOpenMemory,
                                         disabled: !roleKnown,
                                     },
+                                    ...(DESKTOP && onShowFolder
+                                        ? [
+                                              {
+                                                  label: showInFileManagerLabel(),
+                                                  icon: FolderOpen,
+                                                  onSelect: onShowFolder,
+                                              },
+                                          ]
+                                        : []),
                                     {
                                         // Kept visible below admin so the
                                         // refusal can name someone who can

@@ -44,8 +44,10 @@ import { useModelApiKeys } from "@/app/hooks/useModelApiKeys";
 import { useModelRouterSelections } from "@/app/hooks/useModelRouterSelections";
 import { useOrgPreferencesSettings } from "@/app/hooks/useOrgPreferencesSettings";
 import { useWorkspaceSettingsScope } from "@/app/hooks/useWorkspaceSettingsScope";
-import { WorkspaceScopePending } from "@/app/components/settings/WorkspaceScopePending";
-import { ManagedByOrganization } from "@/app/components/settings/ManagedByOrganization";
+import {
+  ManagedByOrganization,
+  WorkspaceScopePending,
+} from "@/app/components/sharing";
 import { notifyError } from "@/app/lib/userFacingError";
 import { PERSONAL_WORKSPACE } from "@/app/contexts/WorkspaceContext";
 import { BRAND_NAME } from "@/app/lib/brand";

@@ -16,8 +16,10 @@ import {
 import { apiKeyStateFromStatus } from "@/app/lib/apiKeyState";
 import { getOrgApiKeys, listOrgs, type ApiKeyState } from "@/app/lib/mikeApi";
 import { PillButtonUI } from "@mike/ui";
+import { useInvitationsStep } from "@/app/components/sharing";
+import { onboardingStepLabel } from "@/app/onboarding/stepLabel";
+import { DESKTOP } from "@/app/lib/target";
 import { BRAND_NAME } from "@/app/lib/brand";
-import { onboardingStepLabel, useInvitationsStep } from "@/app/onboarding/invitationsStep";
 
 export default function OnboardingModelsPage() {
     const router = useRouter();
@@ -104,9 +106,12 @@ function stepDescription(
     if (hasUsableProvider(keys, "user")) {
         return "Your key is saved. Add more providers now, or change them later in Settings.";
     }
+    // The desktop app has no workspaces, so its sentences name none.
     if (hasUsableProvider(keys, "env")) {
+        if (DESKTOP) return "Models are already available, so you can finish now.";
         return "This deployment already provides models, so you can finish now. A key you add here replaces the deployment's for your Personal workspace.";
     }
+    if (DESKTOP) return `Add an API key for at least one provider to start using ${BRAND_NAME}.`;
     return `Add an API key for at least one provider to start using ${BRAND_NAME} in your Personal workspace. You can add or change keys later in Settings.`;
 }
 
