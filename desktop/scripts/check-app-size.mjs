@@ -33,14 +33,18 @@ const MiB = 1024 * 1024;
 // systems but for their native modules, so their budgets are shared; the
 // whole Windows app has not been measured yet, so it has no budget of its
 // own and its total is only printed.
+// Cochrane: the backend and the total each carry about 70 MiB more for
+// @stll/anonymize (client-detail redaction), which stays installed with its
+// native pipelines and dictionaries (bundle-backend.mjs), so Cochrane's
+// budgets are 170 and 850.
 const PARTS = [
   ...(mac ? [{ name: "Electron framework", dir: path.join(app, "Contents", "Frameworks") }] : []),
   { name: "Shell (app.asar)", dir: path.join(resources, "app.asar"), budget: 10 },
   { name: "Database (Postgres)", dir: path.join(resources, "local-stack", "bin") },
-  { name: "Backend", dir: path.join(resources, "local-stack", "app", "backend"), budget: 100 },
+  { name: "Backend", dir: path.join(resources, "local-stack", "app", "backend"), budget: 170 },
   { name: "Frontend", dir: path.join(resources, "local-stack", "app", "frontend"), budget: 165 },
 ];
-const TOTAL_BUDGET = mac ? 780 : undefined;
+const TOTAL_BUDGET = mac ? 850 : undefined;
 
 // A file is counted once, however it is reached. The identifiers are read as
 // big integers: on Windows they do not fit a JavaScript number.
